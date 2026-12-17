@@ -41,6 +41,8 @@ bash scripts/setup-ai-host.sh
 
 npm ci
 npx playwright install --with-deps chromium
+# Test PDFs are printed by Chromium; without an Arabic font the OCR fixtures differ (as in CI).
+DEBIAN_FRONTEND=noninteractive apt-get install -y -qq -o DPkg::Lock::Timeout=300 fonts-noto-core
 python3 .genesis/tools/genesis.py setup
 python3 .genesis/tools/genesis.py hooks
 npm run migrate
