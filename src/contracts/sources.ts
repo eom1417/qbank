@@ -2,6 +2,7 @@ import { DetectionIssue } from './detection.js';
 import { z } from 'zod';
 import { KitInstanceId, KitModel } from './providers.js';
 import { Enhancements, NO_ENHANCEMENTS } from './ai-capabilities.js';
+import { MapSummary } from './document-map.js';
 
 /** The kit's ProviderInstanceId: letters, digits, dashes and underscores. */
 
@@ -128,6 +129,8 @@ export const PipelineReport = z
     unknownPages: z.array(z.number().int()),
     /** Questions waiting in review, by reason. */
     reviewReasons: z.array(z.object({ reason: z.string(), count: z.number().int() }).strict()),
+    /** The document's map (B); absent for an import read before maps. */
+    map: MapSummary.nullish(),
   })
   .strict();
 export type PipelineReport = z.infer<typeof PipelineReport>;

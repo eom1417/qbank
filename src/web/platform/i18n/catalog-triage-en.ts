@@ -29,6 +29,12 @@ export const triageEn = {
   'enhance.improveCapture': 'Improve capture with AI',
   'enhance.improveCapture.hint':
     'Only where the free reading is unsure: it sets the role of each line and links a question to its options, answer and explanation. It writes no words of its own.',
+  'enhance.mapping': 'Map the document',
+  'enhance.mapping.local': 'On this server only',
+  'enhance.mapping.hybrid': 'On this server, the AI where unsure',
+  'enhance.mapping.ai': 'The AI first, on sampled pages',
+  'enhance.mapping.hint':
+    'The map tells question pages from answer keys, explanations and notes, and where chapters start again. It only guides: every page is still read.',
   'enhance.ocrCorrection': 'Correct OCR spelling',
   'enhance.ocrCorrection.hint':
     'On scanned lines the OCR read poorly: fixes misread letters ("rnorphine" → "morphine"). A fix that changes a number, unit or negation is refused.',

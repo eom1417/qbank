@@ -31,6 +31,12 @@ export const triageAr: Record<keyof typeof triageEn, string> = {
   'enhance.improveCapture': 'تحسين الالتقاط بالذكاء الاصطناعي',
   'enhance.improveCapture.hint':
     'للمواضع التي لم تفهمها القراءة المجانية فقط: يحدد أدوار الأسطر ويربط السؤال بخياراته وإجابته وشرحه. لا يكتب كلمة من عنده.',
+  'enhance.mapping': 'رسم خريطة المستند',
+  'enhance.mapping.local': 'على هذا الخادم فقط',
+  'enhance.mapping.hybrid': 'على هذا الخادم، وAI حيث الشك',
+  'enhance.mapping.ai': 'AI أولاً على صفحات مختارة',
+  'enhance.mapping.hint':
+    'تميّز الخريطة صفحات الأسئلة عن مفاتيح الإجابات والشروح والملاحظات، ومواضع بدء الترقيم من جديد. هي إرشاد فقط: كل صفحة تُقرأ مع ذلك.',
   'enhance.ocrCorrection': 'تصحيح إملاء OCR',
   'enhance.ocrCorrection.hint':
     'في الأسطر الممسوحة التي قرأها OCR بضعف: يصحح الحروف المقروءة خطأً ("rnorphine" ← "morphine"). أي تصحيح يغيّر رقماً أو وحدة أو نفياً يُرفض.',

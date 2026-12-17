@@ -22,7 +22,7 @@ import {
 import { aiFailed, readKeeping } from './pipeline-stops.js';
 import { keepBlocks, tierOf } from './pipeline-report.js';
 import { stepRecorder } from './import-steps.js';
-import { jobMay, jobPermits } from './job-permits.js';
+import { enhanceOf, jobMay, jobPermits } from './job-permits.js';
 import { revokedKey } from '../adapters/measurements.js';
 
 /** A page with fewer words than this has no usable text layer: it is read as a scan. */
@@ -208,7 +208,7 @@ async function savePipeline(
 
 /** The job's selected provider, or rule-only lessons when no AI was requested. */
 /** The AI features of reading the file (A2): the lessons' only reasons to open the AI. */
-const READING_FEATURES = ['detect', 'ocr', 'marks', 'recover'] as const;
+const READING_FEATURES = ['map', 'detect', 'ocr', 'marks', 'recover'] as const;
 
 async function lessonsForJob(deps: SourcesDeps, job: JobRow) {
   const owner = {
@@ -245,6 +245,21 @@ const readingsOf = (rows: readonly PageRow[]) =>
     ]),
   );
 
+/** What the reading of a job may ask its AI (A2), how it maps the file (B), and its card. */
+function readingChoices(deps: SourcesDeps, job: JobRow, rows: PageRow[]) {
+  const permits = jobPermits(job);
+  const assistUses = { detect: jobMay(permits, 'detect'), ocr: jobMay(permits, 'ocr') };
+  return {
+    onStep: stepRecorder(deps, job.id),
+    captureAi: assistUses.detect || assistUses.ocr,
+    assistUses,
+    answerAi: jobMay(permits, 'marks'),
+    recoverAi: jobMay(permits, 'recover'),
+    mapping: { strategy: enhanceOf(job).mapping ?? 'local', ai: jobMay(permits, 'map') },
+    sourcePages: contentOf(rows, ['done', 'unreadable']),
+  };
+}
+
 /** M34: a question source read by the pipeline with the user's AI (Z4, Q16). */
 async function pipelineOutcome(deps: SourcesDeps, job: JobRow, source: SourceRow, file: string) {
   await setStage(deps, job, 'extracting');
@@ -253,16 +268,7 @@ async function pipelineOutcome(deps: SourcesDeps, job: JobRow, source: SourceRow
   const rows = await deps.imports.pages(job.id);
   const readings = readingsOf(rows);
   const pages = { from: source.page_from, to: source.page_to };
-  const permits = jobPermits(job);
-  const assistUses = { detect: jobMay(permits, 'detect'), ocr: jobMay(permits, 'ocr') };
-  const steps = {
-    onStep: stepRecorder(deps, job.id),
-    captureAi: assistUses.detect || assistUses.ocr,
-    assistUses,
-    answerAi: jobMay(permits, 'marks'),
-    recoverAi: jobMay(permits, 'recover'),
-    sourcePages: contentOf(rows, ['done', 'unreadable']),
-  };
+  const steps = readingChoices(deps, job, rows);
   const reading = await readKeeping(deps, job, lessons, { file, pages, readings, ...steps });
   if (reading === null) return null;
   if ('failed' in reading) return reading.failed;

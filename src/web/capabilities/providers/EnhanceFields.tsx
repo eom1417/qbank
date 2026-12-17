@@ -51,6 +51,29 @@ function CompleteOptions({ value, onChange }: Props) {
   );
 }
 
+const STRATEGIES = ['local', 'hybrid', 'ai'] as const;
+
+/** How the document is mapped (B): locally, the AI where unsure, or the AI first. */
+function Mapping({ value, onChange }: Props) {
+  const { t } = useI18n();
+  return (
+    <div>
+      <SelectField
+        label={t('enhance.mapping')}
+        options={STRATEGIES.map((strategy) => ({
+          value: strategy,
+          label: t(`enhance.mapping.${strategy}`),
+        }))}
+        value={value.mapping ?? 'local'}
+        onChange={(event) =>
+          onChange({ ...value, mapping: event.target.value as (typeof STRATEGIES)[number] })
+        }
+      />
+      <MutedText>{t('enhance.mapping.hint')}</MutedText>
+    </div>
+  );
+}
+
 /**
  * "Improve questions with AI" (DEC-34, A2): each AI feature is the owner's choice on its own, and
  * one left unset is off; options are completed up to a chosen number.
@@ -61,6 +84,7 @@ export function EnhanceFields({ value, onChange }: Props) {
     <Stack>
       <Subtitle>{t('enhance.title')}</Subtitle>
       <MutedText>{t('enhance.lead')}</MutedText>
+      <Mapping value={value} onChange={onChange} />
       <CompleteOptions value={value} onChange={onChange} />
       {SWITCHES.map((key) => (
         <div key={key}>
