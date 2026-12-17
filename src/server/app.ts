@@ -51,18 +51,20 @@ function registerLibrary(
   const library = createLibrary({ db, clock, requireActor });
   library.register(app);
   const blobs = createDiskBlobStore(config.imports.dataDir);
-  const questions = createQuestions({
-    db,
-    clock,
-    requireActor,
-    chaptersOf: library.chaptersOf,
-    tagsOf: library.tagsOf,
-    ensureTags: library.ensureTags,
-    ownsBank: library.ownsBank,
-    deleteBlob: (key) => blobs.remove(key),
-  });
+  const questionsOn = (on: Db) =>
+    createQuestions({
+      db: on,
+      clock,
+      requireActor,
+      chaptersOf: library.chaptersOf,
+      tagsOf: library.tagsOf,
+      ensureTags: library.ensureTags,
+      ownsBank: library.ownsBank,
+      deleteBlob: (key) => blobs.remove(key),
+    });
+  const questions = questionsOn(db);
   questions.register(app);
-  return { library, blobs, questions };
+  return { library, blobs, questions, questionsOn };
 }
 
 /** The weekly model measurement (Q15): with the operator's AI, alerting the operator's inbox. */
@@ -116,6 +118,7 @@ function registerImports(
     clock,
     blobs: parts.blobs,
     questions: parts.questions,
+    questionsOn: parts.questionsOn,
     ownsBank: parts.library.ownsBank,
     ai: providers.importAi,
     requireActor,

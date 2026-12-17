@@ -148,6 +148,7 @@ export async function retryImport(
     error_code: null,
     finished_at: null,
     locked_until: null,
+    claim_id: null,
     paused_ms: 0,
     pages_done: await deps.imports.countPages(job.id),
     updated_at: deps.clock.now(),

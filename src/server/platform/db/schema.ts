@@ -166,6 +166,8 @@ interface ImportJobTable {
   error_code: string | null;
   attempts: Generated<number>;
   locked_until: Date | null;
+  /** The claim of the worker running the job (A2 fencing); a new id on every claim. */
+  claim_id: ColumnType<string | null, string | null | undefined, string | null>;
   created_at: Date;
   updated_at: Date;
   finished_at: Date | null;

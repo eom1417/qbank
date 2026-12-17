@@ -18,6 +18,7 @@ import { registerImportRoutes, registerSourceRoutes } from './http/routes.js';
 import type { SourcesDeps } from './use-cases/deps.js';
 import { listQueue } from './use-cases/import-queue.js';
 import { createImportWorker } from './worker.js';
+import { claimedDeps } from './claimed-deps.js';
 import { linkOpens } from './adapters/link-check.js';
 import { createStepCache } from './adapters/step-cache.js';
 import { createBlockRepository } from './adapters/import-blocks.js';
@@ -36,6 +37,8 @@ interface SourcesSettings {
   clock: Clock;
   blobs: BlobStore;
   questions: Questions;
+  /** The questions on a fenced write's transaction (A2 worker fencing). */
+  questionsOn: (db: Db) => Questions;
   ownsBank(ownerId: string, bankId: string): Promise<boolean>;
   ai: ImportAi;
   requireActor: RequireActor;
@@ -104,7 +107,9 @@ function sourcesDeps(settings: SourcesSettings): SourcesDeps {
 export function createSources(settings: SourcesSettings) {
   const deps = sourcesDeps(settings);
   return {
-    worker: createImportWorker(deps),
+    worker: createImportWorker(deps, undefined, (job) =>
+      claimedDeps(deps, { db: settings.db, newId, questionsOn: settings.questionsOn }, job),
+    ),
     /** The weekly model measurement (Q15): main.ts checks hourly, tests call it directly. */
     measureDue: () => weeklyMeasure(deps, settings.measure),
     /** The server-wide import queue for the operator's card (M31, B2). */

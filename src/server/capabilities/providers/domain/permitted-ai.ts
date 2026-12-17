@@ -9,7 +9,7 @@ import type { AiProvider, StructuredRequest } from './ai-provider.js';
 export interface AiPermits {
   allows: ReadonlySet<AiCapability>;
   /** Whether the job still holds its claim; a worker that lost it sends nothing more. */
-  stillOwned?: () => boolean;
+  stillOwned?: () => boolean | Promise<boolean>;
   /** Counts every request actually sent (retries, escalations and fallbacks too). */
   budget?: DispatchBudget;
 }
@@ -48,7 +48,7 @@ export function permittedAi(provider: AiProvider, permits: AiPermits): AiProvide
     async generate(request) {
       const served = servedBy(request).join('+');
       if (!allowedRequest(permits, request)) throw new AiNotPermitted(served);
-      if (permits.stillOwned && !permits.stillOwned())
+      if (permits.stillOwned && !(await permits.stillOwned()))
         return { ok: false, failure: 'unexpected', detail: 'the import was taken by another run' };
       if (permits.budget && !permits.budget.take(served))
         return { ok: false, failure: 'no_permission', detail: 'AI request budget reached' };
