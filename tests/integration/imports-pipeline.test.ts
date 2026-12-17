@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { NO_ENHANCEMENTS, type StepReport } from '../../src/contracts/sources.js';
+import { type StepReport } from '../../src/contracts/sources.js';
+import { NO_ENHANCEMENTS } from '../../src/contracts/ai-capabilities.js';
 import { ownerWithBank } from '../support/client.js';
 import { FAKE_INSTANCES } from '../support/fake-ai-host.js';
 import { runImports } from '../support/imports.js';
@@ -36,7 +37,7 @@ const placementsOf = (sourceId: string) =>
   db()
     .selectFrom('media')
     .innerJoin('question', 'question.id', 'media.question_id')
-    .select(['media.id', 'media.placement', 'question.source_number as number'])
+    .select(['media.id', 'media.placement', 'media.sha256', 'question.source_number as number'])
     .where('media.source_id', '=', sourceId)
     .orderBy('question.source_seq')
     .execute();
@@ -57,6 +58,8 @@ describe('a pipeline import (M34 P5)', () => {
       [1, 'explanation'],
       [2, 'explanation'],
     ]);
+    // A2: each kept picture's fingerprint, so an approval never passes to a changed picture.
+    expect(places.every((p) => /^[0-9a-f]{64}$/.test(p.sha256 ?? ''))).toBe(true);
     const [first, second, third] = questions;
     expect(first?.case_id).toBeTruthy();
     expect(second?.case_id).toBe(first?.case_id);
@@ -247,22 +250,13 @@ describe('an import honours the improvements chosen (M41, DEC-45 replaces Z2)', 
     expect(stepsOf(done).find((step) => step.step === 'improve')).toMatchObject({ status: 'done' });
   });
 
-  it('only recovers structure when nothing is chosen, and says each step was off', async () => {
+  it('asks the AI nothing at all when nothing is chosen (A2)', async () => {
     const before = fake().asks.length;
     const { report } = await startPipeline({ aiEnhance: JSON.stringify(NO_ENHANCEMENTS) });
     await runImports(app());
     const done = await report();
-    const prompts = fake()
-      .asks.slice(before)
-      .map((ask) => ask.body.prompt ?? '');
-    // Organizing a question that needs it is recovery, not an improvement: never a new word.
-    const organizing = prompts.filter((prompt) => prompt.includes('You organize exam questions'));
-    expect(organizing.filter((prompt) => prompt.includes('written clearly'))).toEqual([]);
-    expect(organizing.filter((prompt) => prompt.includes('gets new options'))).toEqual([]);
-    const off = stepsOf(done)
-      .filter((step) => step.note === 'off')
-      .map((step) => step.step);
-    expect(off).toEqual(expect.arrayContaining(['verify', 'classify', 'update_notes']));
+    expect(fake().asks.slice(before)).toEqual([]);
+    expect(done.questionsFound).toBe(3);
   });
 });
 

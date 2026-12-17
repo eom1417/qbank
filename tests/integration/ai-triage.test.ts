@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NO_ENHANCEMENTS } from '../../src/contracts/sources.js';
+import { NO_ENHANCEMENTS } from '../../src/contracts/ai-capabilities.js';
 import { ownerWithBank } from '../support/client.js';
 import { FAKE_INSTANCES } from '../support/fake-ai-host.js';
 import type { SeedQuestion } from '../support/questions.js';
@@ -117,7 +117,7 @@ describe('what a re-check may touch', () => {
 });
 
 describe('a re-check of answers it settled before', () => {
-  it('keeps an answer the AI verified before when a re-check splits (no lost answers)', async () => {
+  it('keeps an answer the AI verified before when a re-check splits, for review (DEC-50)', async () => {
     const { owner, bankId } = await ownerWithBank(app());
     // A tie: the solvers split and the judge is unsure; the earlier verified answer stands.
     const verified = {
@@ -136,7 +136,8 @@ describe('a re-check of answers it settled before', () => {
     expect(await rowOf(ids[0] ?? '')).toMatchObject({
       answer_letter: 'A',
       answer_provenance: 'ai_verified',
-      status: 'eligible',
+      // No answer is lost, and an AI-only answer still waits for the user's acceptance.
+      status: 'needs_review',
     });
   });
 

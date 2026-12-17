@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { acceptAiAnswer } from '../../../src/server/capabilities/questions/domain/accept-ai.js';
+import { approvalOf } from '../../../src/server/capabilities/questions/domain/review.js';
 import { withAnswerFile } from '../../../src/server/capabilities/questions/domain/answer-file.js';
 import {
   suggestPlace,
@@ -23,7 +24,11 @@ describe('eligibility (FR-11-001, FR-11-002)', () => {
     expect(
       eligibilityOf({ ...base, reasons: ['ocr_page', 'numbering_gap', 'media_uncertain'] }),
     ).toBe('eligible');
-    expect(eligibilityOf({ ...base, provenance: 'ai_verified' })).toBe('eligible');
+    // A legacy AI-only answer has no permanent exemption: the user's acceptance qualifies it.
+    expect(eligibilityOf({ ...base, provenance: 'ai_verified' })).toBe('needs_review');
+    expect(eligibilityOf({ ...base, provenance: 'ai_verified', aiAccepted: true })).toBe(
+      'eligible',
+    );
     expect(eligibilityOf({ ...base, answers: [] })).toBe('needs_review');
     expect(eligibilityOf({ ...base, provenance: 'ai_suggested' })).toBe('needs_review');
     expect(eligibilityOf({ ...base, provenance: 'ai_suggested', aiAccepted: true })).toBe(
@@ -79,6 +84,27 @@ describe('a separate answer file and an accepted AI answer (M6.3, M6.6)', () => 
       status: 'eligible',
     });
     expect(acceptAiAnswer(row, new Date(0))).toBeNull();
+    const legacy = { ...suggested, answer_provenance: 'ai_verified' as const };
+    expect(acceptAiAnswer(legacy, new Date(0))).toMatchObject({ status: 'eligible' });
+  });
+});
+
+describe('approving a legacy AI answer (DEC-50)', () => {
+  it("the owner's approval accepts a legacy AI answer too (DEC-50)", () => {
+    const options = ['A', 'B'].map((letter) => ({ letter, text: `Option ${letter}` }));
+    const legacy = {
+      kind: 'mcq' as const,
+      stem: 'Which?',
+      options,
+      answer_letters: ['B'],
+      answer_provenance: 'ai_verified' as const,
+      review_reasons: ['ai_suggested'],
+      ai_answer_accepted_at: null,
+    };
+    expect(approvalOf(legacy, new Date(0))).toMatchObject({
+      ai_answer_accepted_at: new Date(0),
+      status: 'eligible',
+    });
   });
 });
 

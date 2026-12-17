@@ -1,4 +1,4 @@
-import { NO_ENHANCEMENTS } from '../../src/contracts/sources.js';
+import { NO_ENHANCEMENTS } from '../../src/contracts/ai-capabilities.js';
 import { ownerWithBank, type createClient } from './client.js';
 import { FAKE_INSTANCES, useFakeAiHost } from './fake-ai-host.js';
 import { runImports } from './imports.js';

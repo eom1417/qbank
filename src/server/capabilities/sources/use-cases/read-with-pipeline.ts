@@ -8,7 +8,8 @@ import {
 // M34 P5: a file read by the import pipeline: questions with placed pictures (P4a), the answer
 // evidence with the vision lesson (P4b), the value filter (level 5), then each question's
 // review reasons (level 7), its kept pictures with their placement, its case and its tags.
-import type { AiFailure, AiProvider, ImportAi } from '../../providers/index.js';
+import type { AiFailure, AiPermits, AiProvider, ImportAi } from '../../providers/index.js';
+import type { AssistUses } from '../detection/assist/accept-candidate.js';
 import type { ImportExtras, ImportedQuestion } from '../../questions/index.js';
 import type { FileUnits } from '../adapters/pipeline-units.js';
 import type { PageText } from '../domain/page.js';
@@ -27,6 +28,8 @@ import { screenQuestions, type PageReading } from '../domain/screening.js';
 import type { KeptLink } from './keep-media.js';
 import { withEvidence, type EvidenceDeps, type EvidenceOptions } from './pipeline-evidence.js';
 import { detect } from '../detection/detect.js';
+import type { DocumentMap, MapStrategy } from '../../../../contracts/document-map.js';
+import { mapDocument } from './map-document.js';
 import type { OnStep } from '../detection/contract.js';
 import { withStructure } from './pipeline-structure.js';
 import type { Leftover } from '../domain/pipeline/leftover.js';
@@ -48,6 +51,12 @@ export interface PipelineInput {
   readings: ReadonlyMap<number, PageReading>;
   /** The user's AI helps the detection where its checks doubt (M39 step 6, the capture choice). */
   captureAi?: boolean;
+  /** What that help may change (A2): the doubted lines' roles, OCR fixes, or both. */
+  assistUses?: AssistUses;
+  /** How the document is mapped (B): the strategy, and whether the AI may be asked. */
+  mapping?: { strategy: MapStrategy; ai: boolean };
+  /** The AI may rebuild questions from pictures of printed words (source recovery, A2). */
+  recoverAi?: boolean;
   /** No provider selected: retain rule evidence without running unavailable vision lessons. */
   answerAi?: boolean;
   /** Checkpointed successful pages: do not silently reread failed pages during detection. */
@@ -76,6 +85,8 @@ export interface PipelineReading {
   issues?: DetectionIssue[];
   /** What became of the AI's regions; null when it was not asked. */
   assist?: AssistFacts | null;
+  /** The document's map (B); null when a test's reader gave no lines. */
+  map?: DocumentMap | null;
 }
 
 /** What a pipeline job ran with: the prompt standard and its lesson's version. */
@@ -111,16 +122,17 @@ export const rulesOnly = (
  */
 export async function openLessons(
   ai: ImportAi,
-  owner: { ownerId: string; instanceId: string; model: string | null },
+  owner: { ownerId: string; instanceId: string; model: string | null; permits: AiPermits },
   rest: Pick<LessonDeps, 'cache' | 'now' | 'startTier' | 'approved'>,
 ): Promise<LessonDeps | null> {
-  const { ownerId, instanceId, model } = owner;
-  if (!(await ai.openOwned(ownerId, { instanceId, ...(model ? { model } : {}) }))) return null;
+  const { ownerId, instanceId, model, permits } = owner;
+  const target = { instanceId, ...(model ? { model } : {}) };
+  if (!(await ai.openOwned(ownerId, target, permits))) return null;
   for (const kind of KINDS) {
     const { light, strong } = approvedModels(LESSON, kind);
     const models = [...light, ...strong];
     const opened = await Promise.all(
-      models.map((m) => ai.openOwned(ownerId, { instanceId, model: m })),
+      models.map((m) => ai.openOwned(ownerId, { instanceId, model: m }, permits)),
     );
     if (opened.some((provider) => provider === null)) continue;
     const providers = new Map(models.map((m, index) => [m, opened[index] ?? unavailable]));
@@ -236,17 +248,19 @@ interface DetectedFile extends Pick<PipelineReading, 'stopped'> {
   usage: LessonUsage[];
   issues: DetectionIssue[];
   assist: AssistFacts | null;
+  map: DocumentMap | null;
 }
 
 /** The file's questions by the one detection path (M39), or by a test's reader. */
 async function detectFile(deps: PipelineDeps, input: PipelineInput): Promise<DetectedFile> {
   if (deps.readQuestions) {
     const read = await deps.readQuestions(input.file);
-    return { read, usage: [], stopped: null, issues: [], assist: null };
+    return { read, usage: [], stopped: null, issues: [], assist: null, map: null };
   }
   const lessons = input.captureAi ? deps : null;
   const found = await detect(input.file, {
     lessons,
+    ...(input.assistUses ? { uses: input.assistUses } : {}),
     ...(input.sourcePages
       ? {
           reader: { ...defaultLinesReader, pages: async () => input.sourcePages ?? [] },
@@ -255,9 +269,14 @@ async function detectFile(deps: PipelineDeps, input: PipelineInput): Promise<Det
     ...(input.onStep ? { onStep: input.onStep } : {}),
   });
   const read: FileRead = { questions: found.questions, units: found.detection.file.units };
+  const { file, roles } = found.detection;
+  const strategy = input.mapping?.strategy ?? 'local';
+  const mapLessons = input.mapping?.ai ? deps : null;
+  const mapped = await mapDocument(input.file, file, roles, strategy, { lessons: mapLessons });
   return {
     read,
-    usage: found.usage,
+    map: mapped.map,
+    usage: [...found.usage, ...mapped.usage],
     stopped: found.stopped,
     issues: asDetectionIssues(found.detection),
     assist: asAssistFacts(found.detection),
@@ -275,8 +294,9 @@ async function runLessons(
   options: EvidenceOptions,
 ) {
   const leftovers = (read.leftovers ?? []).filter(inRange(input));
+  // Without source recovery chosen, no model is asked: leftover pictures go to review (A2).
   const structure = await withStructure(
-    deps,
+    input.recoverAi === false ? { ...deps, approved: () => false } : deps,
     read.questions.filter(inRange(input)),
     leftovers,
     options,
@@ -309,7 +329,7 @@ export async function readWithPipeline(
   input: PipelineInput,
   options: EvidenceOptions = {},
 ): Promise<PipelineReading> {
-  const { read, run, stopped, issues, assist } = await detectThenAnswer(deps, input, options);
+  const { read, run, stopped, issues, assist, map } = await detectThenAnswer(deps, input, options);
   const family = read.units?.family.family ?? null;
   if (stopped) {
     const extras = { cases: [], tags: [] };
@@ -323,6 +343,7 @@ export async function readWithPipeline(
       family,
       issues,
       assist,
+      map,
     };
   }
   const kept = run.questions.map(filterValue);
@@ -330,6 +351,7 @@ export async function readWithPipeline(
     blocks: blocksOf(read.units, kept, input),
     issues,
     assist,
+    map,
     family,
     questions: importedQuestions(kept, input.readings),
     media: mediaOf(kept),
@@ -352,6 +374,6 @@ async function detectThenAnswer(
   const failure = lessons?.failure
     ? { failure: lessons.failure, resumeAfter: lessons.resumeAfter }
     : null;
-  const { read, issues, assist } = found;
-  return { read, run, stopped: found.stopped ?? failure, issues, assist };
+  const { read, issues, assist, map } = found;
+  return { read, run, stopped: found.stopped ?? failure, issues, assist, map };
 }

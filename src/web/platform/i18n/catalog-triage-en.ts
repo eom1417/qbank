@@ -22,13 +22,34 @@ export const triageEn = {
   'triage.why': 'Why:',
   'enhance.title': 'Improve questions with AI',
   'enhance.lead':
-    'Without these, your AI only organizes the file: it finds the questions, splits them, links answers printed on other pages, and keeps every word as printed. Choose what it may improve:',
+    'Your AI does only what you switch on here, and nothing when all are off: the free reading still finds the questions, splits them and keeps every word as printed. Choose what it may do:',
   'enhance.completeOptions': 'Complete the options',
   'enhance.completeOptions.off': 'Do not add options',
   'enhance.completeOptions.to': 'Up to this many options:',
   'enhance.improveCapture': 'Improve capture with AI',
   'enhance.improveCapture.hint':
-    'Only where the free reading is unsure: it sets the role of each line and links a question to its options, answer and explanation, and fixes OCR spelling. It writes no words of its own.',
+    'Only where the free reading is unsure: it sets the role of each line and links a question to its options, answer and explanation. It writes no words of its own.',
+  'enhance.mapping': 'Map the document',
+  'enhance.mapping.local': 'On this server only',
+  'enhance.mapping.hybrid': 'On this server, the AI where unsure',
+  'enhance.mapping.ai': 'The AI first, on sampled pages',
+  'enhance.mapping.hint':
+    'The map tells question pages from answer keys, explanations and notes, and where chapters start again. It only guides: every page is still read.',
+  'enhance.ocrCorrection': 'Correct OCR spelling',
+  'enhance.ocrCorrection.hint':
+    'On scanned lines the OCR read poorly: fixes misread letters ("rnorphine" → "morphine"). A fix that changes a number, unit or negation is refused.',
+  'enhance.readMarks': 'Read hand marks',
+  'enhance.readMarks.hint':
+    'Reads the answer circled or ticked by hand on the page. A mark is evidence beside the printed key, never a replacement for it.',
+  'enhance.recoverSource': 'Recover the source structure',
+  'enhance.recoverSource.hint':
+    'Where the free reading lost the layout: the kind of each picture, and questions split across pages. It recovers what is printed and invents nothing.',
+  'enhance.organize': 'Organize the questions',
+  'enhance.organize.hint':
+    'Separates a question whose options or answer were read into its text, and puts its parts in order. Every word stays as printed.',
+  'enhance.spelling': 'Fix spelling only',
+  'enhance.spelling.hint':
+    'Typing and spelling mistakes only, without rewording. Numbers, units and negations are kept, and a fix that changes the answer is undone.',
   'enhance.polishText': 'Polish the wording',
   'enhance.polishText.hint':
     'Spelling, grammar and clarity. Every number, unit and negation (NOT, EXCEPT) is kept, and a rewrite that changes the answer is undone.',

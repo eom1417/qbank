@@ -24,13 +24,17 @@ const reply = {
   options: [kept, added('Lumbar puncture'), added('EEG'), added('Reassure and discharge')],
   printedRight: null,
 };
-const ALL: ImproveRules = { polish: true, most: 4 };
+const ALL: ImproveRules = { organize: true, polish: 'full', most: 4 };
 
 describe('organizing and improving a question (DEC-34)', () => {
   it('asks only for what the owner chose', () => {
-    expect(improvePrompt({ polish: false, most: 0 })).not.toMatch(/written clearly|new options/);
+    expect(improvePrompt({ organize: true, polish: 'off', most: 0 })).not.toMatch(
+      /written clearly|new options/,
+    );
     expect(improvePrompt(ALL)).toMatch(/written clearly/);
-    expect(improvePrompt({ polish: false, most: 5 })).toMatch(/fewer than 5 options/);
+    expect(improvePrompt({ organize: true, polish: 'off', most: 5 })).toMatch(
+      /fewer than 5 options/,
+    );
   });
 
   it('uses the polished text and the new options when chosen', () => {
@@ -40,13 +44,15 @@ describe('organizing and improving a question (DEC-34)', () => {
   });
 
   it('keeps the printed words only, with no new option, when nothing else was chosen', () => {
-    const accepted = acceptedImprovement(recall, reply, { polish: false, most: 0 });
+    const accepted = acceptedImprovement(recall, reply, { organize: true, polish: 'off', most: 0 });
     expect(accepted?.stem).toBe(stem);
     expect(accepted?.options).toEqual([{ from: 'A', text: 'Skeletal survey' }]);
   });
 
   it('adds options only up to the chosen number, and never where not allowed', () => {
-    expect(acceptedImprovement(recall, reply, { polish: true, most: 3 })?.options).toHaveLength(3);
+    expect(
+      acceptedImprovement(recall, reply, { organize: true, polish: 'full', most: 3 })?.options,
+    ).toHaveLength(3);
     expect(acceptedImprovement({ ...recall, mayAdd: false }, reply, ALL)?.options).toHaveLength(1);
   });
 });
@@ -104,7 +110,11 @@ describe('rebuilding a scanned question', () => {
   };
 
   it('takes the printed options and the printed answer found in its own text', () => {
-    const accepted = acceptedImprovement(scanned, rebuilt, { polish: false, most: 0 });
+    const accepted = acceptedImprovement(scanned, rebuilt, {
+      organize: true,
+      polish: 'off',
+      most: 0,
+    });
     expect(accepted?.options).toHaveLength(3);
     expect(accepted?.printedRight).toBe(0);
     expect(reshape(accepted ?? rebuilt).printed).toBe('A');
@@ -115,7 +125,9 @@ describe('rebuilding a scanned question', () => {
       ...rebuilt,
       options: [...rebuilt.options, found('Chronic granulomatous disease')],
     };
-    expect(acceptedImprovement(scanned, invented, { polish: false, most: 0 })).toBeNull();
+    expect(
+      acceptedImprovement(scanned, invented, { organize: true, polish: 'off', most: 0 }),
+    ).toBeNull();
   });
 });
 

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { NO_ENHANCEMENTS } from '../../src/contracts/sources.js';
+import { NO_ENHANCEMENTS } from '../../src/contracts/ai-capabilities.js';
 import {
   AR,
   importedEnglishBank,

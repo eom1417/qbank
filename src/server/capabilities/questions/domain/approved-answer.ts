@@ -1,4 +1,4 @@
-import { ANSWER_DISPUTES, type ImportedQuestion } from './imported.js';
+import { ANSWER_DISPUTES, type ImportedQuestion, type PictureMark } from './imported.js';
 
 // A1 (DEC-33): an answer the user approved (set by hand, or accepted from their AI) is theirs
 // for the question they saw. A later import keeps it when the file still reads as that question,
@@ -17,6 +17,11 @@ export interface Reading {
   answers: readonly string[];
   /** The shared case's words, when the question has one. */
   caseText?: string | null | undefined;
+  /** One answer or several, and open or multiple choice: another type is another question. */
+  kind?: 'mcq' | 'essay';
+  multiSelect?: boolean;
+  /** Its pictures and tables in reading order; absent when this reading does not know them. */
+  pictures?: readonly PictureMark[] | undefined;
 }
 
 export interface Approved extends Reading {
@@ -41,6 +46,33 @@ const plain = (text: string | null | undefined) =>
 
 export const sameCase = (a: Pick<Reading, 'caseText'>, b: Pick<Reading, 'caseText'>) =>
   plain(a.caseText) === plain(b.caseText);
+
+/** The same picture: content when both know it, else where it is shown and its size. */
+const samePicture = (a: PictureMark, b: PictureMark) =>
+  a.placement === b.placement &&
+  (a.sha256 && b.sha256 ? a.sha256 === b.sha256 : a.width === b.width && a.height === b.height);
+
+/** The same pictures and the same type of question, where both readings know them. */
+function sameFrame(approved: Reading, fresh: Reading) {
+  const [was, now] = [approved.pictures, fresh.pictures];
+  const pictures =
+    !was ||
+    !now ||
+    (was.length === now.length && was.every((p, at) => samePicture(p, now[at] ?? p)));
+  const kind = !approved.kind || !fresh.kind || approved.kind === fresh.kind;
+  const multi =
+    approved.multiSelect === undefined ||
+    fresh.multiSelect === undefined ||
+    approved.multiSelect === fresh.multiSelect;
+  return pictures && kind && multi;
+}
+
+/**
+ * An option that names another by its letter or place ("both A and B", "all of the above"):
+ * once the options move, its words mean another answer.
+ */
+const POINTS_ELSEWHERE =
+  /\b(?:all|none|both|neither)\b.*\b(?:above|below)\b|\b(?:both|neither|only|and|or|nor)\s+[A-J]\b|\b[A-J]\s*(?:,|and|or|&|\+)\s*[A-J]\b|جميع ما سبق|كل ما سبق|لا شيء مما سبق/i;
 
 /** Word for word, option by option. */
 const readsAs = (a: Reading, b: Reading) =>
@@ -69,6 +101,7 @@ function movedLetters(approved: Reading, fresh: Reading): Map<string, string> | 
   const same = plain(approved.stem) === plain(fresh.stem) && sameCase(approved, fresh);
   // Two options with the same words cannot be told apart once the order changed.
   if (!same || was.join('\n') !== now.join('\n') || new Set(now).size < now.length) return null;
+  if (fresh.options.some((option) => POINTS_ELSEWHERE.test(option.text))) return null;
   const letterOf = new Map(fresh.options.map((option) => [plain(option.text), option.letter]));
   return new Map(
     approved.options.map((option) => [option.letter, letterOf.get(plain(option.text)) ?? '']),
@@ -76,6 +109,7 @@ function movedLetters(approved: Reading, fresh: Reading): Map<string, string> | 
 }
 
 export function carryApproval(approved: Approved, fresh: Reading): Carried {
+  if (!sameFrame(approved, fresh)) return { kind: 'changed' };
   if (readsAs(approved, fresh) || (approved.lastRead && readsAs(approved.lastRead, fresh)))
     return { kind: 'kept' };
   const moved = movedLetters(approved, fresh);

@@ -11,6 +11,7 @@ import {
 
 const card: LessonCard<{ letters: string[] }, { option: string }> = {
   id: 'T.letter',
+  capability: 'marks',
   level: 4,
   needs: 'vision',
   version: 1,

@@ -1,10 +1,7 @@
 import { useState } from 'react';
 import type { ProviderView } from '../../../contracts/providers.js';
-import {
-  DEFAULT_ENHANCEMENTS,
-  Enhancements,
-  type TriageModels,
-} from '../../../contracts/sources.js';
+import { type TriageModels } from '../../../contracts/sources.js';
+import { DEFAULT_ENHANCEMENTS, Enhancements } from '../../../contracts/ai-capabilities.js';
 import { useQuery } from '../../platform/api/use-query.js';
 import { peekProviderState } from './api.js';
 import { presetModels, type TriageQuality } from './triage-presets.js';

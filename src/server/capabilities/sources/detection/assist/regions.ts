@@ -1,7 +1,7 @@
 // M39 step 6, A1: the region the AI is shown for one doubt: its lines with the whole question
 // around them, from one printed answer or label to the next. Only the middle of a long
 // explanation is left out; a region that still does not fit is not asked, and its doubt stays.
-import type { Doubt, LineRole, Role } from '../contract.js';
+import type { Doubt, FileLines, LineRole, Role } from '../contract.js';
 
 /** The most lines one region shows the model. */
 const REGION_CAP = 60;
@@ -74,4 +74,23 @@ export function regionsOf(doubt: Doubt, roles: readonly LineRole[], lineCount: n
       place.length > REGION_CAP ? chunks(place) : [regionAround(place, byLine, last)],
     )
     .filter((region) => region.length > 0);
+}
+
+/** OCR confidence below which a line may hold a misread word worth a spelling fix. */
+const UNSURE_OCR = 90;
+
+/**
+ * A2: the lines OCR read with doubt, in runs of their neighbours, so OCR fixes can be asked for
+ * without the detection's help. Each region is at most one region's length.
+ */
+export function ocrRegions(file: FileLines): number[][] {
+  const runs: number[][] = [];
+  for (const line of file.lines) {
+    if (line.source === 'text') continue;
+    const run = runs.at(-1);
+    if (run && line.id - (run.at(-1) ?? line.id) === 1 && run.length < REGION_CAP)
+      run.push(line.id);
+    else runs.push([line.id]);
+  }
+  return runs.filter((run) => run.some((id) => (file.lines[id]?.confidence ?? 100) < UNSURE_OCR));
 }

@@ -12,6 +12,8 @@ export interface ApprovedRow {
   review_reasons: string[];
   file_answer: string | null;
   case_id: string | null;
+  kind: 'mcq' | 'essay';
+  multi_select: boolean;
 }
 
 /** The answer is the user's: set by hand, or accepted from their AI. */
@@ -50,6 +52,12 @@ export async function approvedReading(
         .executeTakeFirst()
     : undefined;
   const caseText = shared?.text ?? null;
+  const pictures = await db
+    .selectFrom('media')
+    .select(['placement', 'width', 'height', 'sha256'])
+    .where('question_id', '=', row.id)
+    .orderBy('position')
+    .execute();
   const last = read?.snapshot as ReadSnapshot | undefined;
   return {
     stem: row.stem,
@@ -58,6 +66,9 @@ export async function approvedReading(
     reasons: row.review_reasons,
     fileAnswer: row.file_answer,
     caseText,
+    kind: row.kind,
+    multiSelect: row.multi_select,
+    pictures,
     lastRead: last
       ? {
           stem: last.stem,

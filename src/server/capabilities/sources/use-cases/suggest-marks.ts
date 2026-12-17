@@ -24,6 +24,7 @@ export async function askMark(
 ): Promise<MarkReply> {
   const reply = await provider.generate({
     name: 'marked_option',
+    capability: 'marks',
     system: MARK_SYSTEM_PROMPT,
     parts: [
       { type: 'image', mediaType: 'image/png', base64: image },

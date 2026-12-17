@@ -166,6 +166,8 @@ interface ImportJobTable {
   error_code: string | null;
   attempts: Generated<number>;
   locked_until: Date | null;
+  /** The claim of the worker running the job (A2 fencing); a new id on every claim. */
+  claim_id: ColumnType<string | null, string | null | undefined, string | null>;
   created_at: Date;
   updated_at: Date;
   finished_at: Date | null;
@@ -301,6 +303,8 @@ interface MediaTable {
   /** Where it belongs (M34); null for a picture imported before placements (Q65). */
   placement: Generated<'question' | 'option' | 'explanation' | 'case' | null>;
   option_letter: Generated<string | null>;
+  /** The picture's content fingerprint (A2); null for one kept before it was recorded. */
+  sha256: ColumnType<string | null, string | null | undefined, string | null>;
 }
 
 export type StudyKind =

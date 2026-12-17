@@ -59,6 +59,7 @@ export function markedLetters(input: MarkInput, output: MarkOutput) {
 
 export const markLesson: LessonCard<MarkInput, MarkOutput> = {
   id: 'D4.mark',
+  capability: 'marks',
   level: 4,
   needs: 'vision',
   version: 2,

@@ -1,12 +1,17 @@
-import type { Enhancements } from '../../../contracts/sources.js';
+import type { Enhancements } from '../../../contracts/ai-capabilities.js';
 import { Checkbox, MutedText, SelectField, Stack, Subtitle } from '../../design-system/index.js';
 import { useI18n, type MessageKey } from '../../platform/i18n/i18n.js';
 
-type Switch = Exclude<keyof Enhancements, 'completeOptions'>;
+type Switch = Exclude<keyof Enhancements, 'completeOptions' | 'mapping'>;
 
-/** Each improvement the owner may switch on or off, in the order they run. */
+/** Each AI feature the owner may switch on or off, in the order they run (A2). */
 const SWITCHES: readonly Switch[] = [
   'improveCapture',
+  'ocrCorrection',
+  'readMarks',
+  'recoverSource',
+  'organize',
+  'spelling',
   'polishText',
   'verifyAnswers',
   'topicReview',
@@ -46,9 +51,32 @@ function CompleteOptions({ value, onChange }: Props) {
   );
 }
 
+const STRATEGIES = ['local', 'hybrid', 'ai'] as const;
+
+/** How the document is mapped (B): locally, the AI where unsure, or the AI first. */
+function Mapping({ value, onChange }: Props) {
+  const { t } = useI18n();
+  return (
+    <div>
+      <SelectField
+        label={t('enhance.mapping')}
+        options={STRATEGIES.map((strategy) => ({
+          value: strategy,
+          label: t(`enhance.mapping.${strategy}`),
+        }))}
+        value={value.mapping ?? 'local'}
+        onChange={(event) =>
+          onChange({ ...value, mapping: event.target.value as (typeof STRATEGIES)[number] })
+        }
+      />
+      <MutedText>{t('enhance.mapping.hint')}</MutedText>
+    </div>
+  );
+}
+
 /**
- * "Improve questions with AI" (DEC-34): beyond organizing the file, which changes no content,
- * each improvement is the owner's choice, and options are completed up to a chosen number.
+ * "Improve questions with AI" (DEC-34, A2): each AI feature is the owner's choice on its own, and
+ * one left unset is off; options are completed up to a chosen number.
  */
 export function EnhanceFields({ value, onChange }: Props) {
   const { t } = useI18n();
@@ -56,11 +84,12 @@ export function EnhanceFields({ value, onChange }: Props) {
     <Stack>
       <Subtitle>{t('enhance.title')}</Subtitle>
       <MutedText>{t('enhance.lead')}</MutedText>
+      <Mapping value={value} onChange={onChange} />
       <CompleteOptions value={value} onChange={onChange} />
       {SWITCHES.map((key) => (
         <div key={key}>
           <Checkbox
-            checked={value[key] !== false}
+            checked={value[key] === true}
             onChange={(event) => onChange({ ...value, [key]: event.target.checked })}
             label={t(`enhance.${key}` as MessageKey)}
           />

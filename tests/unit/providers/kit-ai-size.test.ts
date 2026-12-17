@@ -22,6 +22,7 @@ function host(status: number, body: unknown) {
 
 const request = (text: string) => ({
   name: 'solve_questions',
+  capability: 'verify' as const,
   system: 's',
   parts: [{ type: 'text' as const, text }],
   schema: z.object({ ok: z.boolean() }),

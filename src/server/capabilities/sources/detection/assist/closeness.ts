@@ -25,8 +25,24 @@ const distance = (a: string, b: string) => editDistance(a, b) / Math.max(1, a.le
 
 const wordsOf = (text: string) => text.toLowerCase().split(/\s+/).filter(Boolean);
 
+/** Words a spelling fix may never change: a dose, a unit or a negation changes the question. */
+const NEGATION =
+  /^(?:not|no|never|none|nor|except|without|least|cannot|unlikely|لا|ليس|ليست|غير|إلا|بدون|ليسَ)$/;
+const UNIT =
+  /^(?:mg|mcg|µg|μg|ug|g|kg|ng|pg|ml|l|dl|mmol|mol|meq|iu|u|units?|mm|cm|m|mmhg|bpm|%|°c|°f|hrs?|h|min|mins|days?|weeks?|months?|years?)$/;
+/** A number standing as a word, with or without its unit ("5", "2.5mg", "10%"). */
+const NUMBER = /^[<>≤≥~±]?\d+(?:[.,]\d+)?(?:[a-zµμ%°/]+)?$/;
+
+/** The line's numbers, units and negations in order: what no spelling fix may change. */
+const facts = (text: string) =>
+  wordsOf(text.replace(/[(),;:]/g, ' '))
+    .filter((word) => NUMBER.test(word) || NEGATION.test(word) || UNIT.test(word))
+    .join('|');
+
 /** True when `corrected` fixes only the spelling (and case) of `original`. */
 export function isSpellingFix(original: string, corrected: string): boolean {
+  // A2: every number, unit and negation stays exactly as read.
+  if (facts(original) !== facts(corrected)) return false;
   if (distance(original.trim(), corrected.trim()) > LINE_DISTANCE) return false;
   const read = wordsOf(original);
   if (Math.abs(read.length - wordsOf(corrected).length) > 1) return false;

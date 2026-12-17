@@ -1,5 +1,6 @@
 import type { Readable } from 'node:stream';
-import { enhancementsOf, type StartImportFields } from '../../../../contracts/sources.js';
+import { type StartImportFields } from '../../../../contracts/sources.js';
+import { enhancementsOf } from '../../../../contracts/ai-capabilities.js';
 import { AppError, notFound } from '../../../platform/errors/index.js';
 import { isId } from '../../../platform/ids.js';
 import { openBlob, type StoredBlob } from '../../../platform/storage/blob-store.js';

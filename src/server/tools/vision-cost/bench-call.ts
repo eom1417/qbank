@@ -48,6 +48,7 @@ export function makeSender(via: Via, model: string, credentials: AnthropicCreden
 function jobRequest(job: Job): StructuredRequest<MarkReply> {
   return {
     name: 'marked_answers',
+    capability: 'measure',
     system: MARK_SYSTEM,
     parts: [
       {
@@ -92,6 +93,7 @@ export async function measureOverhead(
 ): Promise<{ inputTokens: number; cacheCreation: number; cacheRead: number }> {
   const outcome = await send({
     name: 'marked_answers',
+    capability: 'measure',
     system: MARK_SYSTEM,
     parts: [{ type: 'text', text: 'No image this time: reply {"answers":[]}.' }],
     schema: MarkReply,

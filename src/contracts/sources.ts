@@ -1,6 +1,8 @@
 import { DetectionIssue } from './detection.js';
 import { z } from 'zod';
 import { KitInstanceId, KitModel } from './providers.js';
+import { Enhancements, NO_ENHANCEMENTS } from './ai-capabilities.js';
+import { MapSummary } from './document-map.js';
 
 /** The kit's ProviderInstanceId: letters, digits, dashes and underscores. */
 
@@ -80,73 +82,6 @@ export const StartImportFields = z
   });
 export type StartImportFields = z.infer<typeof StartImportFields>;
 
-/**
- * "Improve questions with AI" (DEC-34): each part is chosen on its own. Without any of them the
- * AI only organizes the file (finds, splits, links answers) and keeps every word as printed.
- */
-export const Enhancements = z
-  .object({
-    /** Two blind solvers and a judge settle every answer (DEC-33). */
-    verifyAnswers: z.boolean(),
-    /** Questions with fewer options get plausible wrong ones up to this many; 0 is off. */
-    completeOptions: z.union([z.literal(0), z.literal(3), z.literal(4), z.literal(5)]),
-    /** Spelling, grammar and clarity, never what is asked (guarded). */
-    polishText: z.boolean(),
-    /** A topic review with real sources for incomplete or unclear questions. */
-    topicReview: z.boolean(),
-    /** A short note on why each option is right or wrong, for every question. */
-    explainOptions: z.boolean(),
-    /** A separate note when the book's answer follows an older guideline (DEC-16). */
-    updateNotes: z.boolean(),
-    /** Chapter, topic and difficulty suggestions. */
-    classify: z.boolean(),
-    /** Questions that ask the same thing in other words, across the bank. */
-    duplicates: z.boolean(),
-    /**
-     * M39 (Q135): the AI helps the detection where its checks doubt (roles of those lines, OCR
-     * spelling only). Absent in older jobs: on.
-     */
-    improveCapture: z.boolean().optional(),
-  })
-  .strict();
-export type Enhancements = z.infer<typeof Enhancements>;
-
-/** What the owner chose by default (DEC-34). */
-export const DEFAULT_ENHANCEMENTS: Enhancements = {
-  verifyAnswers: true,
-  completeOptions: 4,
-  polishText: true,
-  topicReview: true,
-  explainOptions: false,
-  updateNotes: false,
-  classify: false,
-  duplicates: false,
-  improveCapture: true,
-};
-
-/** Organizing only: the AI changes no content. */
-export const NO_ENHANCEMENTS: Enhancements = {
-  verifyAnswers: false,
-  completeOptions: 0,
-  polishText: false,
-  topicReview: false,
-  explainOptions: false,
-  updateNotes: false,
-  classify: false,
-  duplicates: false,
-};
-
-/** An upload's enhancements, sent as one JSON form field: none when absent, null when invalid. */
-export function enhancementsOf(field: string | undefined): Enhancements | null {
-  if (field === undefined) return NO_ENHANCEMENTS;
-  try {
-    const parsed = Enhancements.safeParse(JSON.parse(field));
-    return parsed.success ? parsed.data : null;
-  } catch {
-    return null;
-  }
-}
-
 /** The model of each triage role, as an import job keeps it (DEC-33). */
 export const TriageModels = z
   .object({
@@ -194,6 +129,8 @@ export const PipelineReport = z
     unknownPages: z.array(z.number().int()),
     /** Questions waiting in review, by reason. */
     reviewReasons: z.array(z.object({ reason: z.string(), count: z.number().int() }).strict()),
+    /** The document's map (B); absent for an import read before maps. */
+    map: MapSummary.nullish(),
   })
   .strict();
 export type PipelineReport = z.infer<typeof PipelineReport>;

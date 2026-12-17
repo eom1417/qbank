@@ -59,6 +59,14 @@ describe('the units a pipeline import keeps (Q26)', () => {
     );
     expect(total >= report.questionsReview).toBe(true);
     if (report.questionsReview > 0) expect(pipeline.reviewReasons.length).toBeGreaterThan(0);
+    // B: the document's map; the map lesson is not approved yet, so nothing was asked about it.
+    expect(pipeline.map).toMatchObject({ strategy: 'local', sampled: 0 });
+    const pages = pipeline.map.kinds.reduce(
+      (sum: number, k: { pages: number }) => sum + k.pages,
+      0,
+    );
+    expect(pages).toBe(report.pagesTotal);
+    expect(pipeline.map.kinds).toContainEqual({ kind: 'questions', pages: expect.any(Number) });
   });
 });
 

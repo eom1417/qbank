@@ -76,6 +76,7 @@ export function regionText(lines: readonly { id: number; text: string; ocr: bool
 
 export const rolesLesson: LessonCard<RolesInput, RolesOutput> = {
   id: 'D3.roles',
+  capability: ['detect', 'ocr'],
   level: 3,
   needs: 'text',
   version: 2,

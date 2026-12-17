@@ -11,7 +11,7 @@ import { registerHealth } from './capabilities/health/index.js';
 import { createPortability } from './capabilities/portability/index.js';
 import { createLibrary } from './capabilities/library/index.js';
 import { createOperator, createOperatorAlert } from './capabilities/operator/index.js';
-import { createProviders } from './capabilities/providers/index.js';
+import { createProviders, ledgerBudget } from './capabilities/providers/index.js';
 import { createQuestions } from './capabilities/questions/index.js';
 import { createSources } from './capabilities/sources/index.js';
 import { createStudy } from './capabilities/study/index.js';
@@ -51,30 +51,58 @@ function registerLibrary(
   const library = createLibrary({ db, clock, requireActor });
   library.register(app);
   const blobs = createDiskBlobStore(config.imports.dataDir);
-  const questions = createQuestions({
-    db,
-    clock,
-    requireActor,
-    chaptersOf: library.chaptersOf,
-    tagsOf: library.tagsOf,
-    ensureTags: library.ensureTags,
-    ownsBank: library.ownsBank,
-    deleteBlob: (key) => blobs.remove(key),
-  });
+  // The library ports run on the same handle as the questions: inside a fenced
+  // transaction a query on the main handle would wait on it (one PGlite connection).
+  const questionsOn = (on: Db) => {
+    const shelf = on === db ? library : createLibrary({ db: on, clock, requireActor });
+    return createQuestions({
+      db: on,
+      clock,
+      requireActor,
+      chaptersOf: shelf.chaptersOf,
+      tagsOf: shelf.tagsOf,
+      ensureTags: shelf.ensureTags,
+      ownsBank: shelf.ownsBank,
+      deleteBlob: (key) => blobs.remove(key),
+    });
+  };
+  const questions = questionsOn(db);
   questions.register(app);
-  return { library, blobs, questions };
+  return { library, blobs, questions, questionsOn };
 }
 
 /** The weekly model measurement (Q15): with the operator's AI, alerting the operator's inbox. */
 function measureSettings({ config, db, clock }: ContentDeps, identity: IdentityModule) {
   const alert = createOperatorAlert({ db, clock, newId, version: config.version });
   return {
+    maxRequests: config.measure.maxRequests,
     operatorId: identity.operatorId,
     alert: async (message: string) => {
       const operatorId = await identity.operatorId();
       if (operatorId) await alert(operatorId, message);
     },
   };
+}
+
+/** The users' AI hosts, every dispatch counted against the server's cap when one is set (A2). */
+function registerProviders(
+  app: FastifyInstance,
+  { config, clock }: ContentDeps,
+  requireActor: IdentityModule['requireActor'],
+) {
+  const aiHosts = createAiHosts(config.aiHost, config.aiHosts);
+  app.addHook('onClose', aiHosts.close);
+  const dispatch = config.aiDispatch;
+  const providers = createProviders({
+    aiHosts,
+    requireActor,
+    mode: config.mode,
+    ...(dispatch
+      ? { dispatchBudget: ledgerBudget(dispatch.ledger, dispatch.cap, () => clock.now()) }
+      : {}),
+  });
+  providers.register(app);
+  return { aiHosts, providers };
 }
 
 /** Imports through the user's AI (the providers kit), and the worker that runs them. */
@@ -86,10 +114,7 @@ function registerImports(
 ) {
   const { requireActor } = identity;
   const { config, db, clock } = deps;
-  const aiHosts = createAiHosts(config.aiHost, config.aiHosts);
-  app.addHook('onClose', aiHosts.close);
-  const providers = createProviders({ aiHosts, requireActor, mode: config.mode });
-  providers.register(app);
+  const { aiHosts, providers } = registerProviders(app, deps, requireActor);
   const sources = createSources({
     log: app.log,
     workers: config.imports.workers,
@@ -97,6 +122,7 @@ function registerImports(
     clock,
     blobs: parts.blobs,
     questions: parts.questions,
+    questionsOn: parts.questionsOn,
     ownsBank: parts.library.ownsBank,
     ai: providers.importAi,
     requireActor,
@@ -108,7 +134,9 @@ function registerImports(
     ...(deps.checkLink ? { checkLink: deps.checkLink } : {}),
     mode: config.mode,
     aiConsentOf: identity.aiConsentOf,
-    ...(config.mode === 'accounts' ? { measure: measureSettings(deps, identity) } : {}),
+    ...(config.mode === 'accounts' && config.measure.enabled
+      ? { measure: measureSettings(deps, identity) }
+      : {}),
   });
   sources.register(app);
   app.decorate('measurement', { runDue: sources.measureDue });

@@ -1,10 +1,12 @@
 import { TriageModels } from '../../../../contracts/sources.js';
 import type { JobRow } from '../adapters/import-repository.js';
 import type { SourcesDeps } from './deps.js';
-import { enhanceOf } from './manage-imports.js';
+import { enhanceOf } from './job-permits.js';
 import { enrichQuestions } from './enrich-questions.js';
 import { triageRows, type TriageSettings } from './triage-source.js';
-import type { AiProvider } from '../../providers/index.js';
+import type { AiCapability } from '../../../../contracts/ai-capabilities.js';
+import type { AiPermits, AiProvider } from '../../providers/index.js';
+import { jobMay, jobPermits } from './job-permits.js';
 import type { OnStep } from '../detection/contract.js';
 import { stepRecorder } from './import-steps.js';
 import { failureNote, remembering } from './run-memory.js';
@@ -15,6 +17,20 @@ const modelsOf = (job: JobRow): TriageModels => {
   return parsed.success ? parsed.data : {};
 };
 
+/** The features of the step after reading: the saved questions' text, answers and notes. */
+const TRIAGE_FEATURES: AiCapability[] = [
+  'organize',
+  'spelling',
+  'polish',
+  'distractors',
+  'verify',
+  'classify',
+  'explain',
+  'topicReview',
+  'updates',
+  'duplicates',
+];
+
 type Wrap = (provider: AiProvider, model: string) => AiProvider;
 
 /**
@@ -24,15 +40,13 @@ type Wrap = (provider: AiProvider, model: string) => AiProvider;
 async function teamOf(
   deps: Pick<SourcesDeps, 'ai'>,
   ownerId: string,
-  target: { instanceId: string; model: string | null; models: TriageModels },
+  target: { instanceId: string; model: string | null; models: TriageModels; permits: AiPermits },
   wrap: Wrap,
 ): Promise<TriageSettings['team'] | null> {
   const open = async (model: string | undefined) => {
     const chosen = model ?? target.model;
-    const provider = await deps.ai.openOwned(ownerId, {
-      instanceId: target.instanceId,
-      ...(chosen ? { model: chosen } : {}),
-    });
+    const where = { instanceId: target.instanceId, ...(chosen ? { model: chosen } : {}) };
+    const provider = await deps.ai.openOwned(ownerId, where, target.permits);
     return provider ? wrap(provider, chosen ?? 'default') : null;
   };
   const { models } = target;
@@ -63,14 +77,12 @@ export async function triageImport(
       remembering(provider, { ownerId: job.owner_id, model, cache: deps.steps, now }),
       model,
     );
-  const team = job.ai_provider_id
-    ? await teamOf(
-        deps,
-        job.owner_id,
-        { instanceId: job.ai_provider_id, model: job.ai_model, models: modelsOf(job) },
-        wrap,
-      )
-    : null;
+  const permits = jobPermits(job);
+  // A2: nothing here runs unless the owner chose one of its features for this job.
+  if (!job.ai_provider_id || !jobMay(permits, ...TRIAGE_FEATURES))
+    return { aiOutcome: 'not_used', aiDetail: null };
+  const where = { instanceId: job.ai_provider_id, model: job.ai_model, models: modelsOf(job) };
+  const team = await teamOf(deps, job.owner_id, { ...where, permits }, wrap);
   if (!team) return { aiOutcome: 'not_ready', aiDetail: null };
   const enhance = enhanceOf(job);
   const settings = { team, enhance, ...(onStep ? { onStep } : {}) };

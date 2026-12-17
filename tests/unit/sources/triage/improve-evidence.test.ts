@@ -24,7 +24,7 @@ const replyWith = (...texts: string[]) => ({
   options: texts.map(found),
   printedRight: null,
 });
-const RULES = { polish: false, most: 0 };
+const RULES = { organize: true, polish: 'off' as const, most: 0 };
 
 describe('options recovered from the book explanation (M41)', () => {
   it('shows the explanation only to the organizer of such a question', () => {

@@ -1,4 +1,4 @@
-import type { Enhancements } from '../../../../contracts/sources.js';
+import type { Enhancements } from '../../../../contracts/ai-capabilities.js';
 import type { AiFailure, AiProvider } from '../../providers/index.js';
 import type { QuestionRow, ReviewReason } from '../../questions/index.js';
 import type { OnStep } from '../detection/contract.js';
@@ -6,7 +6,8 @@ import { DEFECT_REASONS } from '../domain/defects.js';
 import type { SourcesDeps } from './deps.js';
 import { checkNewOptions, guardMeaning } from './check-improvements.js';
 import { reportStep } from './enhance-steps.js';
-import { improveQuestions } from './improve-questions.js';
+import { improveQuestions, improverCapabilities } from './improve-questions.js';
+import type { ImproveRules } from '../domain/triage/improve.js';
 import {
   triageAnswers,
   type Triaged,
@@ -14,6 +15,7 @@ import {
   type TriageRoles,
 } from './triage-answers.js';
 import { changeOf, defectsNow } from './triage-change.js';
+import { contextsOf } from './question-context.js';
 import {
   asTriage,
   fileAnswerOf,
@@ -44,6 +46,13 @@ function evidenceOf(work: Work): { explanation?: string } {
   return lost && explanation ? { explanation } : {};
 }
 
+/** The improver's rules from the job's own choices (A2). */
+const improveRulesOf = (enhance: Enhancements): ImproveRules => ({
+  organize: enhance.organize === true,
+  polish: enhance.polishText ? 'full' : enhance.spelling ? 'spelling' : 'off',
+  most: enhance.completeOptions,
+});
+
 /**
  * Organizing where a question needs it, and the chosen text improvements (M41: the same rule for
  * every import and re-check). New options only where the answer is known or will be verified,
@@ -51,16 +60,18 @@ function evidenceOf(work: Work): { explanation?: string } {
  */
 async function improveAll(works: Work[], settings: TriageSettings) {
   const { enhance } = settings;
-  const chosen = works.filter((work) =>
-    needsImproving(work, enhance, defectsNow(work, shown(work))),
-  );
+  const rules = improveRulesOf(enhance);
+  if (improverCapabilities(rules).length === 0) {
+    await reportStep(settings.onStep, 'improve', 'off');
+    return null;
+  }
+  const chosen = works.filter((work) => needsImproving(work, rules, defectsNow(work, shown(work))));
   const items = chosen.map((work) => {
     const right = fileAnswerOf(work.row);
     const checkable = seesAll(work) && (enhance.verifyAnswers || right !== null);
     const mayAdd = enhance.completeOptions > 0 && checkable;
     return { question: work.question, right, mayAdd, ...evidenceOf(work) };
   });
-  const rules = { polish: enhance.polishText, most: enhance.completeOptions };
   const result = await improveQuestions(settings.team.improver, items, rules);
   for (const work of chosen) work.improved = result.byId.get(work.question.id) ?? null;
   const answered = result.byId.size;
@@ -78,42 +89,28 @@ async function improveAll(works: Work[], settings: TriageSettings) {
  * The questions the solvers can verify (M41): two options or more, and none of the text's proven
  * defects (options holding the explanation, a table without headers): a verified answer never
  * makes a broken question studyable, and a leaked explanation would give the answer away. A
- * question that needs a picture or a case is not checked by models that see only its words (A1).
+ * question is checked with its case and pictures, never from its words alone (A1, A2).
  */
 const verifiable = (work: Work) => {
   const view = shown(work);
   return seesAll(work) && view.options.length >= 2 && defectsNow(work, view).length === 0;
 };
 
-/** The questions shown with a picture before the reveal, the case's included. */
-async function picturedOf(
-  deps: Pick<SourcesDeps, 'questions'>,
-  ownerId: string,
-  rows: readonly QuestionRow[],
-) {
-  const ids = rows.map((row) => row.id);
-  const placed = await deps.questions.placedPicturesOf(ownerId, ids);
-  return new Set(
-    ids.filter((id) => {
-      const own = placed.get(id);
-      return own && (own.shown.length > 0 || Object.keys(own.placed.options).length > 0);
-    }),
-  );
-}
-
 /** The meaning guard, then the answers: verified by the team, or new options checked once. */
 async function settleAnswers(works: Work[], settings: TriageSettings): Promise<TriageResult> {
   const { enhance, team } = settings;
-  const guarded = enhance.polishText ? await guardMeaning(team.first, works) : null;
+  const polished = enhance.polishText || enhance.spelling === true;
+  const guarded = polished ? await guardMeaning(team.first, works) : null;
   if (!enhance.verifyAnswers) {
-    const checked = await checkNewOptions(team.first, works);
+    const checked = enhance.completeOptions > 0 ? await checkNewOptions(team.first, works) : null;
     await reportStep(settings.onStep, 'verify', 'off');
     return { byId: new Map(), failure: guarded ?? checked };
   }
   const items = works.filter(verifiable).map((work) => {
     const view = shown(work);
     const added = work.improved?.added ?? new Set<string>();
-    return { question: asTriage(work.question.id, view), file: view.file, added };
+    const question = { ...asTriage(work.question.id, view), ...work.context };
+    return { question, file: view.file, added };
   });
   const result = await triageAnswers(items, team);
   const left = result.failure ? 0 : items.length - result.byId.size;
@@ -163,12 +160,12 @@ const untouched = (work: Work, triaged: Triaged | undefined) =>
  * are never touched. Used after every import with an AI, and by "check again" on a source.
  */
 export async function triageRows(
-  deps: Pick<SourcesDeps, 'questions'>,
+  deps: Pick<SourcesDeps, 'questions' | 'blobs'>,
   owner: { ownerId: string; now: Date },
   rows: readonly QuestionRow[],
   settings: TriageSettings,
 ): Promise<TriageReport> {
-  const works = worksOf(rows, await picturedOf(deps, owner.ownerId, rows));
+  const works = worksOf(rows, await contextsOf(deps, owner.ownerId, rows));
   const improveFailure = await improveAll(works, settings);
   const result = await settleAnswers(works, settings);
   const report: TriageReport = {

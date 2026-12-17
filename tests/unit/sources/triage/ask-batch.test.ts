@@ -16,7 +16,13 @@ function scripted(...results: StructuredResult<unknown>[]) {
   return { provider, asked: () => asked };
 }
 
-const request = { name: 'x', system: 's', parts: [], schema: z.object({ ok: z.boolean() }) };
+const request = {
+  name: 'x',
+  capability: 'verify' as const,
+  system: 's',
+  parts: [],
+  schema: z.object({ ok: z.boolean() }),
+};
 const ok = { ok: true as const, value: { ok: true }, usage: null };
 
 describe('asking a triage batch', () => {
@@ -39,6 +45,7 @@ describe('a batch whose reply stays unreadable', () => {
   const broken = { ok: false as const, failure: 'invalid_output' as const };
   const request = (part: readonly string[]) => ({
     name: 'x',
+    capability: 'verify' as const,
     system: part.join(),
     parts: [],
     schema: z.object({ ok: z.boolean() }),
@@ -65,6 +72,7 @@ describe('a batch whose reply stays unreadable', () => {
 describe('a batch larger than the provider takes (M41)', () => {
   const request = (part: readonly string[]) => ({
     name: 'x',
+    capability: 'verify' as const,
     system: part.join(''),
     parts: [],
     schema: z.object({ ok: z.boolean() }),

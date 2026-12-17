@@ -2,6 +2,7 @@ import type { ImportResponse } from '../../../contracts/sources.js';
 import { Alert, MutedText } from '../../design-system/index.js';
 import { en } from '../../platform/i18n/catalog-en.js';
 import { useI18n, type MessageKey } from '../../platform/i18n/i18n.js';
+import { DocumentMapFacts } from './DocumentMapFacts.js';
 
 const known = (key: string): key is MessageKey => key in en;
 
@@ -37,6 +38,7 @@ export function PipelineFacts({ job }: { job: ImportResponse }) {
           {t('import.report.unknownPages')}: <bdi>{facts.unknownPages.join(', ')}</bdi>
         </MutedText>
       )}
+      {facts.map && <DocumentMapFacts map={facts.map} />}
       {facts.reviewReasons.length > 0 && (
         <ul className="qb-list" aria-label={t('import.report.reasons')}>
           {facts.reviewReasons.map((row) => (

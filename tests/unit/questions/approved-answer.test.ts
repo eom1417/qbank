@@ -8,13 +8,9 @@ import {
 } from '../../../src/server/capabilities/questions/domain/approved-answer.js';
 import type { ImportedQuestion } from '../../../src/server/capabilities/questions/domain/imported.js';
 
+import { lettered } from '../../support/lettered.js';
 // A1 (DEC-33): an answer the user approved is kept by what it says, never by its letter.
 const DRUGS = ['Aspirin', 'Heparin', 'Warfarin'];
-const lettered = (texts: readonly string[]) =>
-  texts.map((text, at) => {
-    const letter = String.fromCharCode(65 + at);
-    return { letter, label: letter, text };
-  });
 
 const read = (over: Partial<ImportedQuestion> = {}): ImportedQuestion => ({
   number: 1,

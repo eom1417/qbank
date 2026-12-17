@@ -199,6 +199,15 @@ async function setEditionYear(db: Db, ownerId: string, sourceId: string, year: n
   return Number(done.numUpdatedRows) > 0;
 }
 
+/** The owner's source; undefined when it is not theirs. */
+const findSource = (db: Db, ownerId: string, sourceId: string) =>
+  db
+    .selectFrom('source')
+    .selectAll()
+    .where('owner_id', '=', ownerId)
+    .where('id', '=', sourceId)
+    .executeTakeFirst();
+
 /** Queues another job on an existing source (a re-check, DEC-33). */
 const addJob = (db: Db, job: NewJob) => db.insertInto('import_job').values(job).execute();
 
@@ -208,16 +217,11 @@ export function createImportRepository(db: Db) {
     create: (source: NewSource, job: NewJob) => create(db, source, job),
     addJob: (job: NewJob) => addJob(db, job),
     findJob: (ownerId: string, jobId: string) => findJob(db, ownerId, jobId),
-    findSource: (ownerId: string, sourceId: string) =>
-      db
-        .selectFrom('source')
-        .selectAll()
-        .where('owner_id', '=', ownerId)
-        .where('id', '=', sourceId)
-        .executeTakeFirst(),
+    findSource: (ownerId: string, sourceId: string) => findSource(db, ownerId, sourceId),
     reportPages: (jobId: string) => reportPages(db, jobId),
     claimNext: (now: Date, leaseMs: number) => claimNext(db, now, leaseMs),
-    renewLease: (jobId: string, until: Date) => renewLease(db, jobId, until),
+    renewLease: (jobId: string, claimId: string, until: Date) =>
+      renewLease(db, jobId, claimId, until),
     queuePosition: (jobId: string, now: Date) => queuePosition(db, jobId, now),
     listQueue: (now: Date, limit: number) => listQueue(db, now, limit),
     update: (jobId: string, changes: JobChanges) =>

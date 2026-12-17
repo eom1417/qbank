@@ -91,6 +91,17 @@ export interface ImportedQuestion {
   reasons: ReviewReason[];
   /** The shared case the question needs, to compare with the one an answer was accepted on. */
   caseText?: string | null;
+  /** Its pictures in reading order, to compare with those an answer was approved on (A2). */
+  pictures?: readonly PictureMark[];
+}
+
+/** What tells one kept picture from another: where it is shown, its size and its content. */
+export interface PictureMark {
+  placement: string | null;
+  width: number;
+  height: number;
+  /** Null for a picture kept before fingerprints were recorded. */
+  sha256: string | null;
 }
 
 /**
@@ -131,6 +142,8 @@ export interface ImportedMedia {
   placement: MediaPlacement | null;
   /** The option's letter when `placement` is `option`, else null. */
   optionLetter: string | null;
+  /** The content fingerprint of the stored picture (A2). */
+  sha256?: string;
 }
 
 /**
@@ -162,10 +175,15 @@ export interface EligibilityInputs {
   aiAccepted: boolean;
 }
 
+/** An answer only the user's AI gives: a suggestion until the user accepts it (DEC-33, DEC-50). */
+export const isAiProvenance = (provenance: AnswerProvenance) =>
+  provenance === 'ai_suggested' || provenance === 'ai_verified';
+
 /**
  * Eligible only with an answer the source gives (or the user set, or the user accepted from
- * their AI, or the triage verified, DEC-33) and nothing left to review (FR-11-002, FR-07-003). Essays stay detected: they have
- * no key to study with yet. Exclusion is the user's decision only (M7).
+ * their AI: a legacy `ai_verified` answer has no exemption, DEC-50) and nothing left to review
+ * (FR-11-002, FR-07-003). Essays stay detected: they have no key to study with yet. Exclusion is
+ * the user's decision only (M7).
  */
 export function eligibilityOf(question: EligibilityInputs): Eligibility {
   if (question.reasons.some(holdsForReview)) return 'needs_review';
@@ -174,7 +192,6 @@ export function eligibilityOf(question: EligibilityInputs): Eligibility {
   const trusted =
     question.provenance === 'source' ||
     question.provenance === 'manual' ||
-    question.provenance === 'ai_verified' ||
-    (question.provenance === 'ai_suggested' && question.aiAccepted);
+    (isAiProvenance(question.provenance) && question.aiAccepted);
   return trusted ? 'eligible' : 'needs_review';
 }

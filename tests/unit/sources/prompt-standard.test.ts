@@ -8,6 +8,7 @@ import {
 
 const card: LessonCard<null, { option: string; marked: boolean }> = {
   id: 'D4.mark',
+  capability: 'marks',
   level: 4,
   needs: 'vision',
   version: 2,

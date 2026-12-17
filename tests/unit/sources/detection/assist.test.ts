@@ -27,6 +27,9 @@ const line = (id: number, text: string, source: LineSource = 'text'): Line => ({
   confidence: source === 'text' ? null : 70,
   deviceNote: false,
 });
+/** The detection's help without OCR fixes (A2). */
+const DETECT_ONLY = { detect: true, ocr: false };
+
 const fileOf = (lines: Line[]): FileLines =>
   ({ lines, units: { pages: [] }, pages: [], layout: {} }) as unknown as FileLines;
 const rule = (id: number, role: LineRole['role'], confidence = 0.8): LineRole => ({
@@ -241,7 +244,14 @@ describe('assist: what is worth a region (A1)', () => {
   it('asks nothing about a number the file simply does not print', async () => {
     const world = lessonWorld({ [LIGHT]: [] });
     const source = { file: FILE, roles: ROLES, doubts: [{ ...doubt([1]), harmless: true }] };
-    const result = await assistDoubts(world.deps, 'f.pdf', source, rereadOf(FILE), async () => {});
+    const result = await assistDoubts(
+      world.deps,
+      'f.pdf',
+      source,
+      rereadOf(FILE),
+      async () => {},
+      DETECT_ONLY,
+    );
     expect(world.calls).toHaveLength(0);
     expect(result.candidate.roles).toEqual(ROLES);
   });

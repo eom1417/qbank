@@ -1,4 +1,5 @@
-import type { Enhancements, ImportResponse } from '../../../contracts/sources.js';
+import type { ImportResponse } from '../../../contracts/sources.js';
+import type { Enhancements } from '../../../contracts/ai-capabilities.js';
 import { MutedText } from '../../design-system/index.js';
 import { useI18n, type MessageKey } from '../../platform/i18n/i18n.js';
 
