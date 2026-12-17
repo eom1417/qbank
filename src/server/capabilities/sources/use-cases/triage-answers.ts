@@ -2,7 +2,7 @@ import type { AiCapability } from '../../../../contracts/ai-capabilities.js';
 import type { AiFailure, AiProvider } from '../../providers/index.js';
 import { mapWithLimit } from '../../../platform/concurrency.js';
 import { askInParts } from './ask-batch.js';
-import { batches, reversed, type TriageQuestion } from '../domain/triage/batch.js';
+import { contextBatches, partsOf, reversed, type TriageQuestion } from '../domain/triage/batch.js';
 import { JUDGE_PROMPT, JudgeReply, judgeText, verdictsOf } from '../domain/triage/judge.js';
 import type { Disputed, Verdict } from '../domain/triage/judge.js';
 import { SOLVE_PROMPT, SolveReply, solutionsOf, solveText } from '../domain/triage/solve.js';
@@ -64,7 +64,7 @@ export async function solveAll(
   flip: boolean,
   serves: AiCapability | readonly AiCapability[] = 'verify',
 ) {
-  const replies = await mapWithLimit(batches(questions), PARALLEL, async (batch) => {
+  const replies = await mapWithLimit(contextBatches(questions), PARALLEL, async (batch) => {
     const shown: Shown[] = batch.map((question) =>
       flip ? reversed(question) : { question, back: null },
     );
@@ -72,7 +72,7 @@ export async function solveAll(
       name: 'solve_questions',
       capability: serves,
       system: SOLVE_PROMPT,
-      parts: [{ type: 'text', text: solveText(part.map((entry) => entry.question)) }],
+      parts: partsOf(solveText(part.map((entry) => entry.question)), part),
       schema: SolveReply,
     }));
     return parts.map(({ part, reply }) =>
@@ -89,12 +89,12 @@ export async function solveAll(
 }
 
 async function judgeAll(provider: AiProvider, disputes: Disputed[]) {
-  const replies = await mapWithLimit(batches(disputes), PARALLEL, async (batch) => {
+  const replies = await mapWithLimit(contextBatches(disputes), PARALLEL, async (batch) => {
     const parts = await askInParts(provider, batch, (part) => ({
       name: 'judge_questions',
       capability: 'verify',
       system: JUDGE_PROMPT,
-      parts: [{ type: 'text', text: judgeText(part) }],
+      parts: partsOf(judgeText(part), part),
       schema: JudgeReply,
     }));
     return parts.map(({ part, reply }) =>

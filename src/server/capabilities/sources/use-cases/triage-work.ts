@@ -29,12 +29,21 @@ const PRIOR: ReadonlySet<string> = new Set(['source', 'ai_suggested', 'ai_verifi
 export const fileAnswerOf = (row: QuestionRow) =>
   PRIOR.has(row.answer_provenance) ? row.answer_letter : null;
 
+/** What a student sees with a question before the reveal, besides its text (A2). */
+export interface SeenWith {
+  case: string | null;
+  /** The pictures as PNG, base64. */
+  pictures: readonly string[];
+}
+
 /** One question on its way through the AI: its saved row, as asked, and as improved. */
 export interface Work {
   row: QuestionRow;
   question: TriageQuestion;
   improved: Reshaped | null;
-  /** The question needs a shared case or a picture the models are not shown. */
+  /** Its case and pictures, shown to the solvers with its text; null when it has none. */
+  context: SeenWith | null;
+  /** The question needs a case or a picture that could not be shown: it is not verified. */
   unseen: boolean;
 }
 
@@ -100,19 +109,23 @@ export const asTriage = (
 });
 
 /**
- * The questions the AI may work on, each with its id in the batch ("q1", "q2"…). `pictured` are
- * the questions shown with a picture before the reveal.
+ * The questions the AI may work on, each with its id in the batch ("q1", "q2"…). `contexts`: the
+ * case and pictures of each question that has any, or 'missing' when one could not be loaded.
  */
 export const worksOf = (
   rows: readonly QuestionRow[],
-  pictured: ReadonlySet<string> = new Set(),
+  contexts: ReadonlyMap<string, SeenWith | 'missing'>,
 ): Work[] =>
-  rows.filter(triageable).map((row, index) => ({
-    row,
-    question: asTriage(`q${index + 1}`, { stem: row.stem, options: row.options as Option[] }),
-    improved: null,
-    unseen: row.case_id !== null || pictured.has(row.id),
-  }));
+  rows.filter(triageable).map((row, index) => {
+    const context = contexts.get(row.id) ?? null;
+    return {
+      row,
+      question: asTriage(`q${index + 1}`, { stem: row.stem, options: row.options as Option[] }),
+      improved: null,
+      context: context === 'missing' ? null : context,
+      unseen: context === 'missing',
+    };
+  });
 
 /** Reasons the improver's organizing may answer: text that hides the question's parts. */
 const TEXT_REASONS: ReadonlySet<string> = new Set(['empty_stem', 'ai_read', 'essay']);

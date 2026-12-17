@@ -1,10 +1,9 @@
-import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { lettered as options, useAiSuite, VERIFY_ONLY } from '../support/ai-suite.js';
 
 // A1 (DEC-33): where an answer came from, whether it was checked, and whether the user took it
 // are three facts. No re-check turns one into another. The fake models pick the longest option.
-const { app, rowOf, bankOf, recheckNow, fakeHost } = useAiSuite();
+const { rowOf, bankOf, recheckNow, fakeHost } = useAiSuite();
 
 describe("an AI's answer re-checked again and again", () => {
   it('never becomes the file’s, however often models agree with it', async () => {
@@ -50,27 +49,12 @@ describe("an AI's answer re-checked again and again", () => {
 });
 
 describe('a question the solvers are not shown in full', () => {
-  it('is not checked, so its picture, case and doubts still hold it', async () => {
+  it('is not checked, so its missing picture and doubts still hold it', async () => {
     const held = { status: 'needs_review' as const, options: options('The right answer', 'No') };
     const { owner, ids, sourceId } = await bankOf([
       { ...held, stem: 'No picture?', answers: ['A'], reasons: ['media_not_kept'] },
       { ...held, stem: 'Doubtful text?', answers: ['A'], reasons: ['detection_doubt'] },
-      { ...held, stem: 'With a case?', answers: ['A'], reasons: ['single_signal'] },
     ]);
-    const third = await rowOf(ids[2] ?? '');
-    const caseId = randomUUID();
-    const { owner_id, source_id } = third;
-    await app
-      .db()
-      .insertInto('question_case')
-      .values({ id: caseId, owner_id, source_id, text: 'A case.', created_at: new Date() })
-      .execute();
-    await app
-      .db()
-      .updateTable('question')
-      .set({ case_id: caseId })
-      .where('id', '=', third.id)
-      .execute();
     const asked = fakeHost().asks.length;
     await recheckNow(owner, sourceId, VERIFY_ONLY);
     expect(fakeHost().asks.length).toBe(asked);
@@ -78,7 +62,6 @@ describe('a question the solvers are not shown in full', () => {
     expect(rows.map((row) => [row.review_reasons, row.status])).toEqual([
       [['media_not_kept'], 'needs_review'],
       [['detection_doubt'], 'needs_review'],
-      [['single_signal'], 'needs_review'],
     ]);
   });
 });

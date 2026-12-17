@@ -15,6 +15,7 @@ import {
   type TriageRoles,
 } from './triage-answers.js';
 import { changeOf, defectsNow } from './triage-change.js';
+import { contextsOf } from './question-context.js';
 import {
   asTriage,
   fileAnswerOf,
@@ -88,28 +89,12 @@ async function improveAll(works: Work[], settings: TriageSettings) {
  * The questions the solvers can verify (M41): two options or more, and none of the text's proven
  * defects (options holding the explanation, a table without headers): a verified answer never
  * makes a broken question studyable, and a leaked explanation would give the answer away. A
- * question that needs a picture or a case is not checked by models that see only its words (A1).
+ * question is checked with its case and pictures, never from its words alone (A1, A2).
  */
 const verifiable = (work: Work) => {
   const view = shown(work);
   return seesAll(work) && view.options.length >= 2 && defectsNow(work, view).length === 0;
 };
-
-/** The questions shown with a picture before the reveal, the case's included. */
-async function picturedOf(
-  deps: Pick<SourcesDeps, 'questions'>,
-  ownerId: string,
-  rows: readonly QuestionRow[],
-) {
-  const ids = rows.map((row) => row.id);
-  const placed = await deps.questions.placedPicturesOf(ownerId, ids);
-  return new Set(
-    ids.filter((id) => {
-      const own = placed.get(id);
-      return own && (own.shown.length > 0 || Object.keys(own.placed.options).length > 0);
-    }),
-  );
-}
 
 /** The meaning guard, then the answers: verified by the team, or new options checked once. */
 async function settleAnswers(works: Work[], settings: TriageSettings): Promise<TriageResult> {
@@ -124,7 +109,8 @@ async function settleAnswers(works: Work[], settings: TriageSettings): Promise<T
   const items = works.filter(verifiable).map((work) => {
     const view = shown(work);
     const added = work.improved?.added ?? new Set<string>();
-    return { question: asTriage(work.question.id, view), file: view.file, added };
+    const question = { ...asTriage(work.question.id, view), ...work.context };
+    return { question, file: view.file, added };
   });
   const result = await triageAnswers(items, team);
   const left = result.failure ? 0 : items.length - result.byId.size;
@@ -174,12 +160,12 @@ const untouched = (work: Work, triaged: Triaged | undefined) =>
  * are never touched. Used after every import with an AI, and by "check again" on a source.
  */
 export async function triageRows(
-  deps: Pick<SourcesDeps, 'questions'>,
+  deps: Pick<SourcesDeps, 'questions' | 'blobs'>,
   owner: { ownerId: string; now: Date },
   rows: readonly QuestionRow[],
   settings: TriageSettings,
 ): Promise<TriageReport> {
-  const works = worksOf(rows, await picturedOf(deps, owner.ownerId, rows));
+  const works = worksOf(rows, await contextsOf(deps, owner.ownerId, rows));
   const improveFailure = await improveAll(works, settings);
   const result = await settleAnswers(works, settings);
   const report: TriageReport = {
