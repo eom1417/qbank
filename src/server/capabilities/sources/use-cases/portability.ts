@@ -1,3 +1,4 @@
+import { editionYearOf } from '../domain/edition-year.js';
 import type { SourcesDeps } from './deps.js';
 
 /** A source as an export carries it: what it was, never the original file (FR-18-001). */
@@ -59,6 +60,7 @@ export async function restoreSources(
         page_to: Math.max(1, source.pageCount),
         language: source.language,
         source_type: source.sourceType,
+        edition_year: editionYearOf(source.fileName),
         created_at: now,
         answers_for_source_id: null,
         original_expires_at: null,

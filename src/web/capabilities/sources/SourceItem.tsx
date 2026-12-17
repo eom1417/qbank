@@ -4,6 +4,7 @@ import { Alert, Badge, ConfirmButton, MutedText, Row } from '../../design-system
 import { useAction } from '../../platform/forms/use-submit.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
 import { deleteOriginal, FINISHED_STAGES } from './api.js';
+import { EditionYearField } from './EditionYearField.js';
 import { RecheckPanel } from './RecheckPanel.js';
 
 interface SourceItemProps {
@@ -37,6 +38,9 @@ export function SourceItem({ source, onChange }: SourceItemProps) {
           {t('source.originalExpires')}{' '}
           {new Date(source.originalExpiresAt).toLocaleDateString(locale)}
         </MutedText>
+      )}
+      {source.sourceType !== 'answer_key' && (
+        <EditionYearField sourceId={source.id} year={source.editionYear} onChange={onChange} />
       )}
       {!source.hasOriginal && <MutedText>{t('source.original.deleted')}</MutedText>}
       {source.hasOriginal && finished && (

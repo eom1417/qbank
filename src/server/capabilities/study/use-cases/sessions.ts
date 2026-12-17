@@ -12,7 +12,7 @@ import type { PoolQuestion } from '../../questions/index.js';
 import type { SessionRow } from '../adapters/session-repository.js';
 import { deadlineFor, shuffled, type Snapshot } from '../../exam-rules/index.js';
 import { settleOverdue } from './submission.js';
-import { candidatesFor, mixGroups, smartMix } from '../domain/selection.js';
+import { candidatesFor, mixGroups, smartMix, withSameQuestions } from '../domain/selection.js';
 import { DEFAULT_SHARES } from '../domain/smart-mix.js';
 import type { StudyDeps } from './deps.js';
 
@@ -22,7 +22,6 @@ async function checkScope(deps: StudyDeps, actor: Actor, scope: StudyScope) {
     if (!(await deps.ownsBank(actor.accountId, bankId))) throw notFound();
 }
 
-/** The questions a session of this kind and scope may ask now, each text once. */
 /** The scope's eligible questions and the owner's whole record, read once. */
 async function poolAndHistory(deps: StudyDeps, actor: Actor, scope: StudyScope, kind: StudyKind) {
   await checkScope(deps, actor, scope);
@@ -30,7 +29,9 @@ async function poolAndHistory(deps: StudyDeps, actor: Actor, scope: StudyScope, 
     ...scope,
     flaggedOnly: kind === 'flagged' || scope.flaggedOnly === true,
   });
-  return { pool, history: await deps.sessions.attemptHistory(actor.accountId) };
+  const history = await deps.sessions.attemptHistory(actor.accountId);
+  const sameAs = await deps.questions.sameAsOf(actor.accountId, [...history.keys()]);
+  return { pool, history: withSameQuestions(pool, history, sameAs) };
 }
 
 /** The questions a session of this kind and scope may ask now, each text once. */
@@ -55,6 +56,12 @@ export async function preview(deps: StudyDeps, actor: Actor, scope: StudyScope, 
   const groups = await groupsFor(deps, actor, scope);
   const counts = { new: groups.new.length, weak: groups.weak.length, due: groups.due.length };
   return { available: counts.new + counts.weak + counts.due, groups: counts };
+}
+
+/** The tags the scope's questions have, with counts, and how many have none (M42). */
+export async function facets(deps: StudyDeps, actor: Actor, scope: StudyScope) {
+  await checkScope(deps, actor, scope);
+  return deps.questions.facetsOf(actor.accountId, scope);
 }
 
 /** The questions a new session asks, with the real Smart Mix counts when it is one. */
@@ -85,6 +92,7 @@ const snapshotOf = (q: PoolQuestion, reason: Snapshot['reason']): Snapshot => ({
   placed: q.placed,
   chapterId: q.chapterId,
   version: q.version,
+  provenance: q.provenance,
 });
 
 function toSession(row: SessionRow, answered: number): SessionResponse {

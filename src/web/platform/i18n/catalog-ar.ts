@@ -3,6 +3,7 @@ import { localAr } from './catalog-local-ar.js';
 import { reviewAr } from './catalog-review-ar.js';
 import { duplicatesAr } from './catalog-duplicates-ar.js';
 import { studyAr } from './catalog-study-ar.js';
+import { scopeAr } from './catalog-scope-ar.js';
 import { examAr } from './catalog-exam-ar.js';
 import { planAr } from './catalog-plan-ar.js';
 import { analyticsAr } from './catalog-analytics-ar.js';
@@ -32,6 +33,7 @@ export const ar: Record<MessageKey, string> = {
   ...reviewAr,
   ...duplicatesAr,
   ...studyAr,
+  ...scopeAr,
   ...examAr,
   ...planAr,
   ...analyticsAr,

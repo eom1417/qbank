@@ -192,6 +192,7 @@ export async function listSources(
       eligible: counts.get(row.id)?.eligible ?? 0,
     },
     answersFor: row.answers_for_source_id,
+    editionYear: row.edition_year,
     originalExpiresAt: row.blob_key ? (row.original_expires_at?.toISOString() ?? null) : null,
     latestImport: { id: row.job_id, stage: row.job_stage },
     hasOriginal: row.blob_key !== null,
@@ -204,6 +205,18 @@ export async function listSources(
  * request), with the units its imports kept for review (Q23). The source, its page attribution
  * and its questions stay; it cannot be read again.
  */
+/** The owner's correction of a source's edition year (M42); null when it has none. */
+export async function setEditionYear(
+  deps: SourcesDeps,
+  actor: Actor,
+  sourceId: string,
+  year: number | null,
+) {
+  const found =
+    isId(sourceId) && (await deps.imports.setEditionYear(actor.accountId, sourceId, year));
+  if (!found) throw notFound();
+}
+
 export async function deleteOriginal(deps: SourcesDeps, actor: Actor, sourceId: string) {
   const source = isId(sourceId) ? await deps.imports.findSource(actor.accountId, sourceId) : null;
   if (!source) throw notFound();

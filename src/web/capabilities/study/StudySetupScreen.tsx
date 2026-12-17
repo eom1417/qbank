@@ -19,6 +19,7 @@ import { useI18n } from '../../platform/i18n/i18n.js';
 import { fetchBanks } from '../library/api.js';
 import { startExam, startStudy } from './api.js';
 import { ExamOptions, timingOf } from './ExamOptions.js';
+import { ScopeFields } from './ScopeFields.js';
 import { SharesFields } from './SharesFields.js';
 import { useStudySetup } from './use-study-setup.js';
 
@@ -100,16 +101,18 @@ function SetupFields({ setup }: { setup: Setup }) {
 function useStart(setup: Setup) {
   const navigate = useNavigate();
   return useAction(async () => {
+    const scope = setup.scope;
+    if (scope === null) return;
     if (setup.mode === 'exam') {
       const exam = await startExam(
-        setup.scope,
+        scope,
         setup.kind,
         setup.size,
         timingOf(setup.timing, setup.amount),
       );
       return void navigate(`/exam/sessions/${exam.id}`);
     }
-    const session = await startStudy(setup.scope, setup.kind, setup.size, setup.shares);
+    const session = await startStudy(scope, setup.kind, setup.size, setup.shares);
     void navigate(`/study/sessions/${session.id}`);
   });
 }
@@ -149,6 +152,7 @@ export function StudySetupScreen() {
         <form className="qb-stack" onSubmit={submit} noValidate>
           <ModeField setup={setup} />
           <SetupFields setup={setup} />
+          <ScopeFields choices={setup.choices} />
           {setup.kind === 'smart_mix' && (
             <SharesFields shares={setup.shares} groups={setup.groups} onChange={setup.setShares} />
           )}

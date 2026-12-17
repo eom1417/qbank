@@ -9,6 +9,8 @@ export interface StudyDeps {
   questions: Pick<
     Questions,
     | 'studyPool'
+    | 'sameAsOf'
+    | 'facetsOf'
     | 'marksOf'
     | 'statusCounts'
     | 'qualityBySource'

@@ -79,6 +79,24 @@ export function exactKey(question: ComparableQuestion): string {
   return [normalized(question.stem), ...options].join('\u0000');
 }
 
+/**
+ * The same question with the same answer (M42): `exactKey` and the texts of its right options,
+ * so a different key, or options in another order, is never confused. Null when anything not in
+ * the text may make two copies differ (a picture, a shared case): such questions share nothing.
+ */
+export function sameAnsweredKey(
+  question: ComparableQuestion & { answers: readonly string[] },
+  hasPicturesOrCase: boolean,
+): string | null {
+  if (hasPicturesOrCase || question.answers.length === 0) return null;
+  const right = question.options
+    .filter((option) => question.answers.includes(option.letter))
+    .map((option) => normalized(option.text))
+    .sort();
+  if (right.length !== question.answers.length) return null;
+  return [exactKey(question), ...right].join('\u0001');
+}
+
 export function jaccard(a: ReadonlySet<string>, b: ReadonlySet<string>): number {
   let shared = 0;
   for (const word of a) if (b.has(word)) shared += 1;

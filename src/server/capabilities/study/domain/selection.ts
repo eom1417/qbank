@@ -39,6 +39,33 @@ function oncePerText(pool: readonly PoolQuestion[]): PoolQuestion[] {
   });
 }
 
+/**
+ * The history a session choice reads (M42): a question's own attempts and those of its exact
+ * copies in other sources (`sameAs`: same text, options and key, no picture or case), oldest
+ * first. A copy answered before is not new. Grading and analytics keep each question's own.
+ */
+export function withSameQuestions(
+  pool: readonly PoolQuestion[],
+  history: History,
+  sameAs: ReadonlyMap<string, string>,
+): History {
+  const byKey = new Map<string, Attempt[]>();
+  for (const [id, key] of sameAs)
+    byKey.set(key, [...(byKey.get(key) ?? []), ...(history.get(id) ?? [])]);
+  const merged = new Map(history);
+  for (const question of pool) {
+    const shared = question.sameAs ? byKey.get(question.sameAs) : undefined;
+    if (!shared) continue;
+    const own = history.get(question.id) ?? [];
+    const all = [...new Set([...own, ...shared])];
+    merged.set(
+      question.id,
+      all.sort((a, b) => a.at.getTime() - b.at.getTime()),
+    );
+  }
+  return merged;
+}
+
 const stateIn = (history: History, id: string, now: Date) => stateOf(history.get(id) ?? [], now);
 
 /** The questions a session of this kind may draw from, each text once. */

@@ -4,6 +4,7 @@ import {
   ActiveSessionsResponse,
   AnswerImpactResponse,
   DueResponse,
+  FacetsResponse,
   TopicsResponse,
   type MixShares,
   ExamStateResponse,
@@ -27,6 +28,10 @@ export const previewStudy = (scope: StudyScope, kind: StudyKind, shares?: MixSha
     kind,
     ...(shares ? { shares } : {}),
   });
+
+/** The tags the chosen banks and sources hold, with counts (M42). */
+export const fetchFacets = (scope: StudyScope) =>
+  apiRequest('POST', '/api/study/facets', FacetsResponse, { scope });
 
 export const startStudy = (scope: StudyScope, kind: StudyKind, size: number, shares?: MixShares) =>
   apiRequest('POST', '/api/study/sessions', SessionResponse, {

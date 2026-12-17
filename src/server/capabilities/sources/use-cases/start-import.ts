@@ -5,6 +5,7 @@ import { isId } from '../../../platform/ids.js';
 import { openBlob, type StoredBlob } from '../../../platform/storage/blob-store.js';
 import type { Actor } from '../../identity/index.js';
 import { inspectPdf } from '../adapters/pdf-inspect.js';
+import { editionYearOf } from '../domain/edition-year.js';
 import type { SourcesDeps } from './deps.js';
 
 export interface Upload {
@@ -159,6 +160,12 @@ async function answersFor(
   return target.id;
 }
 
+/** The file's name as kept, and the book year it names (M42). */
+const namedFile = (fileName: string) => ({
+  file_name: fileName.slice(0, 255),
+  edition_year: editionYearOf(fileName),
+});
+
 /**
  * Stores one file into a bank and queues its import (FR-04-001…008), as the upload or the sample
  * chose it. `requireAi`: the upload must name the user's AI, by the pipeline (Q7).
@@ -183,7 +190,7 @@ export async function queueImport(
       id: deps.newId(),
       owner_id: actor.accountId,
       bank_id: bankId,
-      file_name: upload.fileName.slice(0, 255),
+      ...namedFile(upload.fileName),
       byte_size: stored.blob.size,
       sha256: stored.blob.sha256,
       blob_key: stored.blob.key,

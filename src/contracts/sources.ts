@@ -332,12 +332,19 @@ const SourceResponse = z
       .strict(),
     /** For an answer-key file: the source whose questions it answers (M6.3). */
     answersFor: z.uuid().nullable(),
+    /** The book's year (M42): proposed from the file name, set by the owner; null when unknown. */
+    editionYear: z.number().int().nullable(),
     latestImport: z.object({ id: z.uuid(), stage: ImportStage }).strict(),
     /** The uploaded original is still kept; the user may delete it (FR-19-001, DEC-13). */
     hasOriginal: z.boolean(),
     /** When the original is erased on its own (DEC-13); null while it is kept. */
     originalExpiresAt: z.iso.datetime().nullable(),
   })
+  .strict();
+
+/** The owner's edition year of a source (M42); null clears it. */
+export const EditionYearRequest = z
+  .object({ editionYear: z.number().int().min(1950).max(2100).nullable() })
   .strict();
 
 export const SourceListResponse = z.object({ sources: z.array(SourceResponse) }).strict();

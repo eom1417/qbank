@@ -188,6 +188,17 @@ const findJob = (db: Db, ownerId: string, jobId: string) =>
     .where('id', '=', jobId)
     .executeTakeFirst();
 
+/** The owner's edition year of a source (M42); false when it is not theirs. */
+async function setEditionYear(db: Db, ownerId: string, sourceId: string, year: number | null) {
+  const done = await db
+    .updateTable('source')
+    .set({ edition_year: year })
+    .where('owner_id', '=', ownerId)
+    .where('id', '=', sourceId)
+    .executeTakeFirst();
+  return Number(done.numUpdatedRows) > 0;
+}
+
 /** Queues another job on an existing source (a re-check, DEC-33). */
 const addJob = (db: Db, job: NewJob) => db.insertInto('import_job').values(job).execute();
 
@@ -226,6 +237,8 @@ export function createImportRepository(db: Db) {
         .where('status', '=', 'failed')
         .execute(),
     listSources: (ownerId: string, bankId: string) => listSources(db, ownerId, bankId),
+    setEditionYear: (ownerId: string, sourceId: string, year: number | null) =>
+      setEditionYear(db, ownerId, sourceId, year),
     runningJobOf: (sourceId: string) => runningJobOf(db, sourceId),
     forgetOriginal: (ownerId: string, sourceId: string) => forgetOriginal(db, ownerId, sourceId),
     setOriginalExpiry: (sourceId: string, at: Date | null) => setOriginalExpiry(db, sourceId, at),

@@ -92,6 +92,10 @@ export const recheckSource = (sourceId: string, triage: TriageRequest) =>
 export const deleteOriginal = (sourceId: string) =>
   apiRequest('DELETE', `/api/sources/${sourceId}/original`, z.null());
 
+/** The owner's edition year of a source (M42); null clears it. */
+export const saveEditionYear = (sourceId: string, editionYear: number | null) =>
+  apiRequest('PATCH', `/api/sources/${sourceId}`, z.null(), { editionYear });
+
 export const fetchSources = (bankId: string) =>
   apiRequest('GET', `/api/banks/${bankId}/sources`, SourceListResponse);
 

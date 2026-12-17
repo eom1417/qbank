@@ -48,6 +48,10 @@ async function solutionOf(deps: StudyDeps, actor: Actor, item: ItemRow, snapshot
   };
 }
 
+/** Its book and page (M42): an exam names them only once submitted, as they could lead to its key. */
+const provenanceShown = (session: SessionRow, snapshot: Snapshot, shown: boolean) =>
+  session.mode === 'tutor' || shown ? (snapshot.provenance ?? null) : null;
+
 /** One question of the session as it was snapshotted, with only what may be seen now. */
 async function toItem(
   deps: StudyDeps,
@@ -60,6 +64,7 @@ async function toItem(
     ? await deps.questions.marksOf(actor.accountId, [item.question_id])
     : [];
   const pictures = picturesBeforeReveal(snapshot, 'owner');
+  const shown = solutionShown(session, item);
 
   return {
     position: item.position,
@@ -73,8 +78,9 @@ async function toItem(
     case: pictures.case && { text: pictures.case.text, pictures: pictures.case.pictureIds },
     flagged: mark?.flagged ?? false,
     favorite: mark?.favorite ?? false,
-    solution: solutionShown(session, item) ? await solutionOf(deps, actor, item, snapshot) : null,
+    solution: shown ? await solutionOf(deps, actor, item, snapshot) : null,
     reason: snapshot.reason ?? null,
+    provenance: provenanceShown(session, snapshot, shown),
     saved: item.chosen ?? [],
     examFlag: item.flagged,
     changeable: changeableNow(deps, session, item),

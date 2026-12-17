@@ -33,6 +33,8 @@ const question = (id: string, text = id): PoolQuestion => ({
   pictureIds: [],
   placed: { question: ['p1'], options: {}, explanation: ['p2'], case: null },
   exactKey: text,
+  sameAs: null,
+  provenance: { source: 'Book', year: null, page: 1, number: 1 },
 });
 
 const pool = ['q1', 'q2', 'q3', 'q4', 'q5'].map((id) => question(id));

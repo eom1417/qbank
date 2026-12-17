@@ -126,6 +126,8 @@ interface SourceTable {
   answers_for_source_id: ColumnType<string | null, string | null | undefined, string | null>;
   /** When the stored original is erased on its own (DEC-13); null keeps it. */
   original_expires_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
+  /** The book's year (M42): proposed from the file name, corrected by the owner; null unknown. */
+  edition_year: ColumnType<number | null, number | null | undefined, number | null>;
 }
 
 interface ImportJobTable {

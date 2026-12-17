@@ -8,6 +8,7 @@ import { QuestionCard } from '../exam-ui/QuestionCard.js';
 import { AiExplainCard } from './AiExplainCard.js';
 import { finishStudy, mediaUrl } from './api.js';
 import { MarksBar } from './MarksBar.js';
+import { ProvenanceLine } from './ProvenanceLine.js';
 import { SolutionView } from './SolutionView.js';
 import { useTutor } from './use-tutor.js';
 
@@ -83,6 +84,7 @@ export function TutorScreen() {
         {t('study.progress')} {item.position + 1} {t('study.of')} {item.total}
       </MutedText>
       {!item.questionId && <Alert tone="info">{t('study.deleted')}</Alert>}
+      <ProvenanceLine provenance={item.provenance} />
       {item.reason && (
         <MutedText>
           {t('plan.reason')} {t(`plan.reason.${item.reason}`)}

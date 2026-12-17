@@ -36,4 +36,6 @@ export interface Snapshot {
   version: number;
   /** Why a Smart Mix chose it (FR-14-008); absent for other kinds. */
   reason?: 'new' | 'weak' | 'due';
+  /** Its book, year, page and number when it was asked (M42); absent before M42. */
+  provenance?: { source: string; year: number | null; page: number; number: number };
 }

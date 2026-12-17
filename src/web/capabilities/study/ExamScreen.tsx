@@ -9,6 +9,7 @@ import { QuestionCard } from '../exam-ui/QuestionCard.js';
 import { SaveState } from '../exam-ui/SaveState.js';
 import { mediaUrl } from './api.js';
 import { useExam } from './use-exam.js';
+import { ProvenanceLine } from './ProvenanceLine.js';
 
 /** The question with no hint of its answer: no marks, no explanation (FR-13-006, UAT-051). */
 function ExamQuestion({
@@ -30,6 +31,7 @@ function ExamQuestion({
       onChoose={onChoose}
     >
       {!item.changeable && <MutedText>{t('exam.locked')}</MutedText>}
+      <ProvenanceLine provenance={item.provenance} />
     </QuestionCard>
   );
 }

@@ -2,6 +2,7 @@ import { localEn } from './catalog-local-en.js';
 import { reviewEn } from './catalog-review-en.js';
 import { duplicatesEn } from './catalog-duplicates-en.js';
 import { studyEn } from './catalog-study-en.js';
+import { scopeEn } from './catalog-scope-en.js';
 import { examEn } from './catalog-exam-en.js';
 import { planEn } from './catalog-plan-en.js';
 import { analyticsEn } from './catalog-analytics-en.js';
@@ -32,6 +33,7 @@ export const en = {
   ...reviewEn,
   ...duplicatesEn,
   ...studyEn,
+  ...scopeEn,
   ...examEn,
   ...planEn,
   ...analyticsEn,
