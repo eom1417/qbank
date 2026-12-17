@@ -10,6 +10,7 @@ import {
   freshText,
   importedValues,
   writeSuggestedTags,
+  addSuggestedTags,
   type Place,
 } from './question-writes.js';
 
@@ -297,6 +298,8 @@ export function createQuestionRepository(db: Db, newId: () => string, lookups: N
     },
     findQuestion: (ownerId: string, id: string) => findQuestion(db, ownerId, id),
     tagsOfQuestion: (ownerId: string, id: string) => tagsOfQuestion(db, ownerId, id),
+    addSuggestedTags: (ownerId: string, id: string, tagIds: readonly string[]) =>
+      addSuggestedTags(db, ownerId, id, tagIds),
     updateQuestion: (
       ownerId: string,
       id: string,

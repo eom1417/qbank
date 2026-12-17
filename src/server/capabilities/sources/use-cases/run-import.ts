@@ -1,4 +1,5 @@
 import { runStep } from '../detection/progress.js';
+import type { OnStep } from '../detection/contract.js';
 import type { SourceLanguage } from '../../../../contracts/sources.js';
 import type { ImportStage } from '../../../platform/db/schema.js';
 import type { JobRow, PageRow, SourceRow } from '../adapters/import-repository.js';
@@ -178,7 +179,7 @@ async function savePipeline(
   deps: SourcesDeps,
   job: JobRow,
   source: SourceRow,
-  context: { file: string; rows: PageRow[]; read: PipelineReading },
+  context: { file: string; rows: PageRow[]; read: PipelineReading; onStep: OnStep },
 ) {
   const pages = contentOf(context.rows, ['done', 'unreadable']);
   const { cropped, reasons } = await cropMedia(context.file, pages, context.read.media);
@@ -191,11 +192,11 @@ async function savePipeline(
   await deps.questions.saveImported(place, questions, deps.clock.now());
   await deps.questions.saveImportExtras(place, questions, context.read.extras);
   const triaged = job.ai_provider_id
-    ? await triageImport(deps, job, source.id)
-    : { aiOutcome: 'not_used' };
+    ? await triageImport(deps, job, source.id, context.onStep)
+    : { aiOutcome: 'not_used', aiDetail: null };
   await setStage(deps, job, 'matching');
   await storeMedia(deps, place, cropped, questions);
-  return { questions, aiOutcome: triaged.aiOutcome };
+  return { questions, aiOutcome: triaged.aiOutcome, aiDetail: triaged.aiDetail };
 }
 
 /** The capture choice of the job (M39, Q135): on unless the upload turned it off. */
@@ -224,18 +225,22 @@ function detectionStage(stage: ImportStage, issues: PipelineReading['issues']): 
   return stage === 'completed' && issues?.length ? 'needs_review' : stage;
 }
 
+/** The pages' kept readings, so a retry reads no page twice (Q16). */
+const readingsOf = (rows: readonly PageRow[]) =>
+  new Map(
+    rows.map((row) => [
+      row.page_no,
+      { reading: row.reading, unreadable: row.status === 'unreadable' },
+    ]),
+  );
+
 /** M34: a question source read by the pipeline with the user's AI (Z4, Q16). */
 async function pipelineOutcome(deps: SourcesDeps, job: JobRow, source: SourceRow, file: string) {
   await setStage(deps, job, 'extracting');
   const lessons = await lessonsForJob(deps, job);
   if (!lessons) return aiFailed('ai_not_ready', 'not_ready');
   const rows = await deps.imports.pages(job.id);
-  const readings = new Map(
-    rows.map((row) => [
-      row.page_no,
-      { reading: row.reading, unreadable: row.status === 'unreadable' },
-    ]),
-  );
+  const readings = readingsOf(rows);
   const pages = { from: source.page_from, to: source.page_to };
   const captureAi = !!job.ai_provider_id && captureOf(job);
   const steps = {
@@ -252,7 +257,12 @@ async function pipelineOutcome(deps: SourcesDeps, job: JobRow, source: SourceRow
     steps.onStep,
     'save',
     async () => {
-      const saved = await savePipeline(deps, job, source, { file, rows, read });
+      const saved = await savePipeline(deps, job, source, {
+        file,
+        rows,
+        read,
+        onStep: steps.onStep,
+      });
       return { saved, facts: await keepBlocks(deps, job, read) };
     },
     (result) => `${result.saved.questions.length}`,
@@ -266,7 +276,7 @@ async function pipelineOutcome(deps: SourcesDeps, job: JobRow, source: SourceRow
     questions_review: counts.review,
     ai_outcome: aiOutcome,
     error_code: stoppedBy ? 'ai_stopped' : errorOf(stage, counts.found),
-    ai_detail: detail,
+    ai_detail: detail ?? saved.aiDetail,
     ai_usage: usage,
     curriculum_version: CURRICULUM_VERSION,
     pipeline_facts: facts,

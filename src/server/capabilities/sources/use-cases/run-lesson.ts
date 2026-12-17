@@ -70,7 +70,7 @@ const PAUSE_MS: Partial<Record<AiFailure, number>> = {
   rate_limited: 2 * 60_000,
 };
 /** A failed call that counts as a wrong answer: it is retried and escalated like one. */
-const ANSWER_FAILURES = new Set<AiFailure>(['invalid_output', 'unreachable']);
+const ANSWER_FAILURES = new Set<AiFailure>(['invalid_output', 'unreachable', 'too_large']);
 /** Image tokens per pixel, and characters per text token, when the provider reports no usage. */
 const PIXELS_PER_TOKEN = 750;
 const CHARS_PER_TOKEN = 4;

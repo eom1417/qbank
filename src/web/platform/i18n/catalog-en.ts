@@ -259,6 +259,8 @@ export const en = {
   'ai.status.model_missing': 'Your key cannot use this model. Load the models list and pick one.',
   'ai.status.invalid_output':
     'The model replied, but not in the expected format. Try again or choose another model.',
+  'ai.status.too_large':
+    'A request was larger than the AI host accepts, so it was split, never sent as it was.',
   'ai.status.unexpected': 'The server gave an unexpected answer. Check the address.',
   'ai.estimate.approval': 'You will be asked to approve this task first:',
   'ai.reason.over_page_limit': 'more pages than your limit',

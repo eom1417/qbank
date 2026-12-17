@@ -155,6 +155,19 @@ export async function writeSuggestedTags(
     .where('question_id', '=', questionId)
     .where('origin', '=', 'suggested')
     .execute();
+  await addSuggestedTags(db, ownerId, questionId, tagIds);
+}
+
+/**
+ * Adds suggested tags to a question (the AI's labels, M41): a tag it already has, by any origin
+ * (the owner's own, the file's), stays as it is.
+ */
+export async function addSuggestedTags(
+  db: Db,
+  ownerId: string,
+  questionId: string,
+  tagIds: readonly string[],
+) {
   if (tagIds.length === 0) return;
   await db
     .insertInto('question_tag')

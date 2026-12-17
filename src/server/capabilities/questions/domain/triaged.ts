@@ -12,6 +12,11 @@ export interface TriageChange extends QuestionContent {
   improved: boolean;
   /** What the AI changed (`polished`, `options_added`, `answer_verified`…), for badges. */
   changes: string[];
+  /**
+   * The text checks run again on the question as it now is (M41): `reasons` are the ones those
+   * checks decide, `found` what they found. A reason they decide is never kept from before.
+   */
+  rechecked: { reasons: ReadonlySet<ReviewReason>; found: readonly ReviewReason[] };
 }
 
 /** Doubts about the answer that a settled triage answers. */
@@ -24,12 +29,12 @@ const ANSWER_DOUBTS: ReadonlySet<ReviewReason> = new Set([
   'ai_read',
   // The solvers settled it from the text alone: the picture the book limits left out was not needed.
   'media_not_kept',
+  // M41: the answer rested on one signal; two solvers (and the judge) are the second (Q85).
+  'single_signal',
 ]);
 
-/** Doubts about the text that an improvement answers (checked again on the new text). */
+/** Doubts about the text that an improvement answers (the proven defects are checked again). */
 const TEXT_DOUBTS: ReadonlySet<ReviewReason> = new Set([
-  'garbled_text',
-  'too_few_options',
   'empty_stem',
   // The improver read the text again against the page's words.
   'ai_read',
@@ -62,8 +67,9 @@ function reasonsAfterTriage(
   previous: readonly ReviewReason[],
   change: TriageChange,
 ): ReviewReason[] {
-  const kept = previous.filter((reason) => !answered(reason, change));
-  return [...new Set([...kept, ...remaining(change)])];
+  const { reasons, found } = change.rechecked;
+  const kept = previous.filter((reason) => !reasons.has(reason) && !answered(reason, change));
+  return [...new Set([...kept, ...found, ...remaining(change)])];
 }
 
 /** The row values for a triaged question; its status follows from the one eligibility rule. */

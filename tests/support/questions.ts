@@ -13,6 +13,8 @@ export interface SeedQuestion {
   provenance?: 'source' | 'manual' | 'ai_suggested' | 'conflict' | 'missing';
   status?: 'detected' | 'needs_review' | 'eligible' | 'excluded';
   reasons?: string[];
+  /** An open question (no options) when 'essay'. */
+  kind?: 'mcq' | 'essay';
 }
 
 const OPTIONS = ['A', 'B', 'C', 'D'].map((letter) => ({
@@ -68,6 +70,26 @@ async function seedFirstVersions(
     .execute();
 }
 
+/** A seeded question's content, its defaults filled in (an MCQ keyed B, eligible). */
+function contentOf(question: SeedQuestion, seq: number) {
+  const answers = question.answers ?? ['B'];
+  return {
+    kind: question.kind ?? ('mcq' as const),
+    stem: question.stem ?? `Seeded question ${seq + 1}?`,
+    options: question.options ?? OPTIONS,
+    answer_letters: answers,
+    answer_provenance: question.provenance ?? 'source',
+    answer_evidence: null,
+    explanation: null,
+    multi_select: answers.length > 1,
+    chapter_id: null,
+    topic_id: null,
+    status: question.status ?? 'eligible',
+    review_reasons: question.reasons ?? [],
+    update_note: null,
+  };
+}
+
 /** Saves questions straight into the test database, as an import would, in one new source. */
 export async function seedQuestions(
   db: Db,
@@ -81,22 +103,8 @@ export async function seedQuestions(
   const ids = questions.map(() => randomUUID());
   const snapshots: string[] = [];
   for (const [seq, question] of questions.entries()) {
-    const answers = question.answers ?? ['B'];
-    const content = {
-      kind: 'mcq' as const,
-      stem: question.stem ?? `Seeded question ${seq + 1}?`,
-      options: question.options ?? OPTIONS,
-      answer_letters: answers,
-      answer_provenance: question.provenance ?? 'source',
-      answer_evidence: null,
-      explanation: null,
-      multi_select: answers.length > 1,
-      chapter_id: null,
-      topic_id: null,
-      status: question.status ?? 'eligible',
-      review_reasons: question.reasons ?? [],
-      update_note: null,
-    };
+    const content = contentOf(question, seq);
+    const answers = content.answer_letters;
     snapshots.push(JSON.stringify(content));
     await db
       .insertInto('question')

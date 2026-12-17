@@ -41,7 +41,9 @@ export type ReviewReason =
   /** M36 (Q106): text shaped like a question was left unread after it; one may be missing. */
   | 'unread_question_text'
   /** M39: the detection's own check is not sure of this question; its parts need a look. */
-  | 'detection_doubt';
+  | 'detection_doubt'
+  /** M41: an option holds the explanation or an answer line, or a table lost its headers. */
+  | 'malformed_options';
 
 /** A question's text and answer, as a write sets them (restoring, the AI triage). */
 export interface QuestionContent {

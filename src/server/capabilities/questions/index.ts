@@ -88,6 +88,7 @@ function questionDeps(settings: QuestionsSettings) {
     ownsBank: settings.ownsBank,
     chaptersOf: settings.chaptersOf,
     tagsOf: settings.tagsOf,
+    ensureTags: settings.ensureTags,
   };
 }
 

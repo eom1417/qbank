@@ -3,6 +3,7 @@ import type { QuestionRepository, QuestionRow } from '../adapters/question-repos
 import type { ReviewReason } from '../domain/imported.js';
 import { statusNow, triagedValues, type TriageChange } from '../domain/triaged.js';
 import type { PairRepository } from '../adapters/pair-repository.js';
+import type { EnsureTags } from '../adapters/import-extras.js';
 import type { ChapterNames } from '../domain/classify.js';
 import type { FoundPair } from '../domain/duplicates.js';
 import { exactKey, jaccard, SIMILAR_AT, wordsOf } from '../domain/similarity.js';
@@ -19,6 +20,8 @@ interface AdditionDeps {
   questions: QuestionRepository;
   pairs: PairRepository;
   chaptersOf(ownerId: string, bankId: string): Promise<readonly ChapterNames[]>;
+  tagsOf(ownerId: string): Promise<readonly { id: string; name: string }[]>;
+  ensureTags: EnsureTags;
 }
 
 const withChange = (row: QuestionRow, change: string) => [...new Set([...row.ai_changes, change])];
@@ -64,14 +67,8 @@ async function similarCandidates(
     .map((pair) => ({ pair, a: byId.get(pair.a), b: byId.get(pair.b) }));
 }
 
-/**
- * Every write the user's AI makes to questions (DEC-33, DEC-34): the triage's decision, a study
- * note, an update note, a suggested place and difficulty, and similar pairs. Each only adds: the owner's own note, place or difficulty is
- * never overwritten, and a pair is only listed, never merged.
- */
-export function aiAdditions(deps: AdditionDeps) {
-  const save = (owner: Owner, row: QuestionRow, values: Record<string, unknown>) =>
-    deps.questions.updateQuestion(owner.ownerId, row.id, values, 'ai_note', owner.now);
+/** The AI triage's writes (DEC-33): its decision, or today's status of a question it left. */
+function triageWrites(deps: AdditionDeps) {
   return {
     /** The AI triage's decision, as the question's next version (DEC-33). */
     applyTriage: (
@@ -92,6 +89,19 @@ export function aiAdditions(deps: AdditionDeps) {
       if (status === row.status) return;
       await deps.questions.updateQuestion(owner.ownerId, row.id, { status }, 'policy', owner.now);
     },
+  };
+}
+
+/**
+ * Every write the user's AI makes to questions (DEC-33, DEC-34): the triage's decision, a study
+ * note, an update note, a suggested place and difficulty, and similar pairs. Each only adds: the owner's own note, place or difficulty is
+ * never overwritten, and a pair is only listed, never merged.
+ */
+export function aiAdditions(deps: AdditionDeps) {
+  const save = (owner: Owner, row: QuestionRow, values: Record<string, unknown>) =>
+    deps.questions.updateQuestion(owner.ownerId, row.id, values, 'ai_note', owner.now);
+  return {
+    ...triageWrites(deps),
     /** The AI's study note on a question, apart from the book's explanation (DEC-34). */
     applyStudyNote: (owner: Owner, row: QuestionRow, note: SavedStudyNote) =>
       save(owner, row, {
@@ -105,6 +115,18 @@ export function aiAdditions(deps: AdditionDeps) {
     chaptersOfBank: (ownerId: string, bankId: string) => deps.chaptersOf(ownerId, bankId),
     applyPlace: (owner: Owner, row: QuestionRow, place: Place) =>
       save(owner, row, placeValues(row, place)),
+    /** The account's tags, for the classifier to reuse their names (M41). */
+    accountTags: (ownerId: string) => deps.tagsOf(ownerId),
+    /**
+     * The AI's labels as the account's tags (M41): one tag per name whatever its case, created
+     * when missing, added as suggested; the owner's and the file's tags on the question stay.
+     */
+    applyLabels: async (owner: Owner, row: QuestionRow, names: readonly string[]) => {
+      if (names.length === 0) return;
+      const ids = await deps.ensureTags(owner.ownerId, names);
+      const tagIds = [...new Set(names.flatMap((name) => ids.get(name.toLocaleLowerCase()) ?? []))];
+      await deps.questions.addSuggestedTags(owner.ownerId, row.id, tagIds);
+    },
     similarCandidates: (ownerId: string, bankId: string, ids: readonly string[]) =>
       similarCandidates(deps.pairs, { ownerId, bankId }, ids),
     saveSimilarPairs: (owner: Owner, bankId: string, pairs: readonly FoundPair[]) =>

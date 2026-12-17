@@ -20,11 +20,9 @@ const COUNTS = [0, 3, 4, 5] as const;
 interface Props {
   value: Enhancements;
   onChange(next: Enhancements): void;
-  /** A pipeline import (Z2): no polishing and no new options are offered; the server refuses both. */
-  sourceOnly?: boolean;
 }
 
-/** The option count, unless the import keeps only the file's own words. */
+/** The option count up to which new options are added (0: none). */
 function CompleteOptions({ value, onChange }: Props) {
   const { t } = useI18n();
   return (
@@ -52,15 +50,14 @@ function CompleteOptions({ value, onChange }: Props) {
  * "Improve questions with AI" (DEC-34): beyond organizing the file, which changes no content,
  * each improvement is the owner's choice, and options are completed up to a chosen number.
  */
-export function EnhanceFields({ value, onChange, sourceOnly = false }: Props) {
+export function EnhanceFields({ value, onChange }: Props) {
   const { t } = useI18n();
-  const switches = sourceOnly ? SWITCHES.filter((key) => key !== 'polishText') : SWITCHES;
   return (
     <Stack>
       <Subtitle>{t('enhance.title')}</Subtitle>
       <MutedText>{t('enhance.lead')}</MutedText>
-      {!sourceOnly && <CompleteOptions value={value} onChange={onChange} />}
-      {switches.map((key) => (
+      <CompleteOptions value={value} onChange={onChange} />
+      {SWITCHES.map((key) => (
         <div key={key}>
           <Checkbox
             checked={value[key] !== false}

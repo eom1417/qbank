@@ -223,9 +223,27 @@ export const LessonUsage = z
   .strict();
 export type LessonUsage = z.infer<typeof LessonUsage>;
 
-/** One detection step as the import card shows it (M39 §5); mirrors the server's `StepReport`. */
+/**
+ * One detection step, or one AI improvement on the saved questions (M41), as the import card
+ * shows it; mirrors the server's `StepReport`.
+ */
 export const StepReport = z.object({
-  step: z.enum(['inspect', 'read', 'roles', 'link', 'check', 'assist', 'save']),
+  step: z.enum([
+    'inspect',
+    'read',
+    'roles',
+    'link',
+    'check',
+    'assist',
+    'save',
+    'improve',
+    'verify',
+    'topic_review',
+    'explain_options',
+    'update_notes',
+    'classify',
+    'duplicates',
+  ]),
   status: z.enum(['pending', 'running', 'done', 'skipped', 'failed']),
   done: z.number().int(),
   total: z.number().int(),
@@ -251,7 +269,7 @@ export const ImportResponse = z
     aiOutcome: z.string().nullable(),
     /** The provider's own words when it stopped the import (M36). */
     aiDetail: z.string().nullable(),
-    /** The seven detection steps and where each stands (M39 §5); empty before any ran. */
+    /** The detection steps (M39 §5) and the improvement steps (M41) and where each stands; empty before any ran. */
     steps: z.array(StepReport),
     detectionIssues: z.array(DetectionIssue).default([]),
     errorCode: z.string().nullable(),

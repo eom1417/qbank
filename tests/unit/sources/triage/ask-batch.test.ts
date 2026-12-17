@@ -49,7 +49,7 @@ describe('a batch whose reply stays unreadable', () => {
     const ai = scripted(broken, broken, broken, broken, ok);
     const parts = await askInParts(ai.provider, ['a', 'b'], request);
     expect(parts).toEqual([
-      { part: ['a'], reply: null },
+      { part: ['a'], reply: null, left: 'invalid_output' },
       { part: ['b'], reply: ok },
     ]);
   });
@@ -59,5 +59,52 @@ describe('a batch whose reply stays unreadable', () => {
     const parts = await askInParts(ai.provider, ['a', 'b'], request);
     expect(parts).toEqual([{ part: ['a', 'b'], reply: { ok: false, failure: 'no_quota' } }]);
     expect(ai.asked()).toBe(1);
+  });
+});
+
+describe('a batch larger than the provider takes (M41)', () => {
+  const request = (part: readonly string[]) => ({
+    name: 'x',
+    system: part.join(''),
+    parts: [],
+    schema: z.object({ ok: z.boolean() }),
+  });
+  /** Takes a request of at most `most` characters of system text; counts what it was sent. */
+  function sized(most: number) {
+    const sent: string[] = [];
+    const provider: AiProvider = {
+      fits: (r) => r.system.length <= most,
+      generate: <T>(r: { system: string }) => {
+        sent.push(r.system);
+        return Promise.resolve(ok as StructuredResult<T>);
+      },
+    };
+    return { provider, sent };
+  }
+
+  it('is split before it is sent, and every part that fits is asked once', async () => {
+    const ai = sized(20);
+    const items = ['a'.repeat(10), 'b'.repeat(10), 'c'.repeat(10), 'd'.repeat(10)];
+    const parts = await askInParts(ai.provider, items, request);
+    expect(ai.sent.every((text) => text.length <= 20)).toBe(true);
+    expect(ai.sent).toHaveLength(2);
+    expect(parts.flatMap((p) => p.part)).toEqual(items);
+  });
+
+  it('leaves one question too large to send as it was, untruncated and named', async () => {
+    const ai = sized(20);
+    const parts = await askInParts(ai.provider, ['x'.repeat(30), 'y'], request);
+    expect(parts).toEqual([
+      { part: ['x'.repeat(30)], reply: null, left: 'too_large' },
+      { part: ['y'], reply: ok },
+    ]);
+    expect(ai.sent).toEqual(['y']);
+  });
+
+  it('splits a request the host refused as too large instead of sending it again', async () => {
+    const ai = scripted({ ok: false, failure: 'too_large' }, ok, ok);
+    const parts = await askInParts(ai.provider, ['a', 'b'], request);
+    expect(ai.asked()).toBe(3);
+    expect(parts.map((p) => p.reply)).toEqual([ok, ok]);
   });
 });

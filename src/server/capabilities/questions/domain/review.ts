@@ -14,6 +14,7 @@ const HIGH: ReadonlySet<string> = new Set([
   'too_few_options',
   'duplicate_options',
   'garbled_text',
+  'malformed_options',
   'reported',
   'reimport_differs',
   // M34 pipeline: the answer is unknown or disputed.

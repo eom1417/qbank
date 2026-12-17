@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { NO_ENHANCEMENTS, type StepReport } from '../../src/contracts/sources.js';
 import { ownerWithBank } from '../support/client.js';
 import { FAKE_INSTANCES } from '../support/fake-ai-host.js';
 import { runImports } from '../support/imports.js';
@@ -226,29 +227,42 @@ describe('a long pause (Q16)', () => {
   });
 });
 
-describe('no word that is not in the file (Z2)', () => {
-  it('never polishes a pipeline question nor completes its options, whatever was asked', async () => {
-    const asked = {
-      verifyAnswers: false,
-      completeOptions: 5,
-      polishText: true,
-      topicReview: false,
-      explainOptions: false,
-      updateNotes: false,
-      classify: false,
-      duplicates: false,
-    };
+/** The import card's steps (M39, M41). */
+const stepsOf = (report: { steps: unknown }) => report.steps as StepReport[];
+
+describe('an import honours the improvements chosen (M41, DEC-45 replaces Z2)', () => {
+  it('polishes and completes options when asked, and reports the step', async () => {
+    const asked = { ...NO_ENHANCEMENTS, completeOptions: 5, polishText: true };
     const before = fake().asks.length;
     const { report } = await startPipeline({ aiEnhance: JSON.stringify(asked) });
     await runImports(app());
     const done = await report();
-    expect(done.stage).toBe('needs_review');
-    expect(done.ai.enhance).toMatchObject({ polishText: false, completeOptions: 0 });
+    expect(done.ai.enhance).toMatchObject({ polishText: true, completeOptions: 5 });
     const prompts = fake()
       .asks.slice(before)
       .map((ask) => ask.body.prompt ?? '');
-    expect(prompts.length).toBeGreaterThan(0);
-    expect(prompts.filter((prompt) => prompt.includes('You organize exam questions'))).toEqual([]);
+    const organizing = prompts.filter((prompt) => prompt.includes('You organize exam questions'));
+    expect(organizing.some((prompt) => prompt.includes('written clearly'))).toBe(true);
+    expect(organizing.some((prompt) => prompt.includes('so it has 5'))).toBe(true);
+    expect(stepsOf(done).find((step) => step.step === 'improve')).toMatchObject({ status: 'done' });
+  });
+
+  it('only recovers structure when nothing is chosen, and says each step was off', async () => {
+    const before = fake().asks.length;
+    const { report } = await startPipeline({ aiEnhance: JSON.stringify(NO_ENHANCEMENTS) });
+    await runImports(app());
+    const done = await report();
+    const prompts = fake()
+      .asks.slice(before)
+      .map((ask) => ask.body.prompt ?? '');
+    // Organizing a question that needs it is recovery, not an improvement: never a new word.
+    const organizing = prompts.filter((prompt) => prompt.includes('You organize exam questions'));
+    expect(organizing.filter((prompt) => prompt.includes('written clearly'))).toEqual([]);
+    expect(organizing.filter((prompt) => prompt.includes('gets new options'))).toEqual([]);
+    const off = stepsOf(done)
+      .filter((step) => step.note === 'off')
+      .map((step) => step.step);
+    expect(off).toEqual(expect.arrayContaining(['verify', 'classify', 'update_notes']));
   });
 });
 

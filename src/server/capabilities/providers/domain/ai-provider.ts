@@ -16,7 +16,12 @@ export interface StructuredRequest<T> {
   research?: boolean;
 }
 
-export type AiFailure = Exclude<AiOutcomeStatus, 'unchecked' | 'ready'> | 'invalid_output';
+/**
+ * Why a request got no answer. `invalid_output`: a reply in the wrong shape; `too_large`: the
+ * request is over what the AI host accepts, so it was never sent (split it, never send it again).
+ */
+export type AiFailure =
+  Exclude<AiOutcomeStatus, 'unchecked' | 'ready'> | 'invalid_output' | 'too_large';
 
 interface TokenUsage {
   inputTokens: number;
@@ -35,6 +40,8 @@ export type StructuredResult<T> =
  */
 export interface AiProvider {
   generate<T>(request: StructuredRequest<T>): Promise<StructuredResult<T>>;
+  /** Whether the request is small enough to send as it is; absent: any size is sent. */
+  fits?<T>(request: StructuredRequest<T>): boolean;
 }
 
 /**

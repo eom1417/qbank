@@ -130,7 +130,19 @@ export interface Detection {
   corrections: Map<number, string>;
 }
 
-export type StepId = 'inspect' | 'read' | 'roles' | 'link' | 'check' | 'assist' | 'save';
+/** The detection's seven steps (M39 §5), then the AI work on the saved questions (M41). */
+export type StepId =
+  'inspect' | 'read' | 'roles' | 'link' | 'check' | 'assist' | 'save' | EnhanceStepId;
+
+/** One step per improvement the owner may choose (M41): each says what it did, or why not. */
+export type EnhanceStepId =
+  | 'improve'
+  | 'verify'
+  | 'topic_review'
+  | 'explain_options'
+  | 'update_notes'
+  | 'classify'
+  | 'duplicates';
 type StepStatus = 'pending' | 'running' | 'done' | 'skipped' | 'failed';
 
 /** What the import card shows for one step (M39 §5). */

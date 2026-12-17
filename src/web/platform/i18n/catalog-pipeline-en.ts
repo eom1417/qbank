@@ -33,6 +33,8 @@ export const pipelineEn = {
   'review.reason.single_signal': 'The answer rests on one signal only and needs confirming',
   'review.reason.picture_place_unsure':
     'Where a picture belongs is not certain; it is hidden until the reveal',
+  'review.reason.malformed_options':
+    "The options can't be shown as they are: the book's explanation or an answer line is in them, or a table lost its headers",
   'review.reason.unread_question_text':
     'Text shaped like a question after this one was not read; a question may be missing',
   'import.step.inspect': 'Inspecting the file',
@@ -42,6 +44,13 @@ export const pipelineEn = {
   'import.step.check': 'Self-check',
   'import.step.assist': 'AI assistance',
   'import.step.save': 'Saving',
+  'import.step.improve': 'Organizing and improving',
+  'import.step.verify': 'Verifying answers',
+  'import.step.topic_review': 'Topic reviews',
+  'import.step.explain_options': 'Option notes',
+  'import.step.update_notes': 'Update notes',
+  'import.step.classify': 'Classifying and tagging',
+  'import.step.duplicates': 'Similar questions',
   'review.reason.detection_doubt': 'Detection is not sure of this question; check its parts',
   'import.report.detectionIssues': 'Capture issues to review',
   'import.report.lines': 'lines',

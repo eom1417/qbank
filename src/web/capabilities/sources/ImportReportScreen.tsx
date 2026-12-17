@@ -89,9 +89,12 @@ function Report({ initial }: { initial: ImportResponse }) {
           <Title>{t('import.report.title')}</Title>
           <Badge>{t(`import.stage.${job.stage}`)}</Badge>
         </Row>
-        <MutedText>
-          {t('import.pagesRead')}: {job.pagesDone} / {job.pagesTotal}
-        </MutedText>
+        {/* A re-check reads no file (DEC-33): it has no pages to count. */}
+        {job.pagesTotal > 0 && (
+          <MutedText>
+            {t('import.pagesRead')}: {job.pagesDone} / {job.pagesTotal}
+          </MutedText>
+        )}
         <QueueNote job={job} />
         <ImportSteps steps={job.steps} />
         <DetectionIssues issues={job.detectionIssues} />

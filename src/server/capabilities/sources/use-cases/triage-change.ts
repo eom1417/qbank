@@ -1,4 +1,5 @@
 import type { TriageChange } from '../../questions/index.js';
+import { DEFECT_REASONS, defectsOf } from '../domain/defects.js';
 import { withoutOption } from '../domain/triage/reshape.js';
 import type { Triaged } from './triage-answers.js';
 import { shown, type Shown, type Work } from './triage-work.js';
@@ -84,6 +85,16 @@ function badgesOf(work: Work, view: Shown, triaged: Triaged | undefined, polish:
 /** The deciding reason: the judge's, or the first solver's. */
 const noteOf = (triaged: Triaged) => triaged.judge?.why || triaged.first.why || null;
 
+/** The proven defects of the question as it now reads (M41), never inherited from before. */
+export const defectsNow = (work: Work, view: Shown, kind: 'mcq' | 'essay' = work.row.kind) =>
+  defectsOf({
+    kind,
+    stem: view.stem,
+    options: view.options,
+    answers: work.row.answer_letters,
+    explanation: work.row.explanation,
+  });
+
 /** The change for one question: its (improved) text, its answer, and what the AI changed. */
 export function changeOf(work: Work, triaged: Triaged | undefined, polish: boolean): TriageChange {
   const bad = triaged?.outcome.kind === 'bad_option' ? triaged.outcome.letter : null;
@@ -91,8 +102,10 @@ export function changeOf(work: Work, triaged: Triaged | undefined, polish: boole
   const settledWork = { ...work, improved };
   const view = shown(settledWork);
   const answer = triaged ? answerOf(settledWork, view, triaged) : unchecked(settledWork, view);
+  const kind = view.options.length > 0 ? 'mcq' : work.row.kind;
   return {
-    kind: view.options.length > 0 ? 'mcq' : work.row.kind,
+    kind,
+    rechecked: { reasons: DEFECT_REASONS, found: defectsNow(work, view, kind) },
     stem: view.stem,
     options: view.options,
     improved: improved !== null,

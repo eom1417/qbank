@@ -83,3 +83,27 @@ export const worksOf = (rows: readonly QuestionRow[]): Work[] =>
     question: asTriage(`q${index + 1}`, { stem: row.stem, options: row.options as Option[] }),
     improved: null,
   }));
+
+/** Reasons the improver's organizing may answer: text that hides the question's parts. */
+const TEXT_REASONS: ReadonlySet<string> = new Set(['empty_stem', 'ai_read', 'essay']);
+
+/**
+ * Whether a question goes to the improver (M41), the same rule for every import and re-check:
+ * the owner chose polishing, or new options it lacks; or its text needs organizing: a proven
+ * defect (options lost or holding other text), no answer yet (its text may print one), or a
+ * reason only organizing answers. A clean question with its answer is not sent.
+ */
+export function needsImproving(
+  work: Work,
+  enhance: { polishText: boolean; completeOptions: number },
+  defects: readonly string[],
+): boolean {
+  const options = (work.row.options as unknown[]).length;
+  return (
+    enhance.polishText ||
+    enhance.completeOptions > options ||
+    defects.length > 0 ||
+    work.row.answer_letters.length === 0 ||
+    work.row.review_reasons.some((reason) => TEXT_REASONS.has(reason))
+  );
+}

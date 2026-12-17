@@ -1,6 +1,7 @@
 import type { DetectionIssue } from '../../../../contracts/detection.js';
 import type { Detection } from '../detection/contract.js';
 import { decideAnswer } from '../domain/answer-decision.js';
+import { expectsOptions } from '../domain/defects.js';
 import { asksForSeveral } from '../domain/key-lines.js';
 import type { PipelinePicture, PipelineQuestion } from '../domain/pipeline/question.js';
 import { evidenceOf } from '../domain/pipeline/statuses.js';
@@ -26,7 +27,8 @@ export function asExtractedQuestion(question: PipelineQuestion): ExtractedQuesti
     number: question.number,
     page: question.page,
     stem: question.stem,
-    kind: question.options.length === 0 ? 'essay' : 'mcq',
+    // An optionless question that should have had options lost them: it is held, never open (M41).
+    kind: question.options.length === 0 && !expectsOptions(question) ? 'essay' : 'mcq',
     options: question.options.map(({ letter, label, text }) => ({ letter, label, text })),
     answer: decision.answers[0] ?? null,
     answers: decision.answers,

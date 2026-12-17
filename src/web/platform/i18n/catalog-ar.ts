@@ -243,6 +243,7 @@ export const ar: Record<MessageKey, string> = {
   'ai.status.model_missing': 'مفتاحك لا يستطيع استخدام هذا النموذج. حمّل قائمة النماذج واختر منها.',
   'ai.status.invalid_output':
     'ردّ النموذج لكن ليس بالصيغة المطلوبة. أعد المحاولة أو اختر نموذجاً آخر.',
+  'ai.status.too_large': 'طلب أكبر مما يقبله مضيف الذكاء الاصطناعي، فقُسّم ولم يُرسل كما هو.',
   'ai.status.unexpected': 'ردّ الخادم بإجابة غير متوقعة. تحقق من العنوان.',
   'ai.estimate.approval': 'سنطلب موافقتك على هذه المهمة أولاً:',
   'ai.reason.over_page_limit': 'صفحاتها أكثر من حدك',

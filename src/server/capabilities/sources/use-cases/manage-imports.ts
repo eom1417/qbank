@@ -20,13 +20,13 @@ import { aiTargetOf } from './verify-with-ai.js';
 import { pipelineReport, tierOf, detectionIssues } from './pipeline-report.js';
 
 /**
- * What a job improves (DEC-34); an old job without the column improves nothing. A pipeline job
- * never polishes nor adds options, whatever the client sent (Z2: no word not in the file).
+ * What a job improves (DEC-34); an old job without the column improves nothing. Every job does
+ * what its owner chose, whatever read its file (M41, DEC-45): the file's own text stays version
+ * 1, a polished text or a new option is a later version with its badge, and is checked first.
  */
-export function enhanceOf(job: Pick<JobRow, 'ai_enhance' | 'ai_mode'>): Enhancements {
+export function enhanceOf(job: Pick<JobRow, 'ai_enhance'>): Enhancements {
   const parsed = Enhancements.safeParse(job.ai_enhance);
-  const chosen = parsed.success ? parsed.data : NO_ENHANCEMENTS;
-  return job.ai_mode === 'pipeline' ? { ...chosen, polishText: false, completeOptions: 0 } : chosen;
+  return parsed.success ? parsed.data : NO_ENHANCEMENTS;
 }
 
 /** Failures that pause a pipeline import until the subscription renews (Q16). */

@@ -17,6 +17,13 @@ const RESEARCH_TIMEOUT_MS = 420_000;
 /** The provider's own words are kept this long at most (a stack trace says nothing more). */
 const DETAIL_MAX = 300;
 
+/**
+ * The longest prompt the AI host accepts (`ai-host/src/turns/route.ts`, `AskRequest.prompt`),
+ * and the budget QBank sends at most: a margin below it, so a request is split, never refused.
+ */
+export const HOST_PROMPT_LIMIT = 40_000;
+const PROMPT_BUDGET = HOST_PROMPT_LIMIT - 2_000;
+
 /** The kit's failure classes as QBank's readiness statuses (what the user sees and retries on). */
 const FAILURES: Record<string, Exclude<AiFailure, 'invalid_output'>> = {
   usage_limit: 'no_quota',
@@ -58,9 +65,13 @@ function askOf<T>(target: AiTarget, request: StructuredRequest<T>) {
 
 /** The kit's refusal as QBank's failure, with the provider's own words when it gave any. */
 function failureOf(body: unknown): { ok: false; failure: AiFailure; detail?: string } {
-  const error = (body as { error?: { reason?: string; detail?: unknown } } | null)?.error;
+  const error = (
+    body as { error?: { reason?: string; detail?: unknown; message?: unknown } } | null
+  )?.error;
   const failure = FAILURES[error?.reason ?? ''] ?? 'unexpected';
-  const detail = typeof error?.detail === 'string' ? error.detail.slice(0, DETAIL_MAX) : '';
+  // A request the host refused before asking (400) says why in `message`.
+  const words = error?.detail ?? error?.message;
+  const detail = typeof words === 'string' ? words.slice(0, DETAIL_MAX) : '';
   return { ok: false, failure, ...(detail ? { detail } : {}) };
 }
 
@@ -73,8 +84,15 @@ export function kitProvider(
   ownerSession: string,
   target: AiTarget,
 ): AiProvider {
+  const fits = <T>(request: StructuredRequest<T>) => promptOf(request).length <= PROMPT_BUDGET;
   return {
+    fits,
     async generate<T>(request: StructuredRequest<T>): Promise<StructuredResult<T>> {
+      if (!fits(request)) {
+        const size = promptOf(request).length;
+        const detail = `${request.name}: ${size} characters, over ${PROMPT_BUDGET}`;
+        return { ok: false, failure: 'too_large', detail };
+      }
       const reply = await client.ask(askOf(target, request), ownerSession);
       if (reply.status !== 200) {
         return failureOf(reply.body);
