@@ -27,14 +27,16 @@ function fitsKind(kind: StudyKind, state: QuestionState): boolean {
 }
 
 /**
- * One question per exact text (FR-14-006, FR-10-005, UAT-059): the same question kept twice in
- * a bank is never asked twice in one session. Similar but different questions all stay.
+ * One question per exact copy (FR-14-006, FR-10-005, UAT-059): the same question kept twice is
+ * never asked twice in one session. A copy is the same text with the same key and no picture or
+ * case (`sameAs`, M42); the same text with another key, picture or case stays, as do similar ones.
  */
 function oncePerText(pool: readonly PoolQuestion[]): PoolQuestion[] {
   const seen = new Set<string>();
   return pool.filter((question) => {
-    if (seen.has(question.exactKey)) return false;
-    seen.add(question.exactKey);
+    if (question.sameAs === null) return true;
+    if (seen.has(question.sameAs)) return false;
+    seen.add(question.sameAs);
     return true;
   });
 }
