@@ -1,4 +1,5 @@
 import type { Db } from '../../../platform/db/index.js';
+import { isMetadataTag } from '../../../../contracts/medical-systems.js';
 import type { PlacedPictures } from '../../exam-rules/index.js';
 import { exactKey, sameAnsweredKey } from '../domain/similarity.js';
 import { placedPicturesOf } from './placed-pictures.js';
@@ -12,7 +13,7 @@ export interface PoolFilter {
   tagIds?: readonly string[] | undefined;
   /** Systems (M42): any of these tags, and one of `tagIds` too when both are given. */
   systemTagIds?: readonly string[] | undefined;
-  /** Only questions with no tag (M42). */
+  /** Only questions with no medical tag: exam, year and source tags aside (M42). */
   untaggedOnly?: boolean | undefined;
   flaggedOnly?: boolean | undefined;
   favoritesOnly?: boolean | undefined;
@@ -72,22 +73,30 @@ const tagged = (query: PoolQuery, tags: readonly string[]) =>
     ),
   );
 
-/** Topics, systems (each any of, both together) and the unclassified (M42). */
-function byTags(query: PoolQuery, filter: PoolFilter) {
+/** The owner's exam, year and source tags: metadata, not medical labels (M42). */
+async function metadataTagIds(db: Db, ownerId: string) {
+  const tags = await db
+    .selectFrom('tag')
+    .select(['id', 'name'])
+    .where('owner_id', '=', ownerId)
+    .execute();
+  return tags.filter((tag) => isMetadataTag(tag.name)).map((tag) => tag.id);
+}
+
+/** Topics, systems (each any of, both together) and the medically unclassified (M42). */
+function byTags(query: PoolQuery, filter: PoolFilter, metadata: readonly string[]) {
   let found = query;
   if (some(filter.tagIds)) found = tagged(found, filter.tagIds);
   if (some(filter.systemTagIds)) found = tagged(found, filter.systemTagIds);
   if (filter.untaggedOnly)
-    found = found.where((eb) =>
-      eb.not(
-        eb.exists(
-          eb
-            .selectFrom('question_tag as u')
-            .select('u.tag_id')
-            .whereRef('u.question_id', '=', 'q.id'),
-        ),
-      ),
-    );
+    found = found.where((eb) => {
+      let medical = eb
+        .selectFrom('question_tag as u')
+        .select('u.tag_id')
+        .whereRef('u.question_id', '=', 'q.id');
+      if (metadata.length > 0) medical = medical.where('u.tag_id', 'not in', metadata);
+      return eb.not(eb.exists(medical));
+    });
   return found;
 }
 
@@ -119,14 +128,14 @@ function baseQuery(db: Db, ownerId: string) {
     .where('q.status', '=', 'eligible');
 }
 
-function poolQuery(db: Db, ownerId: string, filter: PoolFilter) {
+function poolQuery(db: Db, ownerId: string, filter: PoolFilter, metadata: readonly string[] = []) {
   let query = baseQuery(db, ownerId).where('q.bank_id', 'in', filter.bankIds);
   if (some(filter.chapterIds)) query = query.where('q.chapter_id', 'in', filter.chapterIds);
   if (some(filter.topicIds)) query = query.where('q.topic_id', 'in', filter.topicIds);
   if (some(filter.sourceIds)) query = query.where('q.source_id', 'in', filter.sourceIds);
   if (filter.flaggedOnly) query = query.where('m.flagged', '=', true);
   if (filter.favoritesOnly) query = query.where('m.favorite', '=', true);
-  return byTags(query, filter).orderBy('q.created_at').orderBy('q.source_seq');
+  return byTags(query, filter, metadata).orderBy('q.created_at').orderBy('q.source_seq');
 }
 
 type PoolRow = Awaited<ReturnType<ReturnType<typeof poolQuery>['execute']>>[number];
@@ -175,7 +184,8 @@ export async function studyPool(
   filter: PoolFilter,
 ): Promise<PoolQuestion[]> {
   if (filter.bankIds.length === 0) return [];
-  return asPool(db, ownerId, await poolQuery(db, ownerId, filter).execute());
+  const metadata = filter.untaggedOnly ? await metadataTagIds(db, ownerId) : [];
+  return asPool(db, ownerId, await poolQuery(db, ownerId, filter, metadata).execute());
 }
 
 /**
@@ -193,19 +203,23 @@ export async function sameAsOf(db: Db, ownerId: string, ids: readonly string[]) 
 }
 
 /**
- * What the scope holds to filter by (M42): each tag's number of eligible questions in the
- * chosen banks and sources (the tag choices themselves aside), and how many have no tag.
+ * What the scope holds to filter by (M42): each medical tag's number of eligible questions in
+ * the chosen banks and sources (the tag choices themselves aside), and how many have none; exam,
+ * year and source tags are not offered (the books and years cover them).
  */
 export async function facetsOf(db: Db, ownerId: string, filter: PoolFilter) {
   if (filter.bankIds.length === 0) return { tags: [], untagged: 0 };
   const scope = { ...filter, tagIds: [], systemTagIds: [], untaggedOnly: false };
   const ids = (await poolQuery(db, ownerId, scope).execute()).map((row) => row.id);
   if (ids.length === 0) return { tags: [], untagged: 0 };
-  const rows = await db
-    .selectFrom('question_tag')
-    .select(['tag_id', 'question_id'])
-    .where('question_id', 'in', ids)
-    .execute();
+  const metadata = new Set(await metadataTagIds(db, ownerId));
+  const rows = (
+    await db
+      .selectFrom('question_tag')
+      .select(['tag_id', 'question_id'])
+      .where('question_id', 'in', ids)
+      .execute()
+  ).filter((row) => !metadata.has(row.tag_id));
   const counts = new Map<string, number>();
   for (const row of rows) counts.set(row.tag_id, (counts.get(row.tag_id) ?? 0) + 1);
   const tagged = new Set(rows.map((row) => row.question_id));

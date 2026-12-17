@@ -1,4 +1,4 @@
-import { MEDICAL_SYSTEMS } from '../../../../../contracts/medical-systems.js';
+import { isMetadataTag, MEDICAL_SYSTEMS } from '../../../../../contracts/medical-systems.js';
 import { z } from 'zod';
 import { questionBlock, replyItem, type TriageQuestion } from './batch.js';
 
@@ -69,9 +69,6 @@ export function classifyText(
   return `Chapters and topics:\n${names || '(none)'}\n\nTags already used:\n${known}\n\nQuestions:\n\n${questions.map(questionBlock).join('\n\n')}`;
 }
 
-/** Exam, year and source names are the source's, never a medical label (M41). */
-const NOT_MEDICAL = /^(exam|year|source)\b|\b(19|20)\d{2}\b/i;
-
 /**
  * A label as a tag name: one line, single spaces, no trailing dot or "(ABBR)"; exam, year and
  * source labels are not medical labels.
@@ -82,7 +79,7 @@ export function labelName(label: string): string | null {
     .replace(/[.;,:]+$/, '')
     .replace(/\s*\([A-Z0-9]{2,8}\)$/, '')
     .trim();
-  if (name.length < 2 || NOT_MEDICAL.test(name)) return null;
+  if (name.length < 2 || isMetadataTag(name)) return null;
   return name;
 }
 
