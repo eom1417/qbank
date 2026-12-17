@@ -121,6 +121,11 @@ describe('an accepted answer and a question that changed', () => {
       classification: 'manual',
     });
     expect(after.review_reasons).toEqual(expect.arrayContaining(['no_answer', 'reimport_differs']));
+    const later = await again();
+    expect([later.status, later.review_reasons.includes('reimport_differs')]).toEqual([
+      'needs_review',
+      true,
+    ]);
     const { versions } = (await owner.get(`/api/questions/${id}/history`)).json();
     expect(versions.map((v: { origin: string }) => v.origin)).toContain('ai_accepted');
   });

@@ -55,7 +55,8 @@ const PASSED_ON: readonly [string, ReviewReason][] = [
 /**
  * The pipeline's own review reasons: one option (Q32), conflicting signals (Q31), a doubtful
  * key, an unreadable mark or picture, an answer outside the options (Q54), or a picture the
- * question points at and does not have (A1). No options at all is an essay question, and no answer waits for the solvers; the screening names both.
+ * question points at and does not have (A1). No options at all is an essay question, and no
+ * answer waits for the solvers; the screening names both.
  */
 export function pipelineReasons(question: PipelineQuestion): ReviewReason[] {
   const reasons: ReviewReason[] = [];

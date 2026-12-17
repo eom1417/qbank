@@ -189,7 +189,13 @@ function contentOf(
 ): Content {
   if (existing?.owner_edited_at) return besideEdited(question, existing, approved);
   if (existing && approved) return withApproved(question, existing, approved);
-  return { fields: freshText(question), answer: freshAnswer(question), reasons: question.reasons };
+  // A question flagged as changed under an approval stays flagged until the user looks at it.
+  const flagged = existing?.review_reasons.includes('reimport_differs') === true;
+  return {
+    fields: freshText(question),
+    answer: freshAnswer(question),
+    reasons: flagged ? [...question.reasons, 'reimport_differs'] : question.reasons,
+  };
 }
 
 /**
