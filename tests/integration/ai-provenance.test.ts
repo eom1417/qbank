@@ -1,15 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { ownerWithBank } from '../support/client.js';
 import { lettered as options, useAiSuite, VERIFY_ONLY } from '../support/ai-suite.js';
 
 // A1 (DEC-33): where an answer came from, whether it was checked, and whether the user took it
 // are three facts. No re-check turns one into another. The fake models pick the longest option.
-const { app, rowOf, seeded, recheckNow, fakeHost } = useAiSuite();
+const { app, rowOf, bankOf, recheckNow, fakeHost } = useAiSuite();
 
 describe("an AI's answer re-checked again and again", () => {
   it('never becomes the file’s, however often models agree with it', async () => {
-    const { owner, bankId } = await ownerWithBank(app());
     const seeds = [
       { stem: 'No key?', options: options('No', 'The answer here'), answers: [] },
       { stem: 'A mark an AI read?', options: options('No', 'The answer here'), answers: ['B'] },
@@ -19,7 +17,7 @@ describe("an AI's answer re-checked again and again", () => {
       status: 'needs_review' as const,
       reasons: [seed.answers.length > 0 ? 'ai_suggested' : 'no_answer'],
     }));
-    const { ids, sourceId } = await seeded(owner, bankId, seeds);
+    const { owner, bankId, ids, sourceId } = await bankOf(seeds);
     for (const round of [1, 2, 3]) {
       await recheckNow(owner, sourceId, VERIFY_ONLY);
       for (const row of await Promise.all(ids.map(rowOf)))
@@ -35,9 +33,8 @@ describe("an AI's answer re-checked again and again", () => {
   });
 
   it('keeps the file’s answer beside a correction, also when checked again', async () => {
-    const { owner, bankId } = await ownerWithBank(app());
     const wrong = { stem: 'Wrong key?', options: options('The real answer', 'Key') };
-    const { ids, sourceId } = await seeded(owner, bankId, [{ ...wrong, answers: ['B'] }]);
+    const { owner, ids, sourceId } = await bankOf([{ ...wrong, answers: ['B'] }]);
     for (let round = 0; round < 2; round += 1) {
       await recheckNow(owner, sourceId, VERIFY_ONLY);
       const row = await rowOf(ids[0] ?? '');
@@ -54,9 +51,8 @@ describe("an AI's answer re-checked again and again", () => {
 
 describe('a question the solvers are not shown in full', () => {
   it('is not checked, so its picture, case and doubts still hold it', async () => {
-    const { owner, bankId } = await ownerWithBank(app());
     const held = { status: 'needs_review' as const, options: options('The right answer', 'No') };
-    const { ids, sourceId } = await seeded(owner, bankId, [
+    const { owner, ids, sourceId } = await bankOf([
       { ...held, stem: 'No picture?', answers: ['A'], reasons: ['media_not_kept'] },
       { ...held, stem: 'Doubtful text?', answers: ['A'], reasons: ['detection_doubt'] },
       { ...held, stem: 'With a case?', answers: ['A'], reasons: ['single_signal'] },
