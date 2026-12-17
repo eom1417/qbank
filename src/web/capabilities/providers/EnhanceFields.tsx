@@ -1,4 +1,4 @@
-import type { Enhancements } from '../../../contracts/sources.js';
+import type { Enhancements } from '../../../contracts/ai-capabilities.js';
 import { Checkbox, MutedText, SelectField, Stack, Subtitle } from '../../design-system/index.js';
 import { useI18n, type MessageKey } from '../../platform/i18n/i18n.js';
 

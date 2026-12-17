@@ -1,3 +1,4 @@
+import type { AiCapability } from '../../../../../contracts/ai-capabilities.js';
 // M34 P3: a lesson card (curriculum §4) and how one sheet's reply is judged item by item.
 import { z } from 'zod';
 
@@ -10,6 +11,8 @@ type LessonNeeds = 'text' | 'vision';
 export interface LessonCard<I, O> {
   /** Stable lesson id, e.g. `D4.mark`. */
   id: string;
+  /** The AI feature its requests serve (A2). */
+  capability: AiCapability | readonly AiCapability[];
   level: number;
   needs: LessonNeeds;
   /** Raised whenever the question, cues or schema change (old cached replies stop matching). */

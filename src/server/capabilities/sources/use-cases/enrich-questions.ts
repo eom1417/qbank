@@ -1,4 +1,4 @@
-import type { Enhancements } from '../../../../contracts/sources.js';
+import type { Enhancements } from '../../../../contracts/ai-capabilities.js';
 import type { AiFailure, AiProvider } from '../../providers/index.js';
 import type { QuestionRow } from '../../questions/index.js';
 import type { OnStep } from '../detection/contract.js';
@@ -38,6 +38,7 @@ async function updateNotes(deps: Deps, owner: Owner, rows: QuestionRow[], writer
     keyed,
     (part) => ({
       name: 'update_notes',
+      capability: 'updates',
       system: UPDATE_NOTE_PROMPT,
       parts: [
         {
@@ -113,6 +114,7 @@ async function classify(deps: Deps, owner: Owner, rows: QuestionRow[], writer: A
     rows,
     (part) => ({
       name: 'classify_questions',
+      capability: 'classify',
       system: CLASSIFY_PROMPT,
       parts: [{ type: 'text', text: classifyText(part.map(asked), names, tags) }],
       schema: ClassifyReply,
@@ -154,6 +156,7 @@ async function similarPairs(deps: Deps, owner: Owner, rows: QuestionRow[], write
     candidates,
     (part) => ({
       name: 'same_questions',
+      capability: 'duplicates',
       system: SAME_QUESTION_PROMPT,
       parts: [
         {

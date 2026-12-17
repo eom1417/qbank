@@ -1,3 +1,4 @@
+import { jobMay, jobPermits } from './job-permits.js';
 import type { AiProvider } from '../../providers/index.js';
 import type { ImportedQuestion } from '../../questions/index.js';
 import type { JobRow } from '../adapters/import-repository.js';
@@ -74,8 +75,10 @@ export async function verifyWithAi(
   file: string,
   questions: ImportedQuestion[],
 ): Promise<Verified> {
-  if (!job.ai_provider_id) return { questions, aiOutcome: 'not_used' };
-  const provider = await deps.ai.openOwned(job.owner_id, aiTargetOf(job));
+  const permits = jobPermits(job);
+  // Reading the hand marks is its own choice (A2): no other feature opens the AI here.
+  if (!jobMay(permits, 'marks')) return { questions, aiOutcome: 'not_used' };
+  const provider = await deps.ai.openOwned(job.owner_id, aiTargetOf(job), permits);
   if (!provider) return { questions, aiOutcome: 'not_ready' };
   return askAll(file, provider, questions);
 }

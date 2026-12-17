@@ -1,3 +1,4 @@
+import type { AiCapability } from '../../../../contracts/ai-capabilities.js';
 import type { AiFailure, AiProvider } from '../../providers/index.js';
 import { mapWithLimit } from '../../../platform/concurrency.js';
 import { askInParts } from './ask-batch.js';
@@ -57,13 +58,19 @@ function solvedPart(part: readonly Shown[], reply: SolveReply): [string, Solutio
 }
 
 /** One solver over every question, in batches; the second sees the options reversed. */
-export async function solveAll(provider: AiProvider, questions: TriageQuestion[], flip: boolean) {
+export async function solveAll(
+  provider: AiProvider,
+  questions: TriageQuestion[],
+  flip: boolean,
+  serves: AiCapability | readonly AiCapability[] = 'verify',
+) {
   const replies = await mapWithLimit(batches(questions), PARALLEL, async (batch) => {
     const shown: Shown[] = batch.map((question) =>
       flip ? reversed(question) : { question, back: null },
     );
     const parts = await askInParts(provider, shown, (part) => ({
       name: 'solve_questions',
+      capability: serves,
       system: SOLVE_PROMPT,
       parts: [{ type: 'text', text: solveText(part.map((entry) => entry.question)) }],
       schema: SolveReply,
@@ -85,6 +92,7 @@ async function judgeAll(provider: AiProvider, disputes: Disputed[]) {
   const replies = await mapWithLimit(batches(disputes), PARALLEL, async (batch) => {
     const parts = await askInParts(provider, batch, (part) => ({
       name: 'judge_questions',
+      capability: 'verify',
       system: JUDGE_PROMPT,
       parts: [{ type: 'text', text: judgeText(part) }],
       schema: JudgeReply,

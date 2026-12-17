@@ -12,14 +12,14 @@ import { newId } from '../../src/server/platform/ids.js';
 import { FAKE_INSTANCES } from '../support/fake-ai-host.js';
 import { runImports, uploadFile } from '../support/imports.js';
 import { signedInOperator } from '../support/operator.js';
-import { usePipelineWorld } from '../support/pipeline-import.js';
+import { READING, usePipelineWorld } from '../support/pipeline-import.js';
 
 // M34 P6 (Q15): the weekly measurement of the approved models on the built-in reference set,
 // with a fake provider (in process) and through the app with the fake AI host.
 
 const LIGHT = 'claude-haiku-5-5';
 const STRONG = 'claude-opus-5-5';
-const { app, clock, pipelineFile } = usePipelineWorld();
+const { app, clock, pipelineFile } = usePipelineWorld({ measure: true });
 
 /** What the reference set expects, per lesson, in cell order. */
 const expected = () => {
@@ -131,6 +131,7 @@ describe('the weekly measurement in the app (Q15)', () => {
     const bank = (await operator.post('/api/banks', { name: 'Ops' })).json();
     await uploadFile(app(), operator.cookie(), bank.id, pipelineFile(), {
       aiProviderId: FAKE_INSTANCES.lesson,
+      aiEnhance: READING,
     });
     await runImports(app());
     // The fake host marks no option in any cell: the circled answers are missed.

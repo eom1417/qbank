@@ -125,15 +125,13 @@ const TEXT_REASONS: ReadonlySet<string> = new Set(['empty_stem', 'ai_read', 'ess
  */
 export function needsImproving(
   work: Work,
-  enhance: { polishText: boolean; completeOptions: number },
+  rules: { organize: boolean; polish: string; most: number },
   defects: readonly string[],
 ): boolean {
   const options = (work.row.options as unknown[]).length;
-  return (
-    enhance.polishText ||
-    enhance.completeOptions > options ||
+  const disordered =
     defects.length > 0 ||
     work.row.answer_letters.length === 0 ||
-    work.row.review_reasons.some((reason) => TEXT_REASONS.has(reason))
-  );
+    work.row.review_reasons.some((reason) => TEXT_REASONS.has(reason));
+  return rules.polish !== 'off' || rules.most > options || (rules.organize && disordered);
 }

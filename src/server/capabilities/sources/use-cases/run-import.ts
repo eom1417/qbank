@@ -22,7 +22,7 @@ import {
 import { aiFailed, readKeeping } from './pipeline-stops.js';
 import { keepBlocks, tierOf } from './pipeline-report.js';
 import { stepRecorder } from './import-steps.js';
-import { enhanceOf } from './manage-imports.js';
+import { jobMay, jobPermits } from './job-permits.js';
 import { revokedKey } from '../adapters/measurements.js';
 
 /** A page with fewer words than this has no usable text layer: it is read as a scan. */
@@ -201,9 +201,11 @@ async function savePipeline(
 }
 
 /** The capture choice of the job (M39, Q135): on unless the upload turned it off. */
-const captureOf = (job: JobRow) => enhanceOf(job).improveCapture !== false;
 
 /** The job's selected provider, or rule-only lessons when no AI was requested. */
+/** The AI features of reading the file (A2): the lessons' only reasons to open the AI. */
+const READING_FEATURES = ['detect', 'ocr', 'marks', 'recover'] as const;
+
 async function lessonsForJob(deps: SourcesDeps, job: JobRow) {
   const owner = {
     ownerId: job.owner_id,
@@ -217,8 +219,12 @@ async function lessonsForJob(deps: SourcesDeps, job: JobRow) {
     startTier: tierOf(job) ?? 'light',
     approved: (lesson: string, model: string) => !revoked.has(revokedKey(lesson, model)),
   };
-  // No AI chosen: the same detection with no model (M39). An AI chosen but gone fails (Z4).
-  return job.ai_provider_id ? openLessons(deps.ai, owner, rest) : rulesOnly(job.owner_id, rest);
+  // No AI feature of the reading chosen: the same detection with no model (M39, A2). An AI
+  // chosen but gone fails (Z4).
+  const permits = jobPermits(job);
+  return jobMay(permits, ...READING_FEATURES)
+    ? openLessons(deps.ai, { ...owner, permits }, rest)
+    : rulesOnly(job.owner_id, rest);
 }
 
 /** A file with unowned source defects cannot quietly finish as complete; a note is no defect. */
@@ -243,11 +249,14 @@ async function pipelineOutcome(deps: SourcesDeps, job: JobRow, source: SourceRow
   const rows = await deps.imports.pages(job.id);
   const readings = readingsOf(rows);
   const pages = { from: source.page_from, to: source.page_to };
-  const captureAi = !!job.ai_provider_id && captureOf(job);
+  const permits = jobPermits(job);
+  const assistUses = { detect: jobMay(permits, 'detect'), ocr: jobMay(permits, 'ocr') };
   const steps = {
     onStep: stepRecorder(deps, job.id),
-    captureAi,
-    answerAi: !!job.ai_provider_id,
+    captureAi: assistUses.detect || assistUses.ocr,
+    assistUses,
+    answerAi: jobMay(permits, 'marks'),
+    recoverAi: jobMay(permits, 'recover'),
     sourcePages: contentOf(rows, ['done', 'unreadable']),
   };
   const reading = await readKeeping(deps, job, lessons, { file, pages, readings, ...steps });

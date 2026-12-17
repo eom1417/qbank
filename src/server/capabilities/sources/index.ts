@@ -53,7 +53,12 @@ interface SourcesSettings {
   mode: SourcesDeps['mode'];
   aiConsentOf: SourcesDeps['aiConsentOf'];
   /** The weekly measurement's operator AI and alert (Q15); none on a local install. */
-  measure?: { operatorId(): Promise<string | null>; alert: MeasureDeps['alert'] };
+  measure?: {
+    operatorId(): Promise<string | null>;
+    alert: MeasureDeps['alert'];
+    /** Its own cap on requests per measurement (A2). */
+    maxRequests: number;
+  };
 }
 
 /** The weekly model measurement (Q15) with the operator's AI; nothing without an operator. */
@@ -62,7 +67,10 @@ function weeklyMeasure(deps: SourcesDeps, measure: SourcesSettings['measure']) {
   const now = () => deps.clock.now();
   const { measurements } = deps;
   const operatorAi = async () =>
-    operatorAiOf({ ai: deps.ai, measurements, now }, await measure.operatorId());
+    operatorAiOf(
+      { ai: deps.ai, measurements, now },
+      { id: await measure.operatorId(), maxRequests: measure.maxRequests },
+    );
   return measureDue({ operatorAi, alert: measure.alert, measurements, now });
 }
 

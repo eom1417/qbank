@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { AiCapability } from '../../../../contracts/ai-capabilities.js';
 import type { AiOutcomeStatus } from '../../../../contracts/providers.js';
 
 /** A part of the user's own material sent with a task: page text or a page image. */
@@ -9,6 +10,11 @@ type ContentPart =
 export interface StructuredRequest<T> {
   /** Schema name sent to the provider (letters, digits, underscores). */
   name: string;
+  /**
+   * The AI feature it serves (A2): sent only when that feature is allowed. One request may serve
+   * several (the detection's help and OCR fixes read the same lines); each takes only its part.
+   */
+  capability: AiCapability | readonly AiCapability[];
   system: string;
   parts: readonly ContentPart[];
   schema: z.ZodType<T>;

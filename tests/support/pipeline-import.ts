@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from '@playwright/test';
 import { afterAll, beforeAll } from 'vitest';
+import { NO_ENHANCEMENTS } from '../../src/contracts/ai-capabilities.js';
 import { ownerWithBank } from './client.js';
 import { FAKE_INSTANCES, useFakeAiHost } from './fake-ai-host.js';
 import { uploadFile } from './imports.js';
@@ -47,6 +48,15 @@ function testClock(startAt: Date) {
   };
 }
 
+/** The reading features an import chooses one by one (A2): a provider alone enables none. */
+export const READING = JSON.stringify({
+  ...NO_ENHANCEMENTS,
+  improveCapture: true,
+  ocrCorrection: true,
+  readMarks: true,
+  recoverSource: true,
+});
+
 /**
  * The world a pipeline import test runs in: the fake AI host, the app pointed at it, the
  * synthetic file and the clock the app reads. `options` adds to the app's (AI required).
@@ -65,6 +75,7 @@ export function usePipelineWorld(
     await owner.post('/api/account/ai-consent', {});
     const started = await uploadFile(app(), owner.cookie(), bankId, pipelineFile(), {
       aiProviderId: FAKE_INSTANCES.lesson,
+      aiEnhance: READING,
       ...fields,
     });
     return { owner, bankId, started };

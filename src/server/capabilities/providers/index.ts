@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import type { AiHosts } from '../../platform/ai-host/index.js';
 import type { RequireActor } from '../identity/index.js';
 import { kitImportAi } from './adapters/kit-imports.js';
+import type { DispatchBudget } from './domain/permitted-ai.js';
 import { accessOf } from './domain/tenant-access.js';
 import { registerProviderRoutes } from './http/routes.js';
 import { registerLoginRoutes } from './http/login-routes.js';
@@ -16,9 +17,18 @@ export type {
   StructuredRequest,
   StructuredResult,
 } from './domain/ai-provider.js';
+export { countedBudget, ledgerBudget } from './adapters/dispatch-ledger.js';
+export {
+  AiNotPermitted,
+  allowedRequest,
+  type AiPermits,
+  type DispatchBudget,
+} from './domain/permitted-ai.js';
 
 interface ProvidersSettings {
   aiHosts: AiHosts;
+  /** A hard cap on every request this server sends to any AI (C); none in normal use. */
+  dispatchBudget?: DispatchBudget;
   requireActor: RequireActor;
   mode: 'local' | 'accounts';
 }
@@ -33,7 +43,7 @@ export function createProviders(settings: ProvidersSettings) {
   return {
     client,
     /** The user's AI for imports (sources' `deps.ai`): instances of the kit. */
-    importAi: kitImportAi(client),
+    importAi: kitImportAi(client, settings.dispatchBudget),
     /** Whether the account ever set up its providers (browsing never starts a host). */
     isSetUp: settings.aiHosts.isSetUp,
     /** Deletes an account's own sign-ins and keys with its host (M22.4). */

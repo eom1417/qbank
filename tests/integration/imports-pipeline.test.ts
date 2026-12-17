@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { NO_ENHANCEMENTS, type StepReport } from '../../src/contracts/sources.js';
+import { type StepReport } from '../../src/contracts/sources.js';
+import { NO_ENHANCEMENTS } from '../../src/contracts/ai-capabilities.js';
 import { ownerWithBank } from '../support/client.js';
 import { FAKE_INSTANCES } from '../support/fake-ai-host.js';
 import { runImports } from '../support/imports.js';
@@ -247,22 +248,13 @@ describe('an import honours the improvements chosen (M41, DEC-45 replaces Z2)', 
     expect(stepsOf(done).find((step) => step.step === 'improve')).toMatchObject({ status: 'done' });
   });
 
-  it('only recovers structure when nothing is chosen, and says each step was off', async () => {
+  it('asks the AI nothing at all when nothing is chosen (A2)', async () => {
     const before = fake().asks.length;
     const { report } = await startPipeline({ aiEnhance: JSON.stringify(NO_ENHANCEMENTS) });
     await runImports(app());
     const done = await report();
-    const prompts = fake()
-      .asks.slice(before)
-      .map((ask) => ask.body.prompt ?? '');
-    // Organizing a question that needs it is recovery, not an improvement: never a new word.
-    const organizing = prompts.filter((prompt) => prompt.includes('You organize exam questions'));
-    expect(organizing.filter((prompt) => prompt.includes('written clearly'))).toEqual([]);
-    expect(organizing.filter((prompt) => prompt.includes('gets new options'))).toEqual([]);
-    const off = stepsOf(done)
-      .filter((step) => step.note === 'off')
-      .map((step) => step.step);
-    expect(off).toEqual(expect.arrayContaining(['verify', 'classify', 'update_notes']));
+    expect(fake().asks.slice(before)).toEqual([]);
+    expect(done.questionsFound).toBe(3);
   });
 });
 

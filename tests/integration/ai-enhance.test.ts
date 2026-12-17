@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NO_ENHANCEMENTS, type Enhancements } from '../../src/contracts/sources.js';
+import { NO_ENHANCEMENTS, type Enhancements } from '../../src/contracts/ai-capabilities.js';
 import { ownerWithBank } from '../support/client.js';
 import type { SeedQuestion } from '../support/questions.js';
 import { lettered as options, useAiSuite } from '../support/ai-suite.js';

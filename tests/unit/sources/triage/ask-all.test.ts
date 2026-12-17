@@ -19,7 +19,13 @@ const replying = (ids: string[]): AiProvider => ({
     }),
 });
 
-const request = () => ({ name: 'notes', system: 's', parts: [], schema: Reply });
+const request = () => ({
+  name: 'notes',
+  capability: 'verify' as const,
+  system: 's',
+  parts: [],
+  schema: Reply,
+});
 /** Uses the items the reply names ("q1" is the first), each reply entry once. */
 const use = async (part: readonly string[], value: Reply) =>
   firstById(value.notes).flatMap((note) => part[Number(note.id.slice(1)) - 1] ?? []);

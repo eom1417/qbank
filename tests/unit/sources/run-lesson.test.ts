@@ -21,6 +21,7 @@ import { textOf } from '../../support/lesson-world.js';
 type Mark = { option: string; marked: boolean };
 const card: LessonCard<{ options: string[] }, Mark> = {
   id: 'D4.mark',
+  capability: 'marks',
   level: 4,
   needs: 'vision',
   version: 1,

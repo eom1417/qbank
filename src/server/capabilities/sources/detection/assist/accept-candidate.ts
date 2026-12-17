@@ -87,6 +87,26 @@ function contradicted(roles: readonly LineRole[], proposals: readonly Proposal[]
   return new Set(split.flatMap((line) => [...line.values()].flat()));
 }
 
+/** What the AI's reply may be used for (A2): the lines' roles, their OCR fixes, or both. */
+export interface AssistUses {
+  detect: boolean;
+  ocr: boolean;
+}
+const BOTH: AssistUses = { detect: true, ocr: true };
+
+/**
+ * OCR fixes are taken on their own (A2): each is checked as a spelling fix of its OCR line, so it
+ * needs no region's roles. A reply that named lines it was not shown gives none.
+ */
+function correctionsOf(proposals: readonly Proposal[]): Map<number, string> {
+  const fixes = new Map<number, string>();
+  for (const proposal of proposals) {
+    if (proposal.rejection === 'unknown_line' || proposal.rejection === 'repeated_line') continue;
+    proposal.corrections.forEach((text, id) => fixes.set(id, text));
+  }
+  return fixes;
+}
+
 /**
  * The baseline with every proposal that does no harm, one at a time in file order, each judged
  * against the file as the ones before it left it.
@@ -96,8 +116,15 @@ export async function acceptCandidate(
   baseline: Reading,
   proposals: readonly Proposal[],
   reread: Reread,
+  uses: AssistUses = BOTH,
 ): Promise<Candidate> {
-  const result: Candidate = { ...baseline, corrections: new Map(), accepted: 0, rejected: [] };
+  const result: Candidate = {
+    ...baseline,
+    corrections: uses.ocr ? correctionsOf(proposals) : new Map(),
+    accepted: 0,
+    rejected: [],
+  };
+  if (!uses.detect) return result;
   const usable = proposals.filter((proposal) => proposal.rejection === null);
   const disputed = contradicted(baseline.roles, usable);
   const ordered = [...proposals].sort((a, b) => (a.region[0] ?? 0) - (b.region[0] ?? 0));
@@ -111,7 +138,6 @@ export async function acceptCandidate(
       continue;
     }
     Object.assign(result, after);
-    proposal.corrections.forEach((text, id) => result.corrections.set(id, text));
     result.accepted += 1;
   }
   return result;

@@ -17,6 +17,7 @@ export interface ImageKindOutput {
 
 export const imageKindLesson: LessonCard<ImageKindInput, ImageKindOutput> = {
   id: 'D1.2',
+  capability: 'recover',
   level: 1,
   needs: 'vision',
   version: 1,

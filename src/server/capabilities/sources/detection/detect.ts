@@ -1,7 +1,8 @@
 import { runStep as step } from './progress.js';
 import type { AiFailure } from '../../providers/index.js';
 import type { LessonDeps, LessonUsage } from '../use-cases/run-lesson.js';
-import { assistDoubts } from './assist/assist-doubts.js';
+import { assistDoubts, regionsToAsk } from './assist/assist-doubts.js';
+import type { AssistUses } from './assist/accept-candidate.js';
 import { runChecks } from './checks/run-checks.js';
 import type { Detection, DetectedQuestion, FileLines, LineRole, OnStep } from './contract.js';
 import { linkQuestions } from './link/link-questions.js';
@@ -16,6 +17,8 @@ import { classifyLines } from './roles/classify-lines.js';
 export interface DetectOptions {
   /** The user's AI for doubts (the "improve capture with AI" choice); null: rules and review. */
   lessons: LessonDeps | null;
+  /** What its replies may be used for (A2): the roles of doubted lines, OCR fixes, or both. */
+  uses?: AssistUses;
   onStep?: OnStep;
   /** The bench may pass cached lines; the import reads the file. */
   reader?: LinesReader;
@@ -31,6 +34,8 @@ export interface DetectResult {
 }
 
 const noStep: OnStep = () => Promise.resolve();
+
+const usesOf = (options: DetectOptions): AssistUses => options.uses ?? { detect: true, ocr: true };
 
 /** Steps 3–5 over the lines: roles, questions, doubts; each reported on its own. */
 async function draft(
@@ -93,6 +98,7 @@ async function assisted(
     { file, roles: first.roles, doubts: first.doubts },
     reread,
     (done, total) => onStep({ step: 'assist', status: 'running', done, total, note: null }),
+    usesOf(options),
   );
   const { roles, accepted, rejected, corrections } = candidate;
   const current =
@@ -118,7 +124,7 @@ export async function detect(fileName: string, options: DetectOptions): Promise<
     (read) => `${read.pages.length} pages, ${read.lines.length} lines`,
   );
   const first = await draft(fileName, file, onStep, undefined, options.mediaRender);
-  const worthAsking = first.doubts.some((doubt) => !doubt.harmless);
+  const worthAsking = regionsToAsk(file, first, usesOf(options)).length > 0;
   const { current, corrections, assist, usage, stopped } =
     options.lessons && worthAsking
       ? await assisted(fileName, file, first, options.lessons, options)

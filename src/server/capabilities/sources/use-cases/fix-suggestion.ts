@@ -26,6 +26,9 @@ function questionText(stem: string, options: readonly { letter: string; text: st
  * saved: the owner compares it with the current text and may apply it as an edit. A suggestion
  * that pads the text, changes the options or cites words not on the page is refused.
  */
+/** The user's own request authorizes this one feature only (A2). */
+const FIX = { allows: new Set(['fix'] as const) };
+
 export async function suggestFix(
   deps: SourcesDeps,
   actor: Actor,
@@ -36,13 +39,14 @@ export async function suggestFix(
     ? await deps.questions.findQuestion(actor.accountId, questionId)
     : undefined;
   if (!question) throw notFound();
-  const provider = await deps.ai.openOwned(actor.accountId, target);
+  const provider = await deps.ai.openOwned(actor.accountId, target, FIX);
   if (!provider) throw new AppError('validation_failed', { instanceId: 'invalid_value' });
   const page = await pageTextOf(deps, actor.accountId, question.source_id, question.source_page);
   if (page === null) return { outcome: 'refused', why: 'no_page_text' };
   const options = question.options as { letter: string; text: string }[];
   const reply = await provider.generate({
     name: 'question_fix',
+    capability: 'fix',
     system: FIX_SYSTEM_PROMPT,
     parts: [
       {

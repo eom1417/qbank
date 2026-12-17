@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { NO_ENHANCEMENTS } from '../../src/contracts/sources.js';
+import { NO_ENHANCEMENTS } from '../../src/contracts/ai-capabilities.js';
 import { usePerAccountHosts } from '../support/ai-hosts.js';
 import { ownerWithBank } from '../support/client.js';
 import { runImports } from '../support/imports.js';
@@ -36,7 +36,7 @@ describe('one AI host per account (DEC-35)', () => {
     expect(
       (await a.owner.post('/api/providers/login', { method: 'claude.subscription' })).statusCode,
     ).toBeLessThan(500);
-    const ids = await seed(a.owner, a.bankId, [{ stem: 'Which drug?', options: [] }]);
+    const ids = await seed(a.owner, a.bankId, [{ stem: 'Which drug?' }]);
     const row = await app
       .db()
       .selectFrom('question')

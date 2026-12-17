@@ -1,4 +1,4 @@
-import type { Enhancements } from '../../../../contracts/sources.js';
+import type { Enhancements } from '../../../../contracts/ai-capabilities.js';
 import type { AiFailure, AiProvider } from '../../providers/index.js';
 import type { QuestionRow, ReviewReason } from '../../questions/index.js';
 import type { OnStep } from '../detection/contract.js';
@@ -6,7 +6,8 @@ import { DEFECT_REASONS } from '../domain/defects.js';
 import type { SourcesDeps } from './deps.js';
 import { checkNewOptions, guardMeaning } from './check-improvements.js';
 import { reportStep } from './enhance-steps.js';
-import { improveQuestions } from './improve-questions.js';
+import { improveQuestions, improverCapabilities } from './improve-questions.js';
+import type { ImproveRules } from '../domain/triage/improve.js';
 import {
   triageAnswers,
   type Triaged,
@@ -44,6 +45,13 @@ function evidenceOf(work: Work): { explanation?: string } {
   return lost && explanation ? { explanation } : {};
 }
 
+/** The improver's rules from the job's own choices (A2). */
+export const improveRulesOf = (enhance: Enhancements): ImproveRules => ({
+  organize: enhance.organize === true,
+  polish: enhance.polishText ? 'full' : enhance.spelling ? 'spelling' : 'off',
+  most: enhance.completeOptions,
+});
+
 /**
  * Organizing where a question needs it, and the chosen text improvements (M41: the same rule for
  * every import and re-check). New options only where the answer is known or will be verified,
@@ -51,16 +59,18 @@ function evidenceOf(work: Work): { explanation?: string } {
  */
 async function improveAll(works: Work[], settings: TriageSettings) {
   const { enhance } = settings;
-  const chosen = works.filter((work) =>
-    needsImproving(work, enhance, defectsNow(work, shown(work))),
-  );
+  const rules = improveRulesOf(enhance);
+  if (improverCapabilities(rules).length === 0) {
+    await reportStep(settings.onStep, 'improve', 'off');
+    return null;
+  }
+  const chosen = works.filter((work) => needsImproving(work, rules, defectsNow(work, shown(work))));
   const items = chosen.map((work) => {
     const right = fileAnswerOf(work.row);
     const checkable = seesAll(work) && (enhance.verifyAnswers || right !== null);
     const mayAdd = enhance.completeOptions > 0 && checkable;
     return { question: work.question, right, mayAdd, ...evidenceOf(work) };
   });
-  const rules = { polish: enhance.polishText, most: enhance.completeOptions };
   const result = await improveQuestions(settings.team.improver, items, rules);
   for (const work of chosen) work.improved = result.byId.get(work.question.id) ?? null;
   const answered = result.byId.size;
@@ -104,9 +114,10 @@ async function picturedOf(
 /** The meaning guard, then the answers: verified by the team, or new options checked once. */
 async function settleAnswers(works: Work[], settings: TriageSettings): Promise<TriageResult> {
   const { enhance, team } = settings;
-  const guarded = enhance.polishText ? await guardMeaning(team.first, works) : null;
+  const polished = enhance.polishText || enhance.spelling === true;
+  const guarded = polished ? await guardMeaning(team.first, works) : null;
   if (!enhance.verifyAnswers) {
-    const checked = await checkNewOptions(team.first, works);
+    const checked = enhance.completeOptions > 0 ? await checkNewOptions(team.first, works) : null;
     await reportStep(settings.onStep, 'verify', 'off');
     return { byId: new Map(), failure: guarded ?? checked };
   }

@@ -69,6 +69,8 @@ export interface TestAppOptions {
   backupStatusFile?: string;
   /** Proxies whose forwarded headers count, and which edge headers they carry. */
   proxy?: { trusted: string[]; headers: 'none' | 'cloudflare' };
+  /** The weekly model measurement opted in (A2); off like a default install. */
+  measure?: boolean;
   /** Origins besides ORIGIN (the public https address behind a proxy). */
   extraOrigins?: string[];
 }
@@ -89,6 +91,8 @@ function serverParts(options: TestAppOptions) {
     google: options.google ?? null,
     backupStatusFile: options.backupStatusFile ?? null,
     heartbeatUrl: null,
+    measure: { enabled: options.measure ?? false, maxRequests: 30 },
+    aiDispatch: null,
   };
 }
 

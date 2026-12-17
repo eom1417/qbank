@@ -1,7 +1,8 @@
 // M34 P6 (Q15): once a week the server asks every approved model of each lesson the built-in
 // reference set with the operator's own AI. A model that misses any item is unapproved for that
 // lesson (until a later week passes) and the operator is alerted.
-import type { AiProvider } from '../../providers/index.js';
+import type { AiCapability } from '../../../../contracts/ai-capabilities.js';
+import { countedBudget, type AiProvider } from '../../providers/index.js';
 import type { MeasurementRepository, Measurement } from '../adapters/measurements.js';
 import { modelFor, type ModelTier, type ProviderKind } from '../domain/pipeline/approved-models.js';
 import type { LessonCard } from '../domain/pipeline/lesson.js';
@@ -73,7 +74,8 @@ async function measureOne<I, O>(
     startTier: target.tier,
   };
   const items = probe.items.map((item) => ({ ...item, text: null }));
-  const run = await runLesson(deps, probe.card, items);
+  // Its requests are the measurement's own, allowed only by its opt-in (A2).
+  const run = await runLesson(deps, { ...probe.card, capability: 'measure' }, items);
   // The model itself stopped (a full subscription, a refused key): nothing was measured.
   if (run.failure && !elsewhere.escalated) return null;
   const correct = run.results.filter((result, index) => {
@@ -156,18 +158,22 @@ export async function measureDue(deps: MeasureDeps): Promise<'not_due' | 'no_ai'
   return 'measured';
 }
 
+const MEASURE: ReadonlySet<AiCapability> = new Set(['measure']);
+
 /**
  * The operator's AI for the measurement: the instance their newest pipeline import ran on, of
  * the provider kind whose approved models it offers; null when there is none (Q15).
  */
 export async function operatorAiOf(
   deps: { ai: ImportAi; measurements: MeasurementRepository; now(): Date },
-  operatorId: string | null,
+  operator: { id: string | null; maxRequests: number },
 ): Promise<OperatorAi | null> {
+  const operatorId = operator.id;
   if (!operatorId) return null;
   const instanceId = await deps.measurements.instanceOf(operatorId);
   if (!instanceId) return null;
-  const owner = { ownerId: operatorId, instanceId, model: null };
+  const permits = { allows: MEASURE, budget: countedBudget(operator.maxRequests) };
+  const owner = { ownerId: operatorId, instanceId, model: null, permits };
   const lessons = await openLessons(deps.ai, owner, { cache: NO_CACHE, now: deps.now });
   return lessons
     ? { ownerId: operatorId, kind: lessons.providerKind, providerFor: lessons.providerFor }

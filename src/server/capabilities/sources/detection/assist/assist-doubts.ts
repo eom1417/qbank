@@ -14,8 +14,13 @@ import {
 } from '../../use-cases/run-lesson.js';
 import type { Doubt, FileLines, LineRole } from '../contract.js';
 import { proposalOf, type Proposal } from './accept.js';
-import { acceptCandidate, type Candidate, type Reread } from './accept-candidate.js';
-import { regionsOf } from './regions.js';
+import {
+  acceptCandidate,
+  type AssistUses,
+  type Candidate,
+  type Reread,
+} from './accept-candidate.js';
+import { ocrRegions, regionsOf } from './regions.js';
 import { regionImage } from './region-image.js';
 
 export interface Assisted {
@@ -44,11 +49,21 @@ async function itemOf(
   return { input: { lines: region }, fingerprint, image: crop?.image ?? null, text };
 }
 
-/** The distinct regions worth asking about, in doubt order. */
-function regionsToAsk(file: FileLines, roles: readonly LineRole[], doubts: readonly Doubt[]) {
-  const regions = doubts
-    .filter((doubt) => !doubt.harmless)
-    .flatMap((doubt) => regionsOf(doubt, roles, file.lines.length));
+/** The distinct regions worth asking about: the doubts' (detection help), the OCR's (fixes). */
+export function regionsToAsk(
+  file: FileLines,
+  source: { roles: readonly LineRole[]; doubts: readonly Doubt[] },
+  uses: AssistUses,
+) {
+  const doubted = uses.detect
+    ? source.doubts
+        .filter((doubt) => !doubt.harmless)
+        .flatMap((doubt) => regionsOf(doubt, source.roles, file.lines.length))
+    : [];
+  // An OCR line already shown with a doubt's region is not asked about twice.
+  const shown = new Set(doubted.flat());
+  const ocr = uses.ocr ? ocrRegions(file).filter((run) => run.some((id) => !shown.has(id))) : [];
+  const regions = [...doubted, ...ocr];
   return [...new Map(regions.map((region) => [region.join(), region])).values()];
 }
 
@@ -62,9 +77,10 @@ export async function assistDoubts(
   source: { file: FileLines; roles: LineRole[]; doubts: Doubt[] },
   reread: Reread,
   onProgress: (done: number, total: number) => Promise<void>,
+  uses: AssistUses = { detect: true, ocr: true },
 ): Promise<Assisted> {
-  const { file, roles, doubts } = source;
-  const regions = regionsToAsk(file, roles, doubts);
+  const { file, roles } = source;
+  const regions = regionsToAsk(file, source, uses);
   const local = new Map(roles.map((role) => [role.line, role]));
   const proposals: Proposal[] = [];
   const usage: CallUsage[] = [];
@@ -82,6 +98,6 @@ export async function assistDoubts(
     ({ failure, resumeAfter } = run);
     if (!failure) await onProgress(Math.min(regions.length, at + SHEET_LIMIT), regions.length);
   }
-  const candidate = await acceptCandidate(file, await reread(roles), proposals, reread);
+  const candidate = await acceptCandidate(file, await reread(roles), proposals, reread, uses);
   return { candidate, usage, failure, resumeAfter };
 }

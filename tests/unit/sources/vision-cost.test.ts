@@ -192,6 +192,7 @@ describe('anthropic provider over fetch', () => {
   };
   const request = {
     name: 'm',
+    capability: 'verify' as const,
     system: 's',
     parts: [{ type: 'text' as const, text: 'x' }],
     schema: MarkReply,
@@ -333,6 +334,7 @@ describe('claude CLI turn', () => {
   it('builds a tool-less, session-less turn with images and the schema in the system prompt', () => {
     const request = {
       name: 'm',
+      capability: 'verify' as const,
       system: 'Read marks.',
       parts: [
         { type: 'image' as const, mediaType: 'image/png' as const, base64: 'AAA' },

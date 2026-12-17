@@ -24,6 +24,7 @@ export function registerModelTestRoute(
     if (!target.success) throw new AppError('validation_failed', { instanceId: 'invalid_value' });
     const result = await kitProvider(client, owner, target.data).generate({
       name: 'model_test',
+      capability: 'connection',
       system: 'This is a connection test.',
       parts: [{ type: 'text', text: 'Reply with {"ok": true}.' }],
       schema: Pong,

@@ -125,6 +125,7 @@ export function buildStructure(
 
 export const structureLesson: LessonCard<StructureInput, StructureOutput> = {
   id: 'D6.1',
+  capability: 'recover',
   level: 6,
   needs: 'text',
   version: 1,

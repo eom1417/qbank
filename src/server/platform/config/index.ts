@@ -72,6 +72,16 @@ const Env = z.object({
   QBANK_BACKUP_STATUS_FILE: z.preprocess(unsetIfBlank, z.string().min(1).optional()),
   /** Pinged every few minutes while the server runs; an uptime service alerts when it stops. */
   QBANK_HEARTBEAT_URL: z.preprocess(unsetIfBlank, z.url({ protocol: /^https$/ }).optional()),
+  /** A2: the weekly model measurement uses the operator's AI only when this is 'on'. */
+  QBANK_AI_MEASURE: z.preprocess(unsetIfBlank, z.enum(['on', 'off']).default('off')),
+  /** Its own cap on requests per measurement. */
+  QBANK_AI_MEASURE_MAX: z.preprocess(
+    unsetIfBlank,
+    z.coerce.number().int().min(1).max(200).default(30),
+  ),
+  /** A hard cap on every request sent to any AI by this server, counted in a ledger file (C). */
+  QBANK_AI_DISPATCH_CAP: z.preprocess(unsetIfBlank, z.coerce.number().int().min(0).optional()),
+  QBANK_AI_DISPATCH_LEDGER: z.preprocess(unsetIfBlank, z.string().min(1).optional()),
 });
 
 export interface AppConfig {
@@ -121,6 +131,10 @@ export interface AppConfig {
   /** The backup service's status file, and the uptime ping (M32); null when not set. */
   backupStatusFile: string | null;
   heartbeatUrl: string | null;
+  /** The scheduled measurement: off unless opted in, with its own request cap (A2). */
+  measure: { enabled: boolean; maxRequests: number };
+  /** A hard cap on requests to any AI, with the ledger that counts them; null when none (C). */
+  aiDispatch: { cap: number; ledger: string } | null;
   /**
    * The AI host (ai-host/): the vendored T3 AI Providers Kit on a loopback port. Without a token
    * the providers screens report it as unavailable.
@@ -232,6 +246,15 @@ function importsOf(parsed: z.infer<typeof Env>): AppConfig['imports'] {
   };
 }
 
+/** A dispatch cap needs its ledger, so the count survives a restart (C). */
+function aiDispatchOf(parsed: z.infer<typeof Env>): AppConfig['aiDispatch'] {
+  const cap = parsed.QBANK_AI_DISPATCH_CAP;
+  const ledger = parsed.QBANK_AI_DISPATCH_LEDGER;
+  if (cap === undefined) return null;
+  if (!ledger) throw new Error('QBANK_AI_DISPATCH_CAP needs QBANK_AI_DISPATCH_LEDGER');
+  return { cap, ledger };
+}
+
 /** The only place that reads the process environment; fails fast on invalid values. */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const parsed = Env.parse(env);
@@ -255,6 +278,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     google: googleOf(parsed),
     backupStatusFile: parsed.QBANK_BACKUP_STATUS_FILE ?? null,
     heartbeatUrl: parsed.QBANK_HEARTBEAT_URL ?? null,
+    measure: {
+      enabled: parsed.QBANK_AI_MEASURE === 'on',
+      maxRequests: parsed.QBANK_AI_MEASURE_MAX,
+    },
+    aiDispatch: aiDispatchOf(parsed),
     aiHost: { url: parsed.QBANK_AI_HOST_URL, token: parsed.QBANK_AI_HOST_TOKEN ?? null },
     aiHosts: aiHostsOf(parsed, env),
     webDir: parsed.QBANK_WEB_DIR === 'none' ? null : parsed.QBANK_WEB_DIR,

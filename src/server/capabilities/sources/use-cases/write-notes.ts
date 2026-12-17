@@ -54,6 +54,7 @@ async function noteGroup(
     group.rows,
     (part) => ({
       name: researched ? 'topic_review' : 'options_note',
+      capability: researched ? 'topicReview' : 'explain',
       system: researched ? TOPIC_REVIEW_PROMPT : OPTIONS_NOTE_PROMPT,
       parts: [{ type: 'text', text: studyNoteText(part.map(toNote)) }],
       schema: StudyNotesReply,

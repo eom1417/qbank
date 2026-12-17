@@ -1,3 +1,4 @@
+import type { AiCapability } from '../../../../contracts/ai-capabilities.js';
 import type { AiFailure, AiProvider } from '../../providers/index.js';
 import { mapWithLimit } from '../../../platform/concurrency.js';
 import { askInParts } from './ask-batch.js';
@@ -30,8 +31,18 @@ function acceptedOf(part: readonly ToImprove[], reply: ImproveReply, rules: Impr
   });
 }
 
+/** The features one improver request serves: only the chosen ones (A2). */
+export function improverCapabilities(rules: ImproveRules): AiCapability[] {
+  return [
+    ...(rules.organize ? (['organize'] as const) : []),
+    ...(rules.polish === 'spelling' ? (['spelling'] as const) : []),
+    ...(rules.polish === 'full' ? (['polish'] as const) : []),
+    ...(rules.most > 0 ? (['distractors'] as const) : []),
+  ];
+}
+
 /**
- * Organizing (always, with AI) and the chosen text improvements (DEC-34): every question in
+ * The chosen organizing and text improvements (DEC-34, A2): every question in
  * batches, each reply checked before it is used.
  */
 export async function improveQuestions(
@@ -42,6 +53,7 @@ export async function improveQuestions(
   const replies = await mapWithLimit(batches(items), PARALLEL, async (batch) => {
     const parts = await askInParts(provider, batch, (part) => ({
       name: 'improve_questions',
+      capability: improverCapabilities(rules),
       system: improvePrompt(rules),
       parts: [{ type: 'text', text: improveText(part) }],
       schema: ImproveReply,

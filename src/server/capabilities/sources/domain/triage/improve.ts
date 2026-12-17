@@ -2,9 +2,12 @@ import { z } from 'zod';
 import { questionBlock, type TriageQuestion } from './batch.js';
 import { keepsCore, onlyPrintedWords } from './core-guard.js';
 
-/** What this pass may do (DEC-34): organizing always; polishing and new options when chosen. */
+/** What this pass may do (A2): each part only when it was chosen. */
 export interface ImproveRules {
-  polish: boolean;
+  /** Cut and reorder the question's own words (stem, options, the answer it prints). */
+  organize: boolean;
+  /** Spelling only, or spelling, grammar and clarity. */
+  polish: 'off' | 'spelling' | 'full';
   /** Up to this many options in all when a question has fewer; 0 adds none. */
   most: number;
 }
@@ -19,6 +22,8 @@ const ORGANIZE = [
 ];
 const POLISH =
   'stem and each option\'s "text": the same, written clearly: fix spelling, grammar and broken words, and rephrase only for clarity. Keep every term, number, unit and negation (NOT, EXCEPT, least…) and what is asked. Never change which option is right.';
+const SPELLING =
+  'stem and each option\'s "text": exactly organizedStem and "printed" with only misspelled and broken words fixed. Change no other word, term, number, unit or negation.';
 const NO_POLISH = 'stem and each option\'s "text": exactly organizedStem and "printed".';
 const addOptions = (most: number) =>
   `A multiple-choice question marked "may add" with fewer than ${most} options gets new options (from: null, printed: null) so it has ${most}: plausible, clearly wrong, of the same kind and length as the others. When "right" is given, they must be wrong. Never add to a question not marked "may add".`;
@@ -27,7 +32,7 @@ const addOptions = (most: number) =>
 export function improvePrompt(rules: ImproveRules): string {
   return [
     ...ORGANIZE,
-    rules.polish ? POLISH : NO_POLISH,
+    { off: NO_POLISH, spelling: SPELLING, full: POLISH }[rules.polish],
     ...(rules.most > 0 ? [addOptions(rules.most)] : []),
     'Return every question, unchanged ones too.',
   ].join('\n');
@@ -158,6 +163,40 @@ function polishedFaithfully(reply: ReplyQuestion, options: ReplyOption[]) {
   return pairs.every(([before, after]) => keepsCore(before, after) && !padded(before, after));
 }
 
+const sameWords = (a: string, b: string) => plain(a) === plain(b);
+
+/** Organizing changed nothing: the stem and every original option read as before. */
+function leftInPlace(item: ToImprove, reply: ReplyQuestion, options: ReplyOption[]) {
+  const letters = item.question.options.map((option) => option.letter);
+  const originals = options.filter((o) => kindOf(o, letters) === 'original');
+  return (
+    sameWords(reply.organizedStem, item.question.stem) &&
+    options.every((o) => kindOf(o, letters) !== 'found') &&
+    originals.every((o) => {
+      const was = item.question.options.find((q) => q.letter === o.from?.toUpperCase());
+      return was !== undefined && sameWords(o.printed ?? '', was.text);
+    })
+  );
+}
+
+/**
+ * Organizing was not chosen but would change the question (A2): its words stay as they are, and
+ * only new options, when chosen, are added; nothing is polished on a text it would have moved.
+ */
+function unorganized(item: ToImprove, reply: ReplyQuestion, options: ReplyOption[]): Improved {
+  const letters = item.question.options.map((option) => option.letter);
+  const added = options.filter((o) => kindOf(o, letters) === 'new');
+  return {
+    id: reply.id,
+    stem: item.question.stem,
+    options: [
+      ...item.question.options.map((o) => ({ from: o.letter, text: o.text })),
+      ...added.map((o) => ({ from: o.from, text: o.text })),
+    ],
+    printedRight: null,
+  };
+}
+
 /**
  * Untrusted output beyond the schema (DEC-34): organizing keeps every original option and
  * writes no word of its own; polishing keeps every number and negation; new options only where
@@ -171,7 +210,9 @@ export function acceptedImprovement(
 ): Improved | null {
   const options = allowedOptions(item, reply, rules.most);
   if (!organizedFaithfully(item, reply, options)) return null;
-  const polish = rules.polish && polishedFaithfully(reply, options);
+  if (!rules.organize && !leftInPlace(item, reply, options))
+    return unorganized(item, reply, options);
+  const polish = rules.polish !== 'off' && polishedFaithfully(reply, options);
   const printed = reply.printedRight === null ? undefined : reply.options[reply.printedRight];
   const index = printed && printed.from !== null ? options.indexOf(printed) : -1;
   return {

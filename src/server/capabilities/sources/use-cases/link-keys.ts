@@ -59,6 +59,7 @@ export async function linkKeys(
   for (const chunk of keyChunks(pages, questions)) {
     const reply = await askBatch(provider, {
       name: 'link_answer_pages',
+      capability: 'organize',
       system: KEY_LINK_PROMPT,
       parts: [{ type: 'text', text: keyLinkText(open, chunk) }],
       schema: KeyLinkReply,

@@ -1,8 +1,6 @@
 import { z } from 'zod';
 import {
-  Enhancements,
   LessonUsage,
-  NO_ENHANCEMENTS,
   StepReport,
   TriageModels,
   type ImportResponse,
@@ -17,17 +15,8 @@ import type { Actor } from '../../identity/index.js';
 import type { JobRow } from '../adapters/import-repository.js';
 import type { SourcesDeps } from './deps.js';
 import { aiTargetOf } from './verify-with-ai.js';
+import { enhanceOf } from './job-permits.js';
 import { pipelineReport, tierOf, detectionIssues } from './pipeline-report.js';
-
-/**
- * What a job improves (DEC-34); an old job without the column improves nothing. Every job does
- * what its owner chose, whatever read its file (M41, DEC-45): the file's own text stays version
- * 1, a polished text or a new option is a later version with its badge, and is checked first.
- */
-export function enhanceOf(job: Pick<JobRow, 'ai_enhance'>): Enhancements {
-  const parsed = Enhancements.safeParse(job.ai_enhance);
-  return parsed.success ? parsed.data : NO_ENHANCEMENTS;
-}
 
 /** Failures that pause a pipeline import until the subscription renews (Q16). */
 export const PAUSING = new Set(['no_quota', 'rate_limited']);

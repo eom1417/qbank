@@ -13,6 +13,7 @@ const Reply = z.object({ letter: z.string() });
 
 const request = (text: string): StructuredRequest<z.infer<typeof Reply>> => ({
   name: 'solve',
+  capability: 'verify' as const,
   system: 'Solve.',
   parts: [{ type: 'text', text }],
   schema: Reply,
