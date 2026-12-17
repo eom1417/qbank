@@ -47,7 +47,7 @@ function evidenceOf(work: Work): { explanation?: string } {
 }
 
 /** The improver's rules from the job's own choices (A2). */
-export const improveRulesOf = (enhance: Enhancements): ImproveRules => ({
+const improveRulesOf = (enhance: Enhancements): ImproveRules => ({
   organize: enhance.organize === true,
   polish: enhance.polishText ? 'full' : enhance.spelling ? 'spelling' : 'off',
   most: enhance.completeOptions,

@@ -127,10 +127,6 @@ export const AiCapability = z.enum([
 ]);
 export type AiCapability = z.infer<typeof AiCapability>;
 
-/** How the document map is made (B): without AI, local then AI where it doubts, or AI first. */
-export const MappingStrategy = z.enum(['local', 'hybrid', 'ai']);
-export type MappingStrategy = z.infer<typeof MappingStrategy>;
-
 /** The capabilities an import may use, each from its own choice; absent is off (A2). */
 export function importPermits(enhance: Enhancements): ReadonlySet<AiCapability> {
   const chosen: [AiCapability, boolean | undefined][] = [

@@ -33,7 +33,7 @@ const servedBy = (request: StructuredRequest<unknown>): readonly AiCapability[] 
   typeof request.capability === 'string' ? [request.capability] : request.capability;
 
 /** Whether any feature the request serves is allowed. */
-export const allowedRequest = (permits: AiPermits, request: StructuredRequest<unknown>) =>
+const allowedRequest = (permits: AiPermits, request: StructuredRequest<unknown>) =>
   servedBy(request).some((capability) => permits.allows.has(capability));
 
 /** Every request through `provider` counts against `budget`; none is sent past it (C). */

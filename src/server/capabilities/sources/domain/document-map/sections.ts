@@ -24,7 +24,7 @@ const restartsAt = (page: MappedPage, lastNumber: number | null) =>
   page.numbers.first < lastNumber;
 
 /** Consecutive pages of one kind; a questions section restarts when its numbers go back. */
-export function sectionsOf(pages: readonly MappedPage[]): Section[] {
+function sectionsOf(pages: readonly MappedPage[]): Section[] {
   const sections: Section[] = [];
   let lastNumber: number | null = null;
   for (const page of pages) {
@@ -43,7 +43,7 @@ export function sectionsOf(pages: readonly MappedPage[]): Section[] {
 }
 
 /** Pages the map cannot place: listed for the report, never dropped. */
-export function unmappedOf(pages: readonly MappedPage[]): DocumentMap['unmapped'] {
+function unmappedOf(pages: readonly MappedPage[]): DocumentMap['unmapped'] {
   return pages.flatMap((page): DocumentMap['unmapped'] => {
     if (page.kind === 'unknown')
       return [{ page: page.page, reason: page.reading === 'none' ? 'no_text' : 'unknown_shape' }];

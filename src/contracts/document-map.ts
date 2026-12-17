@@ -41,7 +41,7 @@ export const MappedPage = z
 export type MappedPage = z.infer<typeof MappedPage>;
 
 /** Consecutive pages of one kind, with where the numbering starts again. */
-export const MapSection = z
+const MapSection = z
   .object({
     kind: PageKind,
     from: z.number().int().min(1),
@@ -51,7 +51,7 @@ export const MapSection = z
   })
   .strict();
 
-export const Unmapped = z
+const Unmapped = z
   .object({
     page: z.number().int().min(1),
     reason: z.enum(['unknown_shape', 'no_text', 'contradiction', 'questions_unread']),
