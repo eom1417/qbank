@@ -49,6 +49,7 @@ export {
   type ImportedMedia,
   type ImportedQuestion,
   type MediaPlacement,
+  type PictureMark,
   type ReviewReason,
 } from './domain/imported.js';
 

@@ -91,6 +91,17 @@ export interface ImportedQuestion {
   reasons: ReviewReason[];
   /** The shared case the question needs, to compare with the one an answer was accepted on. */
   caseText?: string | null;
+  /** Its pictures in reading order, to compare with those an answer was approved on (A2). */
+  pictures?: readonly PictureMark[];
+}
+
+/** What tells one kept picture from another: where it is shown, its size and its content. */
+export interface PictureMark {
+  placement: string | null;
+  width: number;
+  height: number;
+  /** Null for a picture kept before fingerprints were recorded. */
+  sha256: string | null;
 }
 
 /**
@@ -131,6 +142,8 @@ export interface ImportedMedia {
   placement: MediaPlacement | null;
   /** The option's letter when `placement` is `option`, else null. */
   optionLetter: string | null;
+  /** The content fingerprint of the stored picture (A2). */
+  sha256?: string;
 }
 
 /**

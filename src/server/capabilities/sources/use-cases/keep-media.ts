@@ -1,8 +1,10 @@
+import { createHash } from 'node:crypto';
 import { Readable } from 'node:stream';
 import {
   occurrencesOf,
   type ImportedMedia,
   type MediaPlacement,
+  type PictureMark,
   type ReviewReason,
 } from '../../questions/index.js';
 import { cropRegion } from '../adapters/crops.js';
@@ -73,6 +75,25 @@ const readingOrder = (a: CroppedMedia, b: CroppedMedia) =>
 
 type QuestionPlace = Pick<ExtractedQuestion, 'page' | 'number' | 'stem'>;
 
+const fingerprint = (png: Buffer) => createHash('sha256').update(png).digest('hex');
+
+/**
+ * Each question's pictures as an approval compares them (A2): in reading order, where each is
+ * shown, its size and content. A question without pictures gets an empty list.
+ */
+export function withPictureMarks<T extends object>(
+  questions: readonly T[],
+  cropped: readonly CroppedMedia[],
+): (T & { pictures: PictureMark[] })[] {
+  const marks = questions.map((): PictureMark[] => []);
+  for (const media of [...cropped].sort(readingOrder)) {
+    const { width, height, png, link } = media;
+    const placement = link.place?.placement ?? null;
+    marks[link.question]?.push({ placement, width, height, sha256: fingerprint(png) });
+  }
+  return questions.map((question, index) => ({ ...question, pictures: marks[index] ?? [] }));
+}
+
 /** A stored crop as its question keeps it: where it was read, and where it is shown (M34). */
 function importedMedia(
   media: CroppedMedia,
@@ -91,6 +112,7 @@ function importedMedia(
     modality: modalityOf(region.kind, question.stem),
     certain,
     blobKey: stored.blobKey,
+    sha256: fingerprint(media.png),
     width: media.width,
     height: media.height,
     quality: media.quality,

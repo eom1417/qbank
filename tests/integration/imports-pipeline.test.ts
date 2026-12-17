@@ -37,7 +37,7 @@ const placementsOf = (sourceId: string) =>
   db()
     .selectFrom('media')
     .innerJoin('question', 'question.id', 'media.question_id')
-    .select(['media.id', 'media.placement', 'question.source_number as number'])
+    .select(['media.id', 'media.placement', 'media.sha256', 'question.source_number as number'])
     .where('media.source_id', '=', sourceId)
     .orderBy('question.source_seq')
     .execute();
@@ -58,6 +58,8 @@ describe('a pipeline import (M34 P5)', () => {
       [1, 'explanation'],
       [2, 'explanation'],
     ]);
+    // A2: each kept picture's fingerprint, so an approval never passes to a changed picture.
+    expect(places.every((p) => /^[0-9a-f]{64}$/.test(p.sha256 ?? ''))).toBe(true);
     const [first, second, third] = questions;
     expect(first?.case_id).toBeTruthy();
     expect(second?.case_id).toBe(first?.case_id);

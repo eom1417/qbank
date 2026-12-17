@@ -303,6 +303,8 @@ interface MediaTable {
   /** Where it belongs (M34); null for a picture imported before placements (Q65). */
   placement: Generated<'question' | 'option' | 'explanation' | 'case' | null>;
   option_letter: Generated<string | null>;
+  /** The picture's content fingerprint (A2); null for one kept before it was recorded. */
+  sha256: ColumnType<string | null, string | null | undefined, string | null>;
 }
 
 export type StudyKind =

@@ -9,7 +9,7 @@ import { hasUnreadableText, repairWithOcr } from '../domain/repair.js';
 import { screenQuestions, type PageReading } from '../domain/screening.js';
 import type { SourcesDeps } from './deps.js';
 import { applyAnswerFile } from './apply-answer-file.js';
-import { cropMedia, storeMedia } from './keep-media.js';
+import { cropMedia, storeMedia, withPictureMarks } from './keep-media.js';
 import { readSource } from './read-source.js';
 import { recheckOutcome, triageImport } from './triage-import.js';
 import { verifyWithAi } from './verify-with-ai.js';
@@ -127,7 +127,8 @@ async function extractAndSave(deps: SourcesDeps, job: JobRow, source: SourceRow,
   const screened = screenQuestions(extracted, readings, reasons);
   const verified = await verifyWithAi(deps, job, file, screened);
   const place = { ownerId: job.owner_id, bankId: source.bank_id, sourceId: source.id };
-  await deps.questions.saveImported(place, verified.questions, deps.clock.now());
+  const marked = withPictureMarks(verified.questions, cropped);
+  await deps.questions.saveImported(place, marked, deps.clock.now());
   // Before the AI's step: it must know which questions need a picture it is not shown (A1).
   await storeMedia(deps, place, cropped, extracted);
   const triaged =
@@ -184,10 +185,13 @@ async function savePipeline(
 ) {
   const pages = contentOf(context.rows, ['done', 'unreadable']);
   const { cropped, reasons } = await cropMedia(context.file, pages, context.read.media);
-  const questions = context.read.questions.map((question, index) => ({
-    ...question,
-    reasons: [...question.reasons, ...(reasons.get(index) ?? [])],
-  }));
+  const questions = withPictureMarks(
+    context.read.questions.map((question, index) => ({
+      ...question,
+      reasons: [...question.reasons, ...(reasons.get(index) ?? [])],
+    })),
+    cropped,
+  );
   await setStage(deps, job, 'verifying');
   const place = { ownerId: job.owner_id, bankId: source.bank_id, sourceId: source.id };
   await deps.questions.saveImported(place, questions, deps.clock.now());
