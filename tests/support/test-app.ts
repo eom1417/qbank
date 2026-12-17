@@ -47,6 +47,8 @@ export interface TestAppOptions {
   clock?: Clock;
   /** Local mode (DEC-31) instead of accounts mode. */
   local?: boolean;
+  /** The bundled database in memory (PGlite, one connection) instead of the test server. */
+  pglite?: boolean;
   /**
    * Uploads imported only with the user's AI (`imports.requiresAi`, Q7). Off in tests unless a
    * suite asserts the refusal, so the rule-reader suites keep their accounts-mode checks.
@@ -140,10 +142,10 @@ function testConfig(options: TestAppOptions) {
 
 async function startTestApp(options: TestAppOptions = {}): Promise<TestApp> {
   const clock = options.clock ?? { now: () => new Date() };
-  const db = createDb(testDatabaseUrl());
+  const db = createDb(options.pglite ? 'pglite:' : testDatabaseUrl());
   await migrateToLatest(db);
   // Test database only (TEST_DATABASE_URL); every owned table cascades from account.
-  await sql`truncate table account cascade`.execute(db);
+  if (!options.pglite) await sql`truncate table account cascade`.execute(db);
   const config = testConfig(options);
   const pairingToken = options.local ? TEST_PAIRING_TOKEN : null;
   // No test reaches the web: a source link "opens" unless its URL says it is dead.

@@ -51,17 +51,21 @@ function registerLibrary(
   const library = createLibrary({ db, clock, requireActor });
   library.register(app);
   const blobs = createDiskBlobStore(config.imports.dataDir);
-  const questionsOn = (on: Db) =>
-    createQuestions({
+  // The library ports run on the same handle as the questions: inside a fenced
+  // transaction a query on the main handle would wait on it (one PGlite connection).
+  const questionsOn = (on: Db) => {
+    const shelf = on === db ? library : createLibrary({ db: on, clock, requireActor });
+    return createQuestions({
       db: on,
       clock,
       requireActor,
-      chaptersOf: library.chaptersOf,
-      tagsOf: library.tagsOf,
-      ensureTags: library.ensureTags,
-      ownsBank: library.ownsBank,
+      chaptersOf: shelf.chaptersOf,
+      tagsOf: shelf.tagsOf,
+      ensureTags: shelf.ensureTags,
+      ownsBank: shelf.ownsBank,
       deleteBlob: (key) => blobs.remove(key),
     });
+  };
   const questions = questionsOn(db);
   questions.register(app);
   return { library, blobs, questions, questionsOn };
