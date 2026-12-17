@@ -175,10 +175,15 @@ export interface EligibilityInputs {
   aiAccepted: boolean;
 }
 
+/** An answer only the user's AI gives: a suggestion until the user accepts it (DEC-33, DEC-50). */
+export const isAiProvenance = (provenance: AnswerProvenance) =>
+  provenance === 'ai_suggested' || provenance === 'ai_verified';
+
 /**
  * Eligible only with an answer the source gives (or the user set, or the user accepted from
- * their AI, or the triage verified, DEC-33) and nothing left to review (FR-11-002, FR-07-003). Essays stay detected: they have
- * no key to study with yet. Exclusion is the user's decision only (M7).
+ * their AI: a legacy `ai_verified` answer has no exemption, DEC-50) and nothing left to review
+ * (FR-11-002, FR-07-003). Essays stay detected: they have no key to study with yet. Exclusion is
+ * the user's decision only (M7).
  */
 export function eligibilityOf(question: EligibilityInputs): Eligibility {
   if (question.reasons.some(holdsForReview)) return 'needs_review';
@@ -187,7 +192,6 @@ export function eligibilityOf(question: EligibilityInputs): Eligibility {
   const trusted =
     question.provenance === 'source' ||
     question.provenance === 'manual' ||
-    question.provenance === 'ai_verified' ||
-    (question.provenance === 'ai_suggested' && question.aiAccepted);
+    (isAiProvenance(question.provenance) && question.aiAccepted);
   return trusted ? 'eligible' : 'needs_review';
 }

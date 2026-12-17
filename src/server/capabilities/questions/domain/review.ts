@@ -1,4 +1,4 @@
-import { eligibilityOf, type AnswerProvenance } from './imported.js';
+import { eligibilityOf, isAiProvenance, type AnswerProvenance } from './imported.js';
 
 /** How much a review reason risks a wrong study answer (FR-09-001: science before form). */
 export type Severity = 'high' | 'medium' | 'low';
@@ -83,8 +83,9 @@ function isComplete(question: ReviewedQuestion & { stem: string }): boolean {
  */
 export function approvalOf(question: ReviewedQuestion & { stem: string }, now: Date) {
   if (!isComplete(question)) return null;
-  const aiAccepted =
-    question.answer_provenance === 'ai_suggested' ? (question.ai_answer_accepted_at ?? now) : null;
+  const aiAccepted = isAiProvenance(question.answer_provenance)
+    ? (question.ai_answer_accepted_at ?? now)
+    : null;
   const provenance: AnswerProvenance =
     question.answer_provenance === 'conflict' || question.answer_provenance === 'missing'
       ? 'manual'
