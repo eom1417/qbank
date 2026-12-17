@@ -72,14 +72,22 @@ function useTagChoices(scope: StudyScope | null) {
       active = false;
     };
   }, [scope]);
-  const all: TagChoice[] = facets.tags
-    .flatMap((t) => (names.has(t.id) ? [{ ...t, name: names.get(t.id) ?? '' }] : []))
-    .sort((a, b) => a.name.localeCompare(b.name));
-  return {
-    systems: all.filter((t) => isSystemTag(t.name)),
-    topics: all.filter((t) => !isSystemTag(t.name)),
-    untagged: facets.untagged,
-  };
+  return useMemo(() => {
+    const all: TagChoice[] = facets.tags
+      .flatMap((t) => (names.has(t.id) ? [{ ...t, name: names.get(t.id) ?? '' }] : []))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    return {
+      systems: all.filter((t) => isSystemTag(t.name)),
+      topics: all.filter((t) => !isSystemTag(t.name)),
+      untagged: facets.untagged,
+    };
+  }, [facets, names]);
+}
+
+/** The chosen ids still held; the same array when none is dropped, so no render loops. */
+function stillHeld(ids: string[], held: (id: string) => boolean) {
+  const kept = ids.filter(held);
+  return kept.length === ids.length ? ids : kept;
 }
 
 /**
@@ -95,7 +103,7 @@ export function useScopeChoices(bankIds: readonly string[]) {
   const [tagIds, setTagIds] = useState<string[]>([]);
   const [untaggedOnly, setUntaggedOnly] = useState(false);
   useEffect(() => {
-    setSourceIds((ids) => ids.filter((id) => books.some((b) => b.id === id)));
+    setSourceIds((ids) => stillHeld(ids, (id) => books.some((b) => b.id === id)));
   }, [books]);
   const sources = useMemo(() => chosenSources(books, sourceIds, years), [books, sourceIds, years]);
   const place = useMemo<StudyScope | null>(
@@ -108,7 +116,7 @@ export function useScopeChoices(bankIds: readonly string[]) {
   const tags = useTagChoices(place);
   useEffect(() => {
     const held = (ids: string[]) =>
-      ids.filter((id) => [...tags.systems, ...tags.topics].some((t) => t.id === id));
+      stillHeld(ids, (id) => [...tags.systems, ...tags.topics].some((t) => t.id === id));
     setSystemTagIds(held);
     setTagIds(held);
   }, [tags.systems, tags.topics]);
