@@ -101,6 +101,8 @@ export const ExportFile = z
             pageCount: z.number().int().min(0).max(10000),
             language: z.enum(['auto', 'ar', 'en', 'mixed']),
             sourceType: Text(40),
+            /** M42: the owner's year; absent in older files (read from the file name). */
+            editionYear: z.number().int().min(1950).max(2100).nullable().optional(),
           })
           .strict(),
       )
