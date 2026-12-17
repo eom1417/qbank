@@ -1,9 +1,10 @@
-import { DetectionIssue } from '../../../../contracts/detection.js';
+import { AssistFacts, DetectionIssue } from '../../../../contracts/detection.js';
 // M34 P6: what a pipeline import keeps for review (its units, 7 days, Q23) and what its report
 // says beyond the counts: the family, pages of unknown shape (Q44), whether the family has been
 // measured (Q59), and the questions in review by reason.
 import { z } from 'zod';
 import { ModelTier, type PipelineReport } from '../../../../contracts/sources.js';
+import { OCR_SETTINGS } from '../adapters/ocr-tool.js';
 import type { JobRow } from '../adapters/import-repository.js';
 import { unknownShapePages } from '../domain/pipeline/roles.js';
 import type { SourcesDeps } from './deps.js';
@@ -18,13 +19,16 @@ const Facts = z.object({
   family: z.string().nullable(),
   unknownPages: z.array(z.number().int()),
   issues: z.array(DetectionIssue).default([]),
+  assist: AssistFacts.nullish(),
+  /** The OCR the file was read with, so two readings can be compared. */
+  ocr: z.object({ version: z.number(), threads: z.number() }).optional(),
 });
 
 /** Keeps the run's units with their roles; returns the job's facts for its report. */
 export async function keepBlocks(
   deps: SourcesDeps,
   job: Pick<JobRow, 'id' | 'owner_id'>,
-  read: Pick<PipelineReading, 'blocks' | 'family' | 'issues'>,
+  read: Pick<PipelineReading, 'blocks' | 'family' | 'issues' | 'assist'>,
 ): Promise<string> {
   const expiresAt = new Date(deps.clock.now().getTime() + BLOCK_DAYS * 24 * 60 * 60_000);
   await deps.blocks.replace({ ownerId: job.owner_id, jobId: job.id, expiresAt }, read.blocks);
@@ -32,6 +36,8 @@ export async function keepBlocks(
     family: read.family,
     unknownPages: unknownShapePages(read.blocks),
     issues: read.issues ?? [],
+    assist: read.assist ?? null,
+    ocr: OCR_SETTINGS,
   };
   return JSON.stringify(facts);
 }

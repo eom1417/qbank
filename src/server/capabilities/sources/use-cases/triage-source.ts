@@ -19,6 +19,7 @@ import {
   fileAnswerOf,
   isOpen,
   needsImproving,
+  seesAll,
   shown,
   triageable,
   worksOf,
@@ -55,7 +56,8 @@ async function improveAll(works: Work[], settings: TriageSettings) {
   );
   const items = chosen.map((work) => {
     const right = fileAnswerOf(work.row);
-    const mayAdd = enhance.completeOptions > 0 && (enhance.verifyAnswers || right !== null);
+    const checkable = seesAll(work) && (enhance.verifyAnswers || right !== null);
+    const mayAdd = enhance.completeOptions > 0 && checkable;
     return { question: work.question, right, mayAdd, ...evidenceOf(work) };
   });
   const rules = { polish: enhance.polishText, most: enhance.completeOptions };
@@ -75,12 +77,29 @@ async function improveAll(works: Work[], settings: TriageSettings) {
 /**
  * The questions the solvers can verify (M41): two options or more, and none of the text's proven
  * defects (options holding the explanation, a table without headers): a verified answer never
- * makes a broken question studyable, and a leaked explanation would give the answer away.
+ * makes a broken question studyable, and a leaked explanation would give the answer away. A
+ * question that needs a picture or a case is not checked by models that see only its words (A1).
  */
 const verifiable = (work: Work) => {
   const view = shown(work);
-  return view.options.length >= 2 && defectsNow(work, view).length === 0;
+  return seesAll(work) && view.options.length >= 2 && defectsNow(work, view).length === 0;
 };
+
+/** The questions shown with a picture before the reveal, the case's included. */
+async function picturedOf(
+  deps: Pick<SourcesDeps, 'questions'>,
+  ownerId: string,
+  rows: readonly QuestionRow[],
+) {
+  const ids = rows.map((row) => row.id);
+  const placed = await deps.questions.placedPicturesOf(ownerId, ids);
+  return new Set(
+    ids.filter((id) => {
+      const own = placed.get(id);
+      return own && (own.shown.length > 0 || Object.keys(own.placed.options).length > 0);
+    }),
+  );
+}
 
 /** The meaning guard, then the answers: verified by the team, or new options checked once. */
 async function settleAnswers(works: Work[], settings: TriageSettings): Promise<TriageResult> {
@@ -98,7 +117,8 @@ async function settleAnswers(works: Work[], settings: TriageSettings): Promise<T
   });
   const result = await triageAnswers(items, team);
   const left = result.failure ? 0 : items.length - result.byId.size;
-  const tally = { applicable: items.length, answered: result.byId.size, left };
+  const unseen = works.filter((work) => !seesAll(work)).length;
+  const tally = { applicable: items.length, answered: result.byId.size, left, unseen };
   await reportStep(settings.onStep, 'verify', { ...tally, failure: result.failure });
   return { byId: result.byId, failure: guarded ?? result.failure };
 }
@@ -148,7 +168,7 @@ export async function triageRows(
   rows: readonly QuestionRow[],
   settings: TriageSettings,
 ): Promise<TriageReport> {
-  const works = worksOf(rows);
+  const works = worksOf(rows, await picturedOf(deps, owner.ownerId, rows));
   const improveFailure = await improveAll(works, settings);
   const result = await settleAnswers(works, settings);
   const report: TriageReport = {

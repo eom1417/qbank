@@ -12,6 +12,8 @@ export interface Tally {
   answered: number;
   /** Those it could not take; they stay as they were. */
   left: number;
+  /** Those not asked because the AI is not shown all they need (a picture, a case; A1). */
+  unseen?: number;
   /** Why it stopped; what was answered before stays. */
   failure: AiFailure | null;
 }
@@ -35,6 +37,7 @@ export const addTally = (a: Tally, b: Tally): Tally => ({
 function noteOf(tally: Tally): string | null {
   const parts = [
     ...(tally.left > 0 ? [`${tally.left} left`] : []),
+    ...(tally.unseen ? [`${tally.unseen} not shown in full`] : []),
     ...(tally.failure ? [tally.failure] : []),
   ];
   return parts.length > 0 ? parts.join(' · ') : null;
@@ -52,7 +55,13 @@ export async function reportStep(
     return;
   }
   if (tally.applicable === 0) {
-    await onStep({ step, status: 'skipped', done: 0, total: 0, note: 'none applicable' });
+    await onStep({
+      step,
+      status: 'skipped',
+      done: 0,
+      total: 0,
+      note: noteOf(tally) ?? 'none applicable',
+    });
     return;
   }
   // Nothing answered of what applied is no success, whatever the reason: never a silent pass.

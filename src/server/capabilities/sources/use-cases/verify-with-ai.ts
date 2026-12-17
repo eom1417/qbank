@@ -24,13 +24,13 @@ const withoutReason = (question: ImportedQuestion, reason: string) =>
 function applyMark(question: ImportedQuestion, letter: string | null): ImportedQuestion {
   if (letter === null) return question;
   if (question.answer === null) {
-    // A hand mark the AI saw on the page is the file's answer (DEC-34).
-    const reasons = withoutReason(question, 'no_answer');
+    // A hand mark only the AI saw is its suggestion: the user accepts it or not (DEC-33).
+    const reasons = [...withoutReason(question, 'no_answer'), 'ai_suggested' as const];
     return {
       ...question,
       answer: letter,
       answers: [letter],
-      provenance: 'source',
+      provenance: 'ai_suggested',
       evidence: 'ai_mark',
       reasons,
     };

@@ -1,4 +1,4 @@
-import type { DetectionIssue } from '../../../../contracts/detection.js';
+import type { AssistFacts, DetectionIssue } from '../../../../contracts/detection.js';
 import type { Detection } from '../detection/contract.js';
 import { decideAnswer } from '../domain/answer-decision.js';
 import { expectsOptions } from '../domain/defects.js';
@@ -10,7 +10,7 @@ import type { KeptLink, MediaPlace } from './keep-media.js';
 
 /** The answer as the shared decision owner settles it from the question's evidence. */
 function decisionOf(question: PipelineQuestion, evidence: ReturnType<typeof evidenceOf>) {
-  const marked = evidence === 'pen_mark' || evidence === 'single_option' ? evidence : null;
+  const marked = evidence === 'answer_key' ? null : evidence;
   return decideAnswer({
     letters: question.options.map((option) => option.letter),
     marked: { answer: marked ? (question.answers[0] ?? null) : null, evidence: marked },
@@ -81,5 +81,19 @@ export function asDetectionIssues(detection: Detection): DetectionIssue[] {
       ...new Set(doubt.lines.flatMap((id) => detection.file.lines[id]?.page ?? [])),
     ],
     lines: doubt.lines.map((id) => id + 1),
+    ...(doubt.harmless ? { harmless: true } : {}),
   }));
+}
+
+/** What became of the AI's regions: the ones set aside, by place and reason, never by words. */
+export function asAssistFacts({ assist, file }: Detection): AssistFacts | null {
+  if (!assist) return null;
+  return {
+    accepted: assist.accepted,
+    rejected: assist.rejected.map(({ lines, reason }) => ({
+      reason,
+      pages: [...new Set(lines.flatMap((id) => file.lines[id]?.page ?? []))],
+      lines: lines.map((id) => id + 1),
+    })),
+  };
 }

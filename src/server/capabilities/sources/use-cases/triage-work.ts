@@ -8,11 +8,15 @@ export type Option = { letter: string; label: string; text: string };
 export const isOpen = (row: QuestionRow) =>
   row.status === 'needs_review' || row.status === 'eligible' || row.status === 'detected';
 
-/** Questions the AI may change: not the owner's own decisions, not multiple-select. */
+/**
+ * Questions the AI may change: not the owner's own decisions (an answer they set, accepted or
+ * edited), not multiple-select.
+ */
 export const triageable = (row: QuestionRow) =>
   isOpen(row) &&
   row.answer_provenance !== 'manual' &&
   row.owner_edited_at === null &&
+  row.ai_answer_accepted_at === null &&
   !row.multi_select;
 
 /**
@@ -30,7 +34,26 @@ export interface Work {
   row: QuestionRow;
   question: TriageQuestion;
   improved: Reshaped | null;
+  /** The question needs a shared case or a picture the models are not shown. */
+  unseen: boolean;
 }
+
+/**
+ * Reasons that say a part of the question is missing or misplaced: models that read only its
+ * words would judge another question (A1).
+ */
+const PART_MISSING: ReadonlySet<string> = new Set([
+  'media_not_kept',
+  'picture_unreadable',
+  'picture_place_unsure',
+  'detection_doubt',
+  'unread_question_text',
+  'unreadable_page',
+]);
+
+/** Whether the models see all the question needs: only then can they check its answer. */
+export const seesAll = (work: Work) =>
+  !work.unseen && !work.row.review_reasons.some((reason) => PART_MISSING.has(reason));
 
 export interface Shown {
   stem: string;
@@ -76,12 +99,19 @@ export const asTriage = (
   options: view.options.map(({ letter, text }) => ({ letter, text })),
 });
 
-/** The questions the AI may work on, each with its id in the batch ("q1", "q2"…). */
-export const worksOf = (rows: readonly QuestionRow[]): Work[] =>
+/**
+ * The questions the AI may work on, each with its id in the batch ("q1", "q2"…). `pictured` are
+ * the questions shown with a picture before the reveal.
+ */
+export const worksOf = (
+  rows: readonly QuestionRow[],
+  pictured: ReadonlySet<string> = new Set(),
+): Work[] =>
   rows.filter(triageable).map((row, index) => ({
     row,
     question: asTriage(`q${index + 1}`, { stem: row.stem, options: row.options as Option[] }),
     improved: null,
+    unseen: row.case_id !== null || pictured.has(row.id),
   }));
 
 /** Reasons the improver's organizing may answer: text that hides the question's parts. */

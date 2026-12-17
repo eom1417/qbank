@@ -1,4 +1,8 @@
-/** How the answer key was found; the order of trust is source > manual > ai_suggested. */
+/**
+ * How the answer key was found; the order of trust is source > manual > ai_suggested. An answer
+ * only the AI gives is `ai_suggested` until the user accepts it, however many models agree
+ * (DEC-33, A1). `ai_verified` is written no more: it names answers settled before that rule.
+ */
 export type AnswerProvenance =
   'source' | 'manual' | 'ai_suggested' | 'ai_verified' | 'conflict' | 'missing';
 
@@ -45,6 +49,19 @@ export type ReviewReason =
   /** M41: an option holds the explanation or an answer line, or a table lost its headers. */
   | 'malformed_options';
 
+/** Reasons about which answer is right: the user settles them by accepting an answer. */
+export const ANSWER_DISPUTES: ReadonlySet<string> = new Set([
+  'no_answer',
+  'ai_suggested',
+  'ai_disagrees',
+  'key_conflict',
+  'explanation_conflict',
+  'answer_conflict',
+  'key_doubt',
+  'mark_unclear',
+  'single_signal',
+]);
+
 /** A question's text and answer, as a write sets them (restoring, the AI triage). */
 export interface QuestionContent {
   kind: 'mcq' | 'essay';
@@ -72,6 +89,8 @@ export interface ImportedQuestion {
   /** The author's explanation as printed, never mixed with generated text (FR-07-009). */
   explanation: string | null;
   reasons: ReviewReason[];
+  /** The shared case the question needs, to compare with the one an answer was accepted on. */
+  caseText?: string | null;
 }
 
 /**

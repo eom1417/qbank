@@ -1,8 +1,8 @@
 import { explanationClaim } from './key-lines.js';
 
 /**
- * Where an answer came from in the source. `ai_read` (a printed key) and `ai_mark` (a hand mark)
- * were read from the page by the user's AI: still the file's answer (DEC-34).
+ * Where an answer came from. `ai_read` (printed words) and `ai_mark` (a hand mark) were read from
+ * the page by the user's AI alone: a suggestion until the user accepts it (DEC-33, A1).
  */
 export type AnswerEvidence =
   | 'answer_key'
@@ -12,6 +12,10 @@ export type AnswerEvidence =
   | 'single_option'
   | 'ai_read'
   | 'ai_mark';
+
+/** The answer rests on the AI's reading or reasoning, not on what the rules found. */
+export const isAiEvidence = (evidence: string | null): boolean =>
+  evidence?.startsWith('ai_') ?? false;
 
 /** Disagreements that hold a question for review instead of picking a side (FR-07-005). */
 export type AnswerConflict = 'key_conflict' | 'explanation_conflict';
@@ -26,8 +30,8 @@ export interface AnswerDecision {
 export interface AnswerInputs {
   /** The options' letters, to drop key letters the question does not have. */
   letters: readonly string[];
-  /** What the pen marks (or a lone option) say, before any key. */
-  marked: { answer: string | null; evidence: 'pen_mark' | 'single_option' | null };
+  /** What marks, a lone option or the explanation's opening say, before any key. */
+  marked: { answer: string | null; evidence: Exclude<AnswerEvidence, 'answer_key'> | null };
   key: readonly string[] | null;
   explanation: string | null;
 }

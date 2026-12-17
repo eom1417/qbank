@@ -22,13 +22,17 @@ const PER_REQUEST = 4;
 const NOTES_ONLY = 6;
 const DOUBTS = new Set(['no_answer', 'ai_disagrees', 'empty_stem', 'garbled_text']);
 
+/** The AI settled another answer than the file's: it waits for the user, but it is clear. */
+const correction = (row: QuestionRow, reason: string) =>
+  reason === 'ai_disagrees' && row.answer_evidence === 'ai_corrected';
+
 /** A question a student cannot learn from as printed: a topic review helps most here. */
 const incomplete = (row: QuestionRow) =>
   row.kind === 'essay' ||
   row.answer_letters.length === 0 ||
   row.answer_provenance === 'conflict' ||
   row.stem.trim().split(/\s+/).length < NOTES_ONLY ||
-  row.review_reasons.some((reason) => DOUBTS.has(reason));
+  row.review_reasons.some((reason) => DOUBTS.has(reason) && !correction(row, reason));
 
 const toNote = (row: QuestionRow, index: number): ToNote => ({
   question: asTriage(`q${index + 1}`, { stem: row.stem, options: row.options as Option[] }),

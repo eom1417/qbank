@@ -42,24 +42,24 @@ describe('the AI triage settles answers (DEC-33)', () => {
     expect(confirmed).toMatchObject({ answer_letter: 'A', answer_provenance: 'source' });
     expect(answered).toMatchObject({
       answer_letter: 'B',
-      answer_provenance: 'ai_verified',
+      answer_provenance: 'ai_suggested',
       answer_evidence: 'ai_consensus',
-      status: 'eligible',
-      review_reasons: ['ocr_page'],
+      status: 'needs_review',
+      review_reasons: ['ocr_page', 'ai_suggested'],
     });
     expect(corrected).toMatchObject({
       answer_letter: 'A',
       file_answer: 'B',
       answer_evidence: 'ai_corrected',
       ai_note: 'the longest option',
-      status: 'eligible',
+      answer_provenance: 'ai_suggested',
+      status: 'needs_review',
     });
-    expect(tie).toMatchObject({ answer_letter: null, status: 'needs_review' });
-    expect(tie?.review_reasons).toContain('no_answer');
+    expect([tie?.answer_letter, tie?.review_reasons]).toEqual([null, ['no_answer']]);
     // One option and no options added: nothing to choose between, so a person looks at it.
     expect(recall).toMatchObject({ stem: 'Recall: teh next step?', status: 'needs_review' });
     expect(recall?.review_reasons).toEqual(['too_few_options']);
-    expect(job).toMatchObject({ stage: 'needs_review', aiOutcome: 'done', questionsReview: 2 });
+    expect(job).toMatchObject({ stage: 'needs_review', aiOutcome: 'done', questionsReview: 4 });
   });
 
   it('improves text and completes a recall question, keeping the original as version 1', async () => {

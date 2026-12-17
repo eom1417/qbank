@@ -19,18 +19,15 @@ export interface TriageChange extends QuestionContent {
   rechecked: { reasons: ReadonlySet<ReviewReason>; found: readonly ReviewReason[] };
 }
 
-/** Doubts about the answer that a settled triage answers. */
+/**
+ * Doubts about the answer that a settled triage answers. Two sources that disagree are not among
+ * them, nor is a picture that was not kept: the solvers never saw either (A1).
+ */
 const ANSWER_DOUBTS: ReadonlySet<ReviewReason> = new Set([
   'no_answer',
   'ai_suggested',
   'ai_disagrees',
-  'key_conflict',
-  'explanation_conflict',
   'ai_read',
-  // The solvers settled it from the text alone: the picture the book limits left out was not needed.
-  'media_not_kept',
-  // M41: the answer rested on one signal; two solvers (and the judge) are the second (Q85).
-  'single_signal',
 ]);
 
 /** Doubts about the text that an improvement answers (the proven defects are checked again). */
@@ -40,25 +37,45 @@ const TEXT_DOUBTS: ReadonlySet<ReviewReason> = new Set([
   'ai_read',
 ]);
 
-/** A reason the triage answered: an answer doubt it settled, a text doubt it rewrote away. */
-/** Doubts an unchecked answer still answers: an answer now read from the page is the file's. */
+/** Doubts an unchecked answer still answers: the question has one now. */
 const answeredUnchecked = (reason: ReviewReason, change: TriageChange) =>
-  change.settled === null &&
-  change.provenance === 'source' &&
-  (reason === 'no_answer' || reason === 'ai_suggested');
+  change.settled === null && change.answers.length > 0 && reason === 'no_answer';
 
+/**
+ * The second signal (Q85): solvers that agree with an answer the rules found in the file. An
+ * answer an AI read or gave has no first signal to add to.
+ */
+const secondSignal = (reason: ReviewReason, change: TriageChange) =>
+  reason === 'single_signal' &&
+  change.settled === true &&
+  change.provenance === 'source' &&
+  !change.evidence?.startsWith('ai_');
+
+/** A disputed answer stays disputed, whichever side the solvers take. */
+const answersDoubt = (reason: ReviewReason, change: TriageChange) =>
+  change.settled === true && change.provenance !== 'conflict' && ANSWER_DOUBTS.has(reason);
+
+/** A reason the triage answered: an answer doubt it settled, a text doubt it rewrote away. */
 const answered = (reason: ReviewReason, change: TriageChange) =>
-  (change.settled === true && ANSWER_DOUBTS.has(reason)) ||
+  answersDoubt(reason, change) ||
+  secondSignal(reason, change) ||
   answeredUnchecked(reason, change) ||
   (change.improved && TEXT_DOUBTS.has(reason)) ||
   (reason === 'essay' && change.kind === 'mcq');
+
+/** An AI's answer waits for the user, and says when it is not the file's (DEC-33). */
+function suggestion(change: TriageChange): ReviewReason[] {
+  if (change.provenance !== 'ai_suggested' || change.answers.length === 0) return [];
+  const disagrees = change.fileAnswer !== null && !change.answers.includes(change.fileAnswer);
+  return disagrees ? ['ai_suggested', 'ai_disagrees'] : ['ai_suggested'];
+}
 
 /** What still needs a person after the triage: an unsettled answer, too few options. */
 function remaining(change: TriageChange): ReviewReason[] {
   const mcq = change.kind === 'mcq';
   if (change.improved && mcq && change.options.length < 2) return ['too_few_options'];
-  if (change.settled !== false) return [];
-  if (change.answers.length > 0) return ['ai_disagrees'];
+  if (change.settled !== false) return suggestion(change);
+  if (change.answers.length > 0) return [...suggestion(change), 'ai_disagrees'];
   return mcq ? ['no_answer'] : [];
 }
 

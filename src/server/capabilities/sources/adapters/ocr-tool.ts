@@ -10,8 +10,10 @@ export const OCR_SLOTS = Math.max(1, Math.min(4, availableParallelism()));
 /**
  * One thread each: with several, Tesseract's threads fight over the cores (a page of 2 s took
  * minutes), runs hit their time limit, and the same file read differently from run to run.
+ * `version` changes with anything that changes what a page reads as; an import keeps both.
  */
-const ONE_THREAD = ['OMP_THREAD_LIMIT=1', 'tesseract'];
+export const OCR_SETTINGS = { version: 2, threads: 1 } as const;
+const ONE_THREAD = [`OMP_THREAD_LIMIT=${OCR_SETTINGS.threads}`, 'tesseract'];
 
 let free = OCR_SLOTS;
 const waiting: (() => void)[] = [];

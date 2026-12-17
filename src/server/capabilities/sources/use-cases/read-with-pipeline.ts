@@ -1,7 +1,8 @@
-import type { DetectionIssue } from '../../../../contracts/detection.js';
+import type { AssistFacts, DetectionIssue } from '../../../../contracts/detection.js';
 import {
   asExtractedQuestion as extractedOf,
   asKeptLinks as mediaOf,
+  asAssistFacts,
   asDetectionIssues,
 } from './detection-output.js';
 // M34 P5: a file read by the import pipeline: questions with placed pictures (P4a), the answer
@@ -73,6 +74,8 @@ export interface PipelineReading {
   /** The document's family (D0.1), or null when the reader gave no units. */
   family: DocumentFamily | null;
   issues?: DetectionIssue[];
+  /** What became of the AI's regions; null when it was not asked. */
+  assist?: AssistFacts | null;
 }
 
 /** What a pipeline job ran with: the prompt standard and its lesson's version. */
@@ -140,6 +143,7 @@ export function importedQuestions(
   return screenQuestions(questions.map(extractedOf), readings, own).map((imported, index) => ({
     ...imported,
     provenance: (questions[index]?.conflicts.length ?? 0) > 0 ? 'conflict' : imported.provenance,
+    caseText: questions[index]?.caseText ?? null,
   }));
 }
 
@@ -227,11 +231,18 @@ function flagUnclear(
 
 type FileRead = Awaited<ReturnType<NonNullable<PipelineDeps['readQuestions']>>>;
 
+interface DetectedFile extends Pick<PipelineReading, 'stopped'> {
+  read: FileRead;
+  usage: LessonUsage[];
+  issues: DetectionIssue[];
+  assist: AssistFacts | null;
+}
+
 /** The file's questions by the one detection path (M39), or by a test's reader. */
-async function detectFile(deps: PipelineDeps, input: PipelineInput) {
+async function detectFile(deps: PipelineDeps, input: PipelineInput): Promise<DetectedFile> {
   if (deps.readQuestions) {
     const read = await deps.readQuestions(input.file);
-    return { read, usage: [] as LessonUsage[], stopped: null, issues: [] as DetectionIssue[] };
+    return { read, usage: [], stopped: null, issues: [], assist: null };
   }
   const lessons = input.captureAi ? deps : null;
   const found = await detect(input.file, {
@@ -249,6 +260,7 @@ async function detectFile(deps: PipelineDeps, input: PipelineInput) {
     usage: found.usage,
     stopped: found.stopped,
     issues: asDetectionIssues(found.detection),
+    assist: asAssistFacts(found.detection),
   };
 }
 
@@ -297,7 +309,7 @@ export async function readWithPipeline(
   input: PipelineInput,
   options: EvidenceOptions = {},
 ): Promise<PipelineReading> {
-  const { read, run, stopped, issues } = await detectThenAnswer(deps, input, options);
+  const { read, run, stopped, issues, assist } = await detectThenAnswer(deps, input, options);
   const family = read.units?.family.family ?? null;
   if (stopped) {
     const extras = { cases: [], tags: [] };
@@ -310,12 +322,14 @@ export async function readWithPipeline(
       blocks: [],
       family,
       issues,
+      assist,
     };
   }
   const kept = run.questions.map(filterValue);
   return {
     blocks: blocksOf(read.units, kept, input),
     issues,
+    assist,
     family,
     questions: importedQuestions(kept, input.readings),
     media: mediaOf(kept),
@@ -338,5 +352,6 @@ async function detectThenAnswer(
   const failure = lessons?.failure
     ? { failure: lessons.failure, resumeAfter: lessons.resumeAfter }
     : null;
-  return { read: found.read, run, stopped: found.stopped ?? failure, issues: found.issues };
+  const { read, issues, assist } = found;
+  return { read, run, stopped: found.stopped ?? failure, issues, assist };
 }

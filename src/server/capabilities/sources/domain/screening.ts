@@ -1,5 +1,6 @@
 import type { ImportedQuestion, ReviewReason } from '../../questions/index.js';
 import type { ExtractedQuestion } from '../use-cases/extract-questions.js';
+import { isAiEvidence } from './answer-decision.js';
 import { defectsOf } from './defects.js';
 
 export interface PageReading {
@@ -9,7 +10,8 @@ export interface PageReading {
 
 function answerReasons(question: ExtractedQuestion): ReviewReason[] {
   if (question.kind === 'essay') return ['essay'];
-  return question.answer === null ? ['no_answer'] : [];
+  if (question.answer === null) return ['no_answer'];
+  return isAiEvidence(question.evidence) ? ['ai_suggested'] : [];
 }
 
 function placeReasons(
@@ -41,7 +43,7 @@ const reasonsOf = (
 const provenanceOf = (question: ExtractedQuestion): ImportedQuestion['provenance'] => {
   if (question.conflicts.length > 0) return 'conflict';
   if (question.answer === null) return 'missing';
-  return 'source';
+  return isAiEvidence(question.evidence) ? 'ai_suggested' : 'source';
 };
 
 /**

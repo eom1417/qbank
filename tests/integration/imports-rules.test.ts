@@ -110,9 +110,9 @@ describe("the user's AI on top of the rules (cascade, DEC-30)", () => {
     const { owner, bankId } = await ownerWithAi();
     const job = await importWithAi(owner, bankId, FAKE_INSTANCES.vision);
     expect((await owner.get(`/api/imports/${job.id}`)).json()).toMatchObject({
-      stage: 'completed',
+      stage: 'needs_review',
       aiOutcome: 'done',
-      questionsReview: 0,
+      questionsReview: 2,
     });
     const rows = await app
       .db()
@@ -125,8 +125,8 @@ describe("the user's AI on top of the rules (cascade, DEC-30)", () => {
     expect(
       rows.map((q) => [q.answer_letter, q.file_answer, q.answer_provenance, q.status]),
     ).toEqual([
-      ['D', 'A', 'ai_verified', 'eligible'],
-      ['C', 'A', 'ai_verified', 'eligible'],
+      ['D', null, 'ai_suggested', 'needs_review'],
+      ['C', null, 'ai_suggested', 'needs_review'],
       [null, null, 'missing', 'detected'],
     ]);
     expect(fakeHost().asks.at(-1)?.ownerSession).toMatch(/^account:/);

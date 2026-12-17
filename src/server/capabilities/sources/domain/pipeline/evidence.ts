@@ -125,6 +125,10 @@ function undecided(question: PipelineQuestion, conflicts: string[], reasons: str
   };
 }
 
+/** The same ink read twice, by the rules and by the AI, is one signal, not two (DEC-33). */
+const signals = (kinds: readonly PipelineEvidence[]) =>
+  kinds.filter((kind) => kind !== 'vision_mark' || !kinds.includes('pen_mark')).length;
+
 export interface CombineOptions {
   /**
    * M38 (Q137): in a file nobody wrote on, the printed key is the book's own answer and decides
@@ -158,7 +162,7 @@ export function combineEvidence(
   // Q85, M35: two different signals must agree. A printed key or a vision mark alone (also read
   // twice: both readings share the crop) keeps its answer as a suggestion, held for review.
   const keyDecides = options.printedKeySuffices === true && kinds.includes('printed_key');
-  const single = kinds.length >= 2 || keyDecides ? [] : [SINGLE_SIGNAL];
+  const single = signals(kinds) >= 2 || keyDecides ? [] : [SINGLE_SIGNAL];
   const reviewReasons = unique([...othersOf(question), ...single]);
   return { ...question, answers: [...widest.letters], evidence: kinds, reviewReasons };
 }

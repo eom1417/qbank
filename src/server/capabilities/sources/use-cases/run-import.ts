@@ -128,12 +128,13 @@ async function extractAndSave(deps: SourcesDeps, job: JobRow, source: SourceRow,
   const verified = await verifyWithAi(deps, job, file, screened);
   const place = { ownerId: job.owner_id, bankId: source.bank_id, sourceId: source.id };
   await deps.questions.saveImported(place, verified.questions, deps.clock.now());
+  // Before the AI's step: it must know which questions need a picture it is not shown (A1).
+  await storeMedia(deps, place, cropped, extracted);
   const triaged =
     job.ai_provider_id && verified.aiOutcome === 'done'
       ? await triageImport(deps, job, source.id)
       : null;
   await setStage(deps, job, 'matching');
-  await storeMedia(deps, place, cropped, extracted);
   return {
     pages,
     questions: verified.questions,
@@ -191,11 +192,11 @@ async function savePipeline(
   const place = { ownerId: job.owner_id, bankId: source.bank_id, sourceId: source.id };
   await deps.questions.saveImported(place, questions, deps.clock.now());
   await deps.questions.saveImportExtras(place, questions, context.read.extras);
+  await storeMedia(deps, place, cropped, questions);
   const triaged = job.ai_provider_id
     ? await triageImport(deps, job, source.id, context.onStep)
     : { aiOutcome: 'not_used', aiDetail: null };
   await setStage(deps, job, 'matching');
-  await storeMedia(deps, place, cropped, questions);
   return { questions, aiOutcome: triaged.aiOutcome, aiDetail: triaged.aiDetail };
 }
 
@@ -220,9 +221,9 @@ async function lessonsForJob(deps: SourcesDeps, job: JobRow) {
   return job.ai_provider_id ? openLessons(deps.ai, owner, rest) : rulesOnly(job.owner_id, rest);
 }
 
-/** A file with unowned source defects cannot quietly finish as complete. */
+/** A file with unowned source defects cannot quietly finish as complete; a note is no defect. */
 function detectionStage(stage: ImportStage, issues: PipelineReading['issues']): ImportStage {
-  return stage === 'completed' && issues?.length ? 'needs_review' : stage;
+  return stage === 'completed' && issues?.some((issue) => !issue.harmless) ? 'needs_review' : stage;
 }
 
 /** The pages' kept readings, so a retry reads no page twice (Q16). */
