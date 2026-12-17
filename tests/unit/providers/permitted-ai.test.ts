@@ -8,7 +8,7 @@ import {
   importPermits,
   type AiCapability,
 } from '../../../src/contracts/ai-capabilities.js';
-import type { AiProvider } from '../../../src/server/capabilities/providers/domain/ai-provider.js';
+import { recording } from '../../support/ai-recording.js';
 import {
   AiNotPermitted,
   permittedAi,
@@ -20,16 +20,6 @@ import {
 } from '../../../src/server/capabilities/providers/adapters/dispatch-ledger.js';
 
 // A2: the one boundary a request passes to reach the user's AI.
-function recording() {
-  const sent: string[] = [];
-  const provider: AiProvider = {
-    generate: (request) => {
-      sent.push(request.name);
-      return Promise.resolve({ ok: true, value: { ok: true } as never, usage: null });
-    },
-  };
-  return { sent, provider };
-}
 const ask = (capability: AiCapability | readonly AiCapability[]) => ({
   name: `ask_${String(capability)}`,
   capability,

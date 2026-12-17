@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import type { AiProvider } from '../../src/server/capabilities/providers/domain/ai-provider.js';
+import { recording } from '../support/ai-recording.js';
 import { permittedAi } from '../../src/server/capabilities/providers/domain/permitted-ai.js';
 import {
   ClaimLost,
@@ -61,13 +61,7 @@ describe('the worker that lost its import (A2 fencing)', () => {
 
   it('sends no AI request for the worker that lost the job, and a late result is not saved', async () => {
     const { jobId, a } = await takenOver();
-    const sent: string[] = [];
-    const provider: AiProvider = {
-      generate: (request) => {
-        sent.push(request.name);
-        return Promise.resolve({ ok: true, value: { ok: true } as never, usage: null });
-      },
-    };
+    const { sent, provider } = recording();
     const permits = {
       allows: new Set(['verify'] as const),
       stillOwned: () => stillClaimed(app.db(), a),

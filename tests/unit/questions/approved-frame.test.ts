@@ -9,13 +9,9 @@ import type {
   PictureMark,
 } from '../../../src/server/capabilities/questions/domain/imported.js';
 
+import { lettered } from '../../support/lettered.js';
 // A2 (A1 follow-ups): an approval passes only to the question the user approved: the same
 // picture, the same type of question, and options whose words still mean the same thing.
-const lettered = (texts: readonly string[]) =>
-  texts.map((text, at) => {
-    const letter = String.fromCharCode(65 + at);
-    return { letter, label: letter, text };
-  });
 const ECG: PictureMark = { placement: 'question', width: 400, height: 300, sha256: 'ecg-1' };
 
 const read = (over: Partial<ImportedQuestion> = {}): ImportedQuestion => ({
