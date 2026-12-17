@@ -1,3 +1,4 @@
+import { NO_ENHANCEMENTS } from '../../src/contracts/sources.js';
 import type { createClient } from './client.js';
 import { FAKE_INSTANCES, useFakeAiHost } from './fake-ai-host.js';
 import { runImports } from './imports.js';
@@ -11,6 +12,12 @@ export const lettered = (...texts: string[]) =>
     const letter = String.fromCharCode(65 + index);
     return { letter, label: `${letter}.`, text };
   });
+
+/** A re-check with the fake vision provider that only checks the answers. */
+export const VERIFY_ONLY = {
+  aiProviderId: FAKE_INSTANCES.vision,
+  enhance: { ...NO_ENHANCEMENTS, verifyAnswers: true },
+};
 
 /**
  * A suite whose app runs the user's AI on the fake host (DEC-33, DEC-34): seeding, a question's

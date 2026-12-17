@@ -1,14 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { NO_ENHANCEMENTS } from '../../src/contracts/sources.js';
 import { HOST_PROMPT_LIMIT } from '../../src/server/capabilities/providers/adapters/kit-ai.js';
 import { ownerWithBank } from '../support/client.js';
-import { lettered as options, useAiSuite } from '../support/ai-suite.js';
+import { lettered as options, useAiSuite, VERIFY_ONLY } from '../support/ai-suite.js';
 
 // M41 P0: one standard for every re-check. A question whose options hold the explanation is held,
 // never verified; a real open question stays open; a second run asks nothing it was answered
 // before; a batch too long for the host is split before it is sent, never cut or sent again.
-const { app, rowOf, seeded, recheckNow, fakeHost, instance } = useAiSuite();
-const VERIFY = { aiProviderId: instance, enhance: { ...NO_ENHANCEMENTS, verifyAnswers: true } };
+const { app, rowOf, seeded, recheckNow, fakeHost } = useAiSuite();
 
 describe('a re-check holds what it cannot trust (M41)', () => {
   it('holds options with the explanation glued in, unverified, and keeps a real essay open', async () => {
@@ -33,7 +31,7 @@ describe('a re-check holds what it cannot trust (M41)', () => {
       status: 'needs_review' as const,
     };
     const { ids, sourceId } = await seeded(owner, bankId, [glued, essay]);
-    const { job } = await recheckNow(owner, sourceId, VERIFY);
+    const { job } = await recheckNow(owner, sourceId, VERIFY_ONLY);
     expect(job.aiOutcome).toBe('done');
     const [held, open] = await Promise.all(ids.map(rowOf));
     expect(held).toMatchObject({ status: 'needs_review', answer_provenance: 'source' });
@@ -54,10 +52,10 @@ describe('a re-check run again (M41)', () => {
     ];
     const { sourceId } = await seeded(owner, bankId, seeds);
     const before = fakeHost().asks.length;
-    await recheckNow(owner, sourceId, VERIFY);
+    await recheckNow(owner, sourceId, VERIFY_ONLY);
     const first = fakeHost().asks.length - before;
     expect(first).toBeGreaterThan(0);
-    const { job } = await recheckNow(owner, sourceId, VERIFY);
+    const { job } = await recheckNow(owner, sourceId, VERIFY_ONLY);
     expect(job.aiOutcome).toBe('done');
     expect(fakeHost().asks.length - before - first).toBe(0);
   });
@@ -75,7 +73,7 @@ describe('a batch too long for the host (M41)', () => {
     }));
     const { ids, sourceId } = await seeded(owner, bankId, seeds);
     const before = fakeHost().asks.length;
-    const { job } = await recheckNow(owner, sourceId, VERIFY);
+    const { job } = await recheckNow(owner, sourceId, VERIFY_ONLY);
     const prompts = fakeHost()
       .asks.slice(before)
       .map((ask) => ask.body.prompt ?? '');

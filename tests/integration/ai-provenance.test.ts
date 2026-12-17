@@ -1,13 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { NO_ENHANCEMENTS } from '../../src/contracts/sources.js';
 import { ownerWithBank } from '../support/client.js';
-import { lettered as options, useAiSuite } from '../support/ai-suite.js';
+import { lettered as options, useAiSuite, VERIFY_ONLY } from '../support/ai-suite.js';
 
 // A1 (DEC-33): where an answer came from, whether it was checked, and whether the user took it
 // are three facts. No re-check turns one into another. The fake models pick the longest option.
-const { app, rowOf, seeded, recheckNow, fakeHost, instance } = useAiSuite();
-const VERIFY = { aiProviderId: instance, enhance: { ...NO_ENHANCEMENTS, verifyAnswers: true } };
+const { app, rowOf, seeded, recheckNow, fakeHost } = useAiSuite();
 
 describe("an AI's answer re-checked again and again", () => {
   it('never becomes the file’s, however often models agree with it', async () => {
@@ -23,7 +21,7 @@ describe("an AI's answer re-checked again and again", () => {
     }));
     const { ids, sourceId } = await seeded(owner, bankId, seeds);
     for (const round of [1, 2, 3]) {
-      await recheckNow(owner, sourceId, VERIFY);
+      await recheckNow(owner, sourceId, VERIFY_ONLY);
       for (const row of await Promise.all(ids.map(rowOf)))
         expect([round, row.answer_letter, row.answer_provenance, row.status]).toEqual([
           round,
@@ -41,7 +39,7 @@ describe("an AI's answer re-checked again and again", () => {
     const wrong = { stem: 'Wrong key?', options: options('The real answer', 'Key') };
     const { ids, sourceId } = await seeded(owner, bankId, [{ ...wrong, answers: ['B'] }]);
     for (let round = 0; round < 2; round += 1) {
-      await recheckNow(owner, sourceId, VERIFY);
+      await recheckNow(owner, sourceId, VERIFY_ONLY);
       const row = await rowOf(ids[0] ?? '');
       expect(row).toMatchObject({
         answer_letter: 'A',
@@ -78,7 +76,7 @@ describe('a question the solvers are not shown in full', () => {
       .where('id', '=', third.id)
       .execute();
     const asked = fakeHost().asks.length;
-    await recheckNow(owner, sourceId, VERIFY);
+    await recheckNow(owner, sourceId, VERIFY_ONLY);
     expect(fakeHost().asks.length).toBe(asked);
     const rows = await Promise.all(ids.map(rowOf));
     expect(rows.map((row) => [row.review_reasons, row.status])).toEqual([
