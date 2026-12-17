@@ -26,6 +26,11 @@ export interface PageText {
   words: PageWord[];
   /** True for a PDF text layer, which stores right-to-left words in visual order. */
   visual?: boolean;
+  /**
+   * What OCR could not finish on this page (A1): `failed`, nothing was read; `reduced`, a better
+   * second reading failed and the first was kept, so words may be missing or misread.
+   */
+  ocrGap?: 'failed' | 'reduced';
 }
 
 export const boxHeight = (box: Box): number => box.y1 - box.y0;

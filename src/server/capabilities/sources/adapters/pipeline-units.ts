@@ -25,7 +25,7 @@ import { readRegion, renderRegion } from './region-image.js';
 const MIN_LAYER_WORDS = 3;
 /** Fingerprints are taken from a small rendering: cheap, and stable across renders. */
 const PRINT_DPI = 48;
-/** Images read side by side (each one renders and runs Tesseract). */
+/** Images prepared side by side; their Tesseract runs share the process's slots (./ocr-tool.ts). */
 const PARALLEL = 4;
 /** A page-sized image with this many text-layer words over it is an OCR'd scan's page. */
 const SCAN_LAYER_WORDS = 4;
@@ -160,6 +160,7 @@ async function contentDraft(file: string, image: PageImage): Promise<UnitDraft> 
       words: stats.words,
       confidence: Math.round(stats.confidence),
       unreadable: read.unreadable,
+      ...(read.reduced ? { reduced: true } : {}),
     },
     words: ocr.words,
     imageClass: measured && outside ? classifyImage(stats, measured, outside) : 'unsure',
@@ -247,7 +248,11 @@ function isScanPage(page: PageText, images: readonly PlacedImage[]): boolean {
  * page is reported unreadable instead of failing the whole file.
  */
 export async function scanText(file: string, page: PageText): Promise<PageText> {
-  const read = await readScan(file, page.page, 'auto').catch(() => ({ ...page, words: [] }));
+  const read = await readScan(file, page.page, 'auto').catch((): PageText => ({
+    ...page,
+    words: [],
+    ocrGap: 'failed',
+  }));
   return { ...read, width: page.width, height: page.height };
 }
 

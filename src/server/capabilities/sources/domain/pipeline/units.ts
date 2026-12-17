@@ -22,8 +22,11 @@ export interface Unit {
   kind: UnitKind;
   /** The line's text, or the OCR text of an image. Untrusted file content. */
   text: string | null;
-  /** OCR of an image; `unreadable` when rendering or OCR failed twice (its text is unknown). */
-  ocr: { words: number; confidence: number; unreadable?: boolean } | null;
+  /**
+   * OCR of an image; `unreadable` when rendering or OCR failed twice (its text is unknown),
+   * `reduced` when only a coarser or first reading succeeded (its words may be incomplete).
+   */
+  ocr: { words: number; confidence: number; unreadable?: boolean; reduced?: boolean } | null;
   /** An image's OCR words in page points, read once and reused (the virtual text, P4). */
   words?: PageWord[];
   imageClass: ImageClass | null;
