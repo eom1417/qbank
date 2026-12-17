@@ -139,3 +139,15 @@ export async function listQueue(db: Db, now: Date, limit: number) {
     ) q order by q.state, q.turn, q.since, q.id limit ${limit}`.execute(db);
   return result.rows;
 }
+
+/**
+ * Extends a running job's lease to `until`, never shortening it (a paused job holds a longer one)
+ * and never reviving a job that has left the active stages.
+ */
+export const renewLease = (db: Db, jobId: string, until: Date) =>
+  db
+    .updateTable('import_job')
+    .set({ locked_until: sql<Date>`greatest(locked_until, ${until})` })
+    .where('id', '=', jobId)
+    .where('stage', 'in', ACTIVE_STAGES)
+    .execute();

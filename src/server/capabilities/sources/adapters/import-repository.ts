@@ -3,7 +3,7 @@ import { sql } from 'kysely';
 import { isForeignKeyViolation } from '../../../platform/db/errors.js';
 import type { Db } from '../../../platform/db/index.js';
 import type { Database } from '../../../platform/db/schema.js';
-import { claimNext, listQueue, queuePosition } from './import-queue.js';
+import { claimNext, listQueue, queuePosition, renewLease } from './import-queue.js';
 
 export type SourceRow = Selectable<Database['source']>;
 export type JobRow = Selectable<Database['import_job']>;
@@ -217,6 +217,7 @@ export function createImportRepository(db: Db) {
         .executeTakeFirst(),
     reportPages: (jobId: string) => reportPages(db, jobId),
     claimNext: (now: Date, leaseMs: number) => claimNext(db, now, leaseMs),
+    renewLease: (jobId: string, until: Date) => renewLease(db, jobId, until),
     queuePosition: (jobId: string, now: Date) => queuePosition(db, jobId, now),
     listQueue: (now: Date, limit: number) => listQueue(db, now, limit),
     update: (jobId: string, changes: JobChanges) =>

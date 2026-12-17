@@ -113,6 +113,39 @@ describe('a fair import queue across accounts (M31, B2)', () => {
   });
 });
 
+describe('a renewed lease (M41 acceptance: a long stage is not taken again)', () => {
+  const lockOf = async (jobId: string) =>
+    (
+      await app
+        .db()
+        .selectFrom('import_job')
+        .select('locked_until')
+        .where('id', '=', jobId)
+        .executeTakeFirstOrThrow()
+    ).locked_until;
+
+  it('keeps a running job from being claimed after its first lease ends', async () => {
+    await clearQueue();
+    const a1 = await queue(await account());
+    const start = new Date();
+    expect((await claim(start))?.id).toBe(a1);
+    await repo().renewLease(a1, new Date(start.getTime() + 2 * LEASE_MS));
+    expect(await claim(new Date(start.getTime() + LEASE_MS + 1000))).toBeUndefined();
+  });
+
+  it('never shortens a longer lease and never revives a finished job', async () => {
+    await clearQueue();
+    const a1 = await queue(await account());
+    const far = new Date(Date.now() + 100 * LEASE_MS);
+    await repo().update(a1, { stage: 'extracting', locked_until: far });
+    await repo().renewLease(a1, new Date(Date.now() + LEASE_MS));
+    expect((await lockOf(a1))?.getTime()).toBe(far.getTime());
+    await finish(a1);
+    await repo().renewLease(a1, new Date(Date.now() + LEASE_MS));
+    expect(await lockOf(a1)).toBeNull();
+  });
+});
+
 describe('the queue position the owner sees (M31, B2)', () => {
   const positionOf = async (who: Account, id: string): Promise<unknown> =>
     (await who.owner.get(`/api/imports/${id}`)).json().queuePosition;

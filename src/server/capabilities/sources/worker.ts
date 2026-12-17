@@ -1,3 +1,4 @@
+import type { JobRow } from './adapters/import-repository.js';
 import type { SourcesDeps } from './use-cases/deps.js';
 import { LEASE_MS, runImport } from './use-cases/run-import.js';
 
@@ -18,13 +19,30 @@ async function purgeExpired(deps: SourcesDeps) {
   await deps.steps.purgeExpired(deps.clock.now());
 }
 
+/**
+ * Runs one claimed job while renewing its lease, so a long stage (OCR of a scan, an AI step)
+ * is never taken again by another slot as if its worker had crashed. Renewal only extends.
+ */
+async function runLeased(deps: SourcesDeps, job: JobRow) {
+  const renew = () =>
+    void deps.imports
+      .renewLease(job.id, new Date(deps.clock.now().getTime() + LEASE_MS))
+      .catch((err: unknown) => deps.log.error({ jobId: job.id, err }, 'lease renewal failed'));
+  const timer = setInterval(renew, LEASE_MS / 3);
+  try {
+    await runImport(deps, job);
+  } finally {
+    clearInterval(timer);
+  }
+}
+
 /** One worker slot: runs jobs until none is runnable for it; returns how many it ran. */
 async function runSlot(deps: SourcesDeps): Promise<number> {
   let ran = 0;
   for (;;) {
     const job = await deps.imports.claimNext(deps.clock.now(), LEASE_MS);
     if (!job) return ran;
-    await runImport(deps, job);
+    await runLeased(deps, job);
     ran += 1;
   }
 }

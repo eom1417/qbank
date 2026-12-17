@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { JobRow } from '../../../src/server/capabilities/sources/adapters/import-repository.js';
 import type { SourcesDeps } from '../../../src/server/capabilities/sources/use-cases/deps.js';
 import { createImportWorker } from '../../../src/server/capabilities/sources/worker.js';
+import { LEASE_MS } from '../../../src/server/capabilities/sources/use-cases/run-import.js';
 
 /**
  * A queue of `jobs` whose source is gone, so each run ends at once as `source_missing`. It
@@ -63,5 +64,41 @@ describe('the import worker runs a bounded number of imports at once (M31, B2)',
     await expect.poll(() => seen.ran, { timeout: 2000 }).toBe(6);
     worker.stop();
     expect(seen.most).toBe(3);
+  });
+});
+
+describe('a running import keeps its lease (M41 acceptance: no second worker takes it)', () => {
+  it('renews the lease while one import runs longer than the lease, and stops when it ends', async () => {
+    vi.useFakeTimers();
+    try {
+      const renewed: string[] = [];
+      let waiting: (JobRow | undefined)[] = [{ id: 'long', owner_id: 'acc' } as JobRow];
+      const deps = {
+        imports: {
+          expiredOriginals: async () => [],
+          claimNext: async () => waiting.shift(),
+          // The source is read for longer than the lease (a long OCR stage without page saves).
+          findSource: () => new Promise((resolve) => setTimeout(resolve, LEASE_MS * 2)),
+          update: async () => undefined,
+          renewLease: async (jobId: string) => void renewed.push(jobId),
+        },
+        workers: 1,
+        clock: { now: () => new Date() },
+        log: { error: () => undefined },
+        blocks: { forgetSource: async () => undefined, purgeExpired: async () => 0 },
+        steps: { purgeExpired: async () => 0 },
+      } as unknown as SourcesDeps;
+      const done = createImportWorker(deps).drain();
+      await vi.advanceTimersByTimeAsync(LEASE_MS * 2);
+      expect(await done).toBe(1);
+      expect(renewed.length).toBeGreaterThanOrEqual(3);
+      expect(new Set(renewed)).toEqual(new Set(['long']));
+      const after = renewed.length;
+      waiting = [];
+      await vi.advanceTimersByTimeAsync(LEASE_MS);
+      expect(renewed.length).toBe(after);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
