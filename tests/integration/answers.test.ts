@@ -105,7 +105,7 @@ describe("versions and the user's own answers (M6.1)", () => {
       .select('origin')
       .where('question_id', '=', third.id)
       .execute();
-    expect(versions.map((v) => v.origin)).toEqual(['import', 'import']);
+    expect(versions.map((v) => v.origin)).toEqual(['import', 'import_kept']);
   });
 });
 

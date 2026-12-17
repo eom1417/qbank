@@ -127,6 +127,13 @@ export async function history(deps: ReviewDeps, actor: Actor, id: string) {
   return { versions };
 }
 
+/** The user's acceptance is of one answer to one text: another version does not inherit it. */
+function acceptedHere(row: Row, snapshot: Snapshot): boolean {
+  const content = ({ stem, options, answer_letters, answer_provenance }: Row | Snapshot) =>
+    JSON.stringify([stem, options, answer_letters, answer_provenance]);
+  return row.ai_answer_accepted_at !== null && content(row) === content(snapshot);
+}
+
 /**
  * Brings back an earlier version's content as a new version (`restore`): nothing is lost, the
  * source attribution is untouched, and an excluded question stays excluded.
@@ -138,7 +145,7 @@ export async function restoreVersion(deps: ReviewDeps, actor: Actor, id: string,
   );
   if (!found) throw new AppError('not_found');
   const s = found.snapshot as Snapshot;
-  const aiAccepted = s.answer_provenance === 'ai_suggested' && row.ai_answer_accepted_at !== null;
+  const aiAccepted = acceptedHere(row, s);
   const status =
     row.status === 'excluded'
       ? 'excluded'
@@ -156,6 +163,7 @@ export async function restoreVersion(deps: ReviewDeps, actor: Actor, id: string,
     answer_letter: s.answer_letters[0] ?? null,
     answer_provenance: s.answer_provenance,
     answer_evidence: s.answer_evidence,
+    ai_answer_accepted_at: aiAccepted ? row.ai_answer_accepted_at : null,
     explanation: s.explanation,
     update_note: s.update_note ?? null,
     multi_select: s.multi_select,
