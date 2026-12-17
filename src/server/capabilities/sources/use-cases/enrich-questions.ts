@@ -11,10 +11,11 @@ import {
   UpdateNoteReply,
   classifyText,
   keyedText,
+  canonicalLabel,
   labelName,
   pairsText,
 } from '../domain/triage/extras.js';
-import { askAll } from './ask-batch.js';
+import { askAll, firstById } from './ask-batch.js';
 import type { SourcesDeps } from './deps.js';
 import { emptyTally, reportStep, type Tally } from './enhance-steps.js';
 import { asTriage, isOpen, type Option } from './triage-work.js';
@@ -52,15 +53,28 @@ async function updateNotes(deps: Deps, owner: Owner, rows: QuestionRow[], writer
       schema: UpdateNoteReply,
     }),
     async (part, value) => {
-      for (const note of value.notes) {
+      const used: QuestionRow[] = [];
+      for (const note of firstById(value.notes)) {
         const row = named(part, note.id);
-        if (row && note.outdated && note.note)
-          await deps.questions.applyUpdateNote(owner, row, note.note);
+        if (!row) continue;
+        used.push(row);
+        if (note.outdated && note.note) await deps.questions.applyUpdateNote(owner, row, note.note);
       }
-      return value.notes.filter((note) => named(part, note.id)).length;
+      return used;
     },
   );
   return { applicable: keyed.length, ...run } satisfies Tally;
+}
+
+/** A reply's labels as the account's tag names, each once (M41). */
+function labelsOf(labels: readonly string[], known: readonly string[]): string[] {
+  const names = labels.flatMap((label) => {
+    const name = labelName(label);
+    return name ? [canonicalLabel(name, known)] : [];
+  });
+  return names.filter(
+    (name, at) => names.findIndex((n) => n.toLowerCase() === name.toLowerCase()) === at,
+  );
 }
 
 type Chapters = Awaited<ReturnType<Deps['questions']['chaptersOfBank']>>;
@@ -91,7 +105,9 @@ async function classify(deps: Deps, owner: Owner, rows: QuestionRow[], writer: A
   const names = chapters
     .map((c) => `${c.name}: ${c.topics.map((t) => t.name).join(', ')}`)
     .join('\n');
-  const tags = (await deps.questions.accountTags(owner.ownerId)).map((tag) => tag.name);
+  const tagNames = async () =>
+    (await deps.questions.accountTags(owner.ownerId)).map((tag) => tag.name);
+  const tags = await tagNames();
   const run = await askAll(
     writer,
     rows,
@@ -102,14 +118,15 @@ async function classify(deps: Deps, owner: Owner, rows: QuestionRow[], writer: A
       schema: ClassifyReply,
     }),
     async (part, value) => {
-      let labelled = 0;
-      for (const place of value.places) {
+      const labelled: QuestionRow[] = [];
+      const known = await tagNames();
+      for (const place of firstById(value.places)) {
         const row = named(part, place.id);
         if (!row) continue;
         await deps.questions.applyPlace(owner, row, placeIn(chapters, place));
-        const labels = place.labels.flatMap((label) => labelName(label) ?? []);
+        const labels = labelsOf(place.labels, known);
         await deps.questions.applyLabels(owner, row, labels);
-        if (labels.length > 0) labelled += 1;
+        if (labels.length > 0) labelled.push(row);
       }
       return labelled;
     },
@@ -151,13 +168,13 @@ async function similarPairs(deps: Deps, owner: Owner, rows: QuestionRow[], write
       schema: SameQuestionReply,
     }),
     async (part, value) => {
-      const same = value.pairs.filter((p) => p.same).map((p) => named(part, p.id)?.pair);
-      await deps.questions.saveSimilarPairs(
-        owner,
-        bankId,
-        same.filter((pair) => pair !== undefined),
-      );
-      return value.pairs.filter((p) => named(part, p.id)).length;
+      const judged = firstById(value.pairs).flatMap((p) => {
+        const candidate = named(part, p.id);
+        return candidate ? [{ candidate, same: p.same }] : [];
+      });
+      const same = judged.filter((j) => j.same).map((j) => j.candidate.pair);
+      await deps.questions.saveSimilarPairs(owner, bankId, same);
+      return judged.map((j) => j.candidate);
     },
   );
   return { applicable: candidates.length, ...run } satisfies Tally;

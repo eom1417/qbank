@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
+  cleanWords,
   HOST_PROMPT_LIMIT,
   kitProvider,
 } from '../../../src/server/capabilities/providers/adapters/kit-ai.js';
@@ -54,5 +55,20 @@ describe('the kit adapter and the AI host size limit (M41)', () => {
       failure: 'unexpected',
       detail: 'The question does not match.',
     });
+  });
+});
+
+describe("a provider's words kept for the report (M41)", () => {
+  it('keeps the reason and hides addresses, keys, tokens and URL queries', () => {
+    const words =
+      'Rate limit for owner@example.com: Bearer abc.def.ghi sk-ant-api03-ABCDEFGHIJKL at https://api.example.com/v1?key=XYZ';
+    const kept = cleanWords(words);
+    expect(kept).toContain('Rate limit for [email]');
+    expect(kept).toContain('https://api.example.com/v1');
+    for (const secret of ['owner@example.com', 'abc.def.ghi', 'sk-ant-api03', 'key=XYZ'])
+      expect(kept).not.toContain(secret);
+    expect(cleanWords('prompt: 57801 characters, over 38000')).toBe(
+      'prompt: 57801 characters, over 38000',
+    );
   });
 });

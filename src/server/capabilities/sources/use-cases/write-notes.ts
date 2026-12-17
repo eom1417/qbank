@@ -10,7 +10,7 @@ import {
   studyNoteText,
   type ToNote,
 } from '../domain/triage/study-note.js';
-import { askAll } from './ask-batch.js';
+import { askAll, firstById } from './ask-batch.js';
 import { addTally, emptyTally, type Tally } from './enhance-steps.js';
 import type { SourcesDeps } from './deps.js';
 import { asTriage, isOpen, type Option } from './triage-work.js';
@@ -56,13 +56,13 @@ async function noteGroup(
       research: researched,
     }),
     async (part, value) => {
-      let saved = 0;
-      for (const { id, ...note } of value.notes) {
+      const saved: QuestionRow[] = [];
+      for (const { id, ...note } of firstById(value.notes)) {
         const row = part[Number(id.slice(1)) - 1];
         if (!row) continue;
         const sources = await checkedSources(note, deps.checkLink);
         await deps.save(row, { ...note, sources, kind: group.kind, researched });
-        saved += 1;
+        saved.push(row);
       }
       return saved;
     },

@@ -58,24 +58,33 @@ export async function askInParts<I, T>(
   return parts;
 }
 
+/** A reply's entries, the first one per id: a repeated id is never applied or counted twice. */
+export const firstById = <R extends { id: string }>(entries: readonly R[]): R[] => {
+  const seen = new Set<string>();
+  return entries.filter((entry) => !seen.has(entry.id) && seen.add(entry.id));
+};
+
 /**
  * Asks about every item, a batch at a time (`batches`, each split further when too large,
- * `askInParts`), and hands each answered part to `use`, which returns how many of its items it
- * used. Stops at the first failure that is not the part's own; what was used before stays.
+ * `askInParts`), and hands each answered part to `use`, which returns the part's items it used.
+ * Only those count as answered, each once; an item the reply left out, named wrongly or twice
+ * counts as left. Stops at the first failure that is not the part's own; what was used stays.
  */
 export async function askAll<I, T>(
   provider: AiProvider,
   items: readonly I[],
   request: (part: readonly I[]) => StructuredRequest<T>,
-  use: (part: readonly I[], value: T) => Promise<number>,
+  use: (part: readonly I[], value: T) => Promise<Iterable<I>>,
   size?: number,
 ): Promise<{ answered: number; left: number; failure: AiFailure | null }> {
   const tally = { answered: 0, left: 0, failure: null as AiFailure | null };
   for (const group of batches(items, size)) {
     for (const { part, reply } of await askInParts(provider, group, request)) {
-      if (reply === null) tally.left += part.length;
-      else if (reply.ok) tally.answered += await use(part, reply.value);
-      else return { ...tally, failure: reply.failure };
+      if (reply !== null && !reply.ok) return { ...tally, failure: reply.failure };
+      const used = reply ? new Set(await use(part, reply.value)) : new Set<I>();
+      const answered = part.filter((item) => used.has(item)).length;
+      tally.answered += answered;
+      tally.left += part.length - answered;
     }
   }
   return tally;

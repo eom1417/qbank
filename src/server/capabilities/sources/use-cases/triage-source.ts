@@ -33,6 +33,16 @@ export interface TriageSettings {
   onStep?: OnStep;
 }
 
+/** Defects whose lost words the book's explanation may hold (M41: options read into it). */
+const LOST_OPTIONS = new Set(['too_few_options', 'malformed_options']);
+
+/** The explanation as evidence, only for a question that lost options or holds other text. */
+function evidenceOf(work: Work): { explanation?: string } {
+  const explanation = work.row.explanation;
+  const lost = defectsNow(work, shown(work)).some((reason) => LOST_OPTIONS.has(reason));
+  return lost && explanation ? { explanation } : {};
+}
+
 /**
  * Organizing where a question needs it, and the chosen text improvements (M41: the same rule for
  * every import and re-check). New options only where the answer is known or will be verified,
@@ -46,7 +56,7 @@ async function improveAll(works: Work[], settings: TriageSettings) {
   const items = chosen.map((work) => {
     const right = fileAnswerOf(work.row);
     const mayAdd = enhance.completeOptions > 0 && (enhance.verifyAnswers || right !== null);
-    return { question: work.question, right, mayAdd };
+    return { question: work.question, right, mayAdd, ...evidenceOf(work) };
   });
   const rules = { polish: enhance.polishText, most: enhance.completeOptions };
   const result = await improveQuestions(settings.team.improver, items, rules);

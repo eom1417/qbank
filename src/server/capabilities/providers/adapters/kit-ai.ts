@@ -63,6 +63,19 @@ function askOf<T>(target: AiTarget, request: StructuredRequest<T>) {
   };
 }
 
+/** What may never be kept from a provider's words: addresses, keys and tokens, URL queries. */
+const SECRETS: [RegExp, string][] = [
+  [/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[email]'],
+  [/\b(bearer|token|key|secret|password)\b[\s:=]+\S+/gi, '$1 [hidden]'],
+  [/\b(sk|pk|rk|ghp|gho|xox[abp])[-_][\w-]{8,}/gi, '[key]'],
+  [/[A-Za-z0-9+/_-]{32,}={0,2}/g, '[hidden]'],
+  [/(https?:\/\/[^\s?#]+)[?#]\S*/g, '$1'],
+];
+
+/** A provider's words as they may be kept and shown (M41): no address, key or token in them. */
+export const cleanWords = (words: string) =>
+  SECRETS.reduce((text, [pattern, mask]) => text.replace(pattern, mask), words);
+
 /** The kit's refusal as QBank's failure, with the provider's own words when it gave any. */
 function failureOf(body: unknown): { ok: false; failure: AiFailure; detail?: string } {
   const error = (
@@ -71,7 +84,7 @@ function failureOf(body: unknown): { ok: false; failure: AiFailure; detail?: str
   const failure = FAILURES[error?.reason ?? ''] ?? 'unexpected';
   // A request the host refused before asking (400) says why in `message`.
   const words = error?.detail ?? error?.message;
-  const detail = typeof words === 'string' ? words.slice(0, DETAIL_MAX) : '';
+  const detail = typeof words === 'string' ? cleanWords(words).slice(0, DETAIL_MAX) : '';
   return { ok: false, failure, ...(detail ? { detail } : {}) };
 }
 
