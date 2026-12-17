@@ -4,6 +4,18 @@ import type { SourcesDeps } from '../../../src/server/capabilities/sources/use-c
 import { createImportWorker } from '../../../src/server/capabilities/sources/worker.js';
 import { LEASE_MS } from '../../../src/server/capabilities/sources/use-cases/run-import.js';
 
+/** The worker's dependencies around a fake job store. */
+const depsWith = (imports: object, workers: number) =>
+  ({
+    imports,
+    workers,
+    clock: { now: () => new Date() },
+    log: { error: () => undefined },
+    // The units kept for review are swept with the originals, and expired AI steps (Q23).
+    blocks: { forgetSource: async () => undefined, purgeExpired: async () => 0 },
+    steps: { purgeExpired: async () => 0 },
+  }) as unknown as SourcesDeps;
+
 /**
  * A queue of `jobs` whose source is gone, so each run ends at once as `source_missing`. It
  * records how many jobs ran at the same time.
@@ -28,16 +40,7 @@ function fakeQueue(jobs: number, workers: number, pollMs = 2000) {
       seen.ran += 1;
     },
   };
-  const deps = {
-    imports,
-    workers,
-    clock: { now: () => new Date() },
-    log: { error: () => undefined },
-    // The units kept for review are swept with the originals, and expired AI steps (Q23).
-    blocks: { forgetSource: async () => undefined, purgeExpired: async () => 0 },
-    steps: { purgeExpired: async () => 0 },
-  } as unknown as SourcesDeps;
-  return { worker: createImportWorker(deps, pollMs), seen };
+  return { worker: createImportWorker(depsWith(imports, workers), pollMs), seen };
 }
 
 describe('the import worker runs a bounded number of imports at once (M31, B2)', () => {
@@ -73,8 +76,8 @@ describe('a running import keeps its lease (M41 acceptance: no second worker tak
     try {
       const renewed: string[] = [];
       let waiting: (JobRow | undefined)[] = [{ id: 'long', owner_id: 'acc' } as JobRow];
-      const deps = {
-        imports: {
+      const deps = depsWith(
+        {
           expiredOriginals: async () => [],
           claimNext: async () => waiting.shift(),
           // The source is read for longer than the lease (a long OCR stage without page saves).
@@ -82,12 +85,8 @@ describe('a running import keeps its lease (M41 acceptance: no second worker tak
           update: async () => undefined,
           renewLease: async (jobId: string) => void renewed.push(jobId),
         },
-        workers: 1,
-        clock: { now: () => new Date() },
-        log: { error: () => undefined },
-        blocks: { forgetSource: async () => undefined, purgeExpired: async () => 0 },
-        steps: { purgeExpired: async () => 0 },
-      } as unknown as SourcesDeps;
+        1,
+      );
       const done = createImportWorker(deps).drain();
       await vi.advanceTimersByTimeAsync(LEASE_MS * 2);
       expect(await done).toBe(1);
