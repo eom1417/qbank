@@ -5,7 +5,7 @@ import { assistDoubts } from './assist/assist-doubts.js';
 import { runChecks } from './checks/run-checks.js';
 import type { Detection, DetectedQuestion, FileLines, LineRole, OnStep } from './contract.js';
 import { linkQuestions } from './link/link-questions.js';
-import type { MediaRender } from './link/media.js';
+import { withoutRendering, type MediaRender } from './link/media-ink.js';
 import { toDetectedQuestions } from './link/to-detected.js';
 import { readLines, type LinesReader } from './lines/read-lines.js';
 import { classifyLines } from './roles/classify-lines.js';
@@ -61,6 +61,53 @@ async function draft(
   return { roles, questions, doubts };
 }
 
+type Draft = Awaited<ReturnType<typeof draft>>;
+type Helped = Pick<DetectResult, 'usage' | 'stopped'> & {
+  current: Draft;
+  corrections: Map<number, string>;
+  assist: Detection['assist'];
+};
+
+/** Step 6 skipped: the rules' reading stands, and the card says why nothing was asked. */
+async function unassisted(onStep: OnStep, first: Draft, note: string): Promise<Helped> {
+  await onStep({ step: 'assist', status: 'skipped', done: 0, total: 0, note });
+  return { current: first, corrections: new Map(), assist: null, usage: [], stopped: null };
+}
+
+/** Step 6: the AI on the doubts worth asking about; the rules' reading where it did harm. */
+async function assisted(
+  fileName: string,
+  file: FileLines,
+  first: Draft,
+  lessons: LessonDeps,
+  options: DetectOptions,
+): Promise<Helped> {
+  const onStep = options.onStep ?? noStep;
+  const reread = async (roles: LineRole[]) => {
+    const questions = await linkQuestions(fileName, file, roles, withoutRendering);
+    return { roles, questions, doubts: runChecks(file, roles, questions) };
+  };
+  const { candidate, usage, failure, resumeAfter } = await assistDoubts(
+    lessons,
+    fileName,
+    { file, roles: first.roles, doubts: first.doubts },
+    reread,
+    (done, total) => onStep({ step: 'assist', status: 'running', done, total, note: null }),
+  );
+  const { roles, accepted, rejected, corrections } = candidate;
+  const current =
+    accepted > 0 ? await draft(fileName, file, noStep, roles, options.mediaRender) : first;
+  await onStep({
+    step: 'assist',
+    status: failure ? 'failed' : 'done',
+    done: first.doubts.length - current.doubts.length,
+    total: first.doubts.length,
+    note: failure ?? `${accepted} used, ${rejected.length} set aside`,
+  });
+  const stopped = failure ? { failure, resumeAfter } : null;
+  return { current, corrections, assist: { accepted, rejected }, usage, stopped };
+}
+
 export async function detect(fileName: string, options: DetectOptions): Promise<DetectResult> {
   const onStep = options.onStep ?? noStep;
   await onStep({ step: 'inspect', status: 'done', done: 1, total: 1, note: null });
@@ -71,36 +118,11 @@ export async function detect(fileName: string, options: DetectOptions): Promise<
     (read) => `${read.pages.length} pages, ${read.lines.length} lines`,
   );
   const first = await draft(fileName, file, onStep, undefined, options.mediaRender);
-  let current = first;
-  let usage: LessonUsage[] = [];
-  let stopped: DetectResult['stopped'] = null;
-  let corrections = new Map<number, string>();
-  if (options.lessons && first.doubts.length > 0) {
-    const report = (done: number, total: number) =>
-      onStep({ step: 'assist', status: 'running', done, total, note: null });
-    const helped = await assistDoubts(
-      options.lessons,
-      fileName,
-      file,
-      first.roles,
-      first.doubts,
-      report,
-    );
-    usage = helped.usage;
-    corrections = helped.corrections;
-    stopped = helped.failure ? { failure: helped.failure, resumeAfter: helped.resumeAfter } : null;
-    current = await draft(fileName, file, noStep, helped.roles, options.mediaRender);
-    await onStep({
-      step: 'assist',
-      status: helped.failure ? 'failed' : 'done',
-      done: first.doubts.length - current.doubts.length,
-      total: first.doubts.length,
-      note: helped.failure,
-    });
-  } else {
-    const why = options.lessons ? 'nothing to help with' : 'AI off';
-    await onStep({ step: 'assist', status: 'skipped', done: 0, total: 0, note: why });
-  }
-  const detection: Detection = { file, ...current, corrections };
+  const worthAsking = first.doubts.some((doubt) => !doubt.harmless);
+  const { current, corrections, assist, usage, stopped } =
+    options.lessons && worthAsking
+      ? await assisted(fileName, file, first, options.lessons, options)
+      : await unassisted(onStep, first, options.lessons ? 'nothing to help with' : 'AI off');
+  const detection: Detection = { file, ...current, corrections, assist };
   return { detection, questions: toDetectedQuestions(detection), usage, stopped };
 }

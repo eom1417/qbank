@@ -73,10 +73,13 @@ export function asKeptLinks(questions: readonly PipelineQuestion[]): KeptLink[] 
 /** The exact source locations survive question conversion and are visible without an AI. */
 export function asDetectionIssues(detection: Detection): DetectionIssue[] {
   return detection.doubts.map((doubt) => ({
-    ...doubt,
+    check: doubt.check,
+    detail: doubt.detail,
     question:
       doubt.question === null ? null : (detection.questions[doubt.question]?.number ?? null),
-    pages: [...new Set(doubt.lines.flatMap((id) => detection.file.lines[id]?.page ?? []))],
+    pages: doubt.pages ?? [
+      ...new Set(doubt.lines.flatMap((id) => detection.file.lines[id]?.page ?? [])),
+    ],
     lines: doubt.lines.map((id) => id + 1),
   }));
 }

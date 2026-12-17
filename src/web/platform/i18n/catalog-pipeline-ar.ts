@@ -65,4 +65,7 @@ export const pipelineAr: Record<keyof typeof pipelineEn, string> = {
   'import.check.coverage': 'بعض أسطر المصدر تحتاج مراجعة',
   'import.check.numbering': 'يوجد انقطاع في ترقيم الأسئلة',
   'import.check.key_use': 'مطابقة مفاتيح الإجابة تحتاج مراجعة',
+  'import.check.incomplete_read': 'صفحة أو صورة تعذّرت قراءتها كاملة',
+  'import.check.answer_unowned': 'إجابة مطبوعة لم يُعثر على سؤالها',
+  'import.check.list_into_question': 'قد يكون جزء من الشرح داخلًا في نص السؤال',
 };

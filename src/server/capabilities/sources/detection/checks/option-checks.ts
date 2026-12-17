@@ -76,6 +76,43 @@ export const answerInOptions: QuestionCheck = (q, index) => {
   ];
 };
 
+/** The last number of the list an explanation ends in ("1. …", "2. …" → 2); 0 without one. */
+function listEnd(q: DraftQuestion, file: FileLines): number {
+  return q.explanation.reduce((last, id) => {
+    const label = questionLabel(file.lines[id]?.text ?? '');
+    return label && !label.prefixed && label.number === last + 1 ? label.number : last;
+  }, 0);
+}
+
+/** The label goes on from the list the question before it ends its explanation with. */
+function continuesList(before: DraftQuestion, labelLine: number, file: FileLines): boolean {
+  const label = questionLabel(file.lines[labelLine]?.text ?? '');
+  if (!label || label.prefixed) return false;
+  const ownNumbering = !before.numberInferred && before.number + 1 === label.number;
+  const end = listEnd(before, file);
+  return !ownNumbering && end >= 2 && label.number === end + 1;
+}
+
+/**
+ * "1. …", "2. …" in an explanation, then "3. …" as the next question's label: the label is the
+ * list's next item, so the explanation's end is in that question's stem (A1). Two printed
+ * question numbers that follow on are the file's own numbering, not a list.
+ */
+export function listIntoQuestion(questions: DraftQuestion[], file: FileLines): Doubt[] {
+  return questions.flatMap((q, index): Doubt[] => {
+    const before = questions[index - 1];
+    const { labelLine } = q;
+    if (!before || labelLine === null || !continuesList(before, labelLine, file)) return [];
+    const detail = 'A numbered list of the explanation goes on as this question’s label.';
+    return [index - 1, index].map((question) => ({
+      check: 'list_into_question' as const,
+      question,
+      lines: [labelLine],
+      detail,
+    }));
+  });
+}
+
 export const explanationHoldsQuestion: QuestionCheck = (q, index, { file }) => {
   const labels = q.explanation.map((id) => {
     const text = file.lines[id]?.text ?? '';

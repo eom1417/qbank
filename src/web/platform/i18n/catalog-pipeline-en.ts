@@ -66,4 +66,7 @@ export const pipelineEn = {
   'import.check.coverage': 'Some source lines need review',
   'import.check.numbering': 'The numbering has a gap',
   'import.check.key_use': 'Answer key matching needs review',
+  'import.check.incomplete_read': 'A page or picture was not fully read',
+  'import.check.answer_unowned': 'A printed answer whose question was not found',
+  'import.check.list_into_question': 'Part of the explanation may be in the question text',
 };

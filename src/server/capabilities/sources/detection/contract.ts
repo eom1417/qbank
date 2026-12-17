@@ -110,7 +110,13 @@ export type CheckId =
   | 'case_link'
   | 'coverage'
   | 'numbering'
-  | 'key_use';
+  | 'key_use'
+  /** A page or picture OCR could not read, or read only in part (A1). */
+  | 'incomplete_read'
+  /** A printed answer no question holds: its question was lost or misread (A1). */
+  | 'answer_unowned'
+  /** A numbered list in an explanation goes on as the next question's label (A1). */
+  | 'list_into_question';
 
 /** Step 5 output: one place the detection is not sure of, with its lines. */
 export interface Doubt {
@@ -118,7 +124,11 @@ export interface Doubt {
   /** Index into the questions, or null for a file-level doubt (coverage, numbering, keys). */
   question: number | null;
   lines: number[];
+  /** Where the doubt is when no line says it (a page that was not read). */
+  pages?: number[];
   detail: string;
+  /** Said, but it hides nothing: it holds no question and is not worth asking the AI (A1). */
+  harmless?: boolean;
 }
 
 export interface Detection {
@@ -126,6 +136,8 @@ export interface Detection {
   roles: LineRole[];
   questions: DraftQuestion[];
   doubts: Doubt[];
+  /** What became of the AI's proposals (A1); null when the AI was not asked. */
+  assist?: { accepted: number; rejected: { lines: number[]; reason: string }[] } | null | undefined;
   /** OCR words the AI corrected (step 6): line id → corrected text; the original stays in lines. */
   corrections: Map<number, string>;
 }

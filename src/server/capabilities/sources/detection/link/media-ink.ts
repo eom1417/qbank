@@ -30,6 +30,11 @@ export const defaultRender: MediaRender = {
   colour: renderColourPage,
 };
 
+const notDrawn = () => Promise.reject(new Error('not rendered'));
+
+/** The link alone, drawing no page: how lines and pictures go together, without pen marks. */
+export const withoutRendering: MediaRender = { grey: notDrawn, colour: notDrawn };
+
 /** Notes are looked for on a coarse colour rendering of the page. */
 const NOTE_DPI = 60;
 
