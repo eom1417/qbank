@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
 import { Alert, Button, MutedText, Stack, TextField } from '../../design-system/index.js';
-import { useAction } from '../../platform/forms/use-submit.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
 import { rereadSource } from './api.js';
+import { useJobStart } from './use-job-start.js';
 
 interface RereadPanelProps {
   sourceId: string;
@@ -17,13 +16,10 @@ interface RereadPanelProps {
  */
 export function RereadPanel({ sourceId, hasOriginal }: RereadPanelProps) {
   const { t } = useI18n();
-  const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
-  const start = useAction(async () => {
-    const job = await rereadSource(sourceId, hasOriginal ? null : file);
-    void navigate(`/imports/${job.id}`);
-  });
+  const { open, setOpen, start } = useJobStart(() =>
+    rereadSource(sourceId, hasOriginal ? null : file),
+  );
   if (!open)
     return (
       <Button variant="secondary" onClick={() => setOpen(true)}>

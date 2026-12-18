@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ownerWithBank } from '../support/client.js';
 import { runImports, uploadFile, useImportSuite } from '../support/imports.js';
+import { ownerWithBank } from '../support/client.js';
 
 // M50: the report says what the file holds now, counted from its saved questions; an AI step
 // that finished is no proof that the questions are whole, answered or ready.

@@ -1,9 +1,9 @@
-import { AppError, notFound } from '../../../platform/errors/index.js';
-import { isId } from '../../../platform/ids.js';
+import { AppError } from '../../../platform/errors/index.js';
 import type { Actor } from '../../identity/index.js';
 import type { SourceRow } from '../adapters/import-repository.js';
 import type { SourcesDeps } from './deps.js';
 import { storeReadablePdf, type Upload } from './start-import.js';
+import { idleSource, queueOn } from './source-job.js';
 
 // M50: "Read the book again" reads a book's original PDF again, page by page, with the free
 // reading: no AI, no rewriting. It is not "Check again with AI", which reads no file. When the
@@ -42,24 +42,13 @@ export async function startReread(
   sourceId: string,
   upload: Upload | null,
 ): Promise<string> {
-  const source = isId(sourceId) ? await deps.imports.findSource(actor.accountId, sourceId) : null;
-  if (!source || source.source_type === 'answer_key') throw notFound();
-  if (await deps.imports.runningJobOf(source.id)) throw new AppError('not_retryable');
+  const source = await idleSource(deps, actor, sourceId, (s) => s.source_type !== 'answer_key');
   await originalOf(deps, actor, source, upload);
-  const id = deps.newId();
-  const now = deps.clock.now();
-  await deps.imports.addJob({
-    id,
-    owner_id: actor.accountId,
-    source_id: source.id,
-    stage: 'queued',
+  return queueOn(deps, source, {
     pages_total: source.page_to - source.page_from + 1,
     ai_provider_id: null,
     ai_model: null,
     ai_mode: 'pipeline',
     reread: true,
-    created_at: now,
-    updated_at: now,
   });
-  return id;
 }

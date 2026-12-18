@@ -1,8 +1,8 @@
 import type { RecheckRequest } from '../../../../contracts/sources.js';
-import { AppError, notFound } from '../../../platform/errors/index.js';
-import { isId } from '../../../platform/ids.js';
+import { AppError } from '../../../platform/errors/index.js';
 import type { Actor } from '../../identity/index.js';
 import type { SourcesDeps } from './deps.js';
+import { idleSource, queueOn } from './source-job.js';
 
 /** Every model the re-check would use must be one the instance offers now. */
 async function checkModels(deps: SourcesDeps, actor: Actor, input: RecheckRequest) {
@@ -25,25 +25,14 @@ export async function startRecheck(
   sourceId: string,
   input: RecheckRequest,
 ): Promise<string> {
-  const source = isId(sourceId) ? await deps.imports.findSource(actor.accountId, sourceId) : null;
-  if (!source || source.answers_for_source_id) throw notFound();
-  if (await deps.imports.runningJobOf(source.id)) throw new AppError('not_retryable');
+  const source = await idleSource(deps, actor, sourceId, (s) => !s.answers_for_source_id);
   await checkModels(deps, actor, input);
-  const id = deps.newId();
-  const now = deps.clock.now();
-  await deps.imports.addJob({
-    id,
-    owner_id: actor.accountId,
-    source_id: source.id,
-    stage: 'queued',
+  return queueOn(deps, source, {
     pages_total: 0,
     ai_provider_id: input.aiProviderId,
     ai_model: input.aiModel ?? null,
     ai_mode: 'recheck',
     ai_enhance: JSON.stringify(input.enhance),
     ai_roles: JSON.stringify(input.models),
-    created_at: now,
-    updated_at: now,
   });
-  return id;
 }
