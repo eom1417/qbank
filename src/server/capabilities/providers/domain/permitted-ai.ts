@@ -29,12 +29,20 @@ export class AiNotPermitted extends Error {
 
 const EVERY: ReadonlySet<AiCapability> = new Set(AiCapability.options);
 
-const servedBy = (request: StructuredRequest<unknown>): readonly AiCapability[] =>
-  typeof request.capability === 'string' ? [request.capability] : request.capability;
+type Served = StructuredRequest<unknown>['capability'];
 
-/** Whether any feature the request serves is allowed. */
-const allowedRequest = (permits: AiPermits, request: StructuredRequest<unknown>) =>
-  servedBy(request).some((capability) => permits.allows.has(capability));
+const servedBy = (capability: Served): readonly AiCapability[] =>
+  typeof capability === 'string' ? [capability] : capability;
+
+/**
+ * Refuses loudly what the run may not do, before anything is sent or reused: every feature the
+ * request serves must be allowed (one refused feature refuses it all), and a step's saved reply
+ * (its cache) is the AI's work too, so it is no way around a refused feature.
+ */
+export function assertPermitted(allows: ReadonlySet<AiCapability>, capability: Served) {
+  const served = servedBy(capability);
+  if (!served.every((feature) => allows.has(feature))) throw new AiNotPermitted(served.join('+'));
+}
 
 /** Every request through `provider` counts against `budget`; none is sent past it (C). */
 export function withBudget(provider: AiProvider, budget: DispatchBudget): AiProvider {
@@ -46,8 +54,8 @@ export function permittedAi(provider: AiProvider, permits: AiPermits): AiProvide
   return {
     ...(provider.fits ? { fits: provider.fits.bind(provider) } : {}),
     async generate(request) {
-      const served = servedBy(request).join('+');
-      if (!allowedRequest(permits, request)) throw new AiNotPermitted(served);
+      assertPermitted(permits.allows, request.capability);
+      const served = servedBy(request.capability).join('+');
       if (permits.stillOwned && !(await permits.stillOwned()))
         return { ok: false, failure: 'unexpected', detail: 'the import was taken by another run' };
       if (permits.budget && !permits.budget.take(served))

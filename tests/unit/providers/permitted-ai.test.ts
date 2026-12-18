@@ -38,15 +38,6 @@ describe('a request to the user’s AI (A2)', () => {
     expect(sent).toEqual(['ask_verify']);
   });
 
-  it('serving two features is sent when either is allowed', async () => {
-    const { sent, provider } = recording();
-    await permittedAi(provider, allows('ocr')).generate(ask(['detect', 'ocr']));
-    await expect(permittedAi(provider, allows()).generate(ask(['detect', 'ocr']))).rejects.toThrow(
-      'detect+ocr',
-    );
-    expect(sent).toEqual(['ask_detect,ocr']);
-  });
-
   it('is not sent once the job lost its claim', async () => {
     const { sent, provider } = recording();
     let owned = true;
@@ -88,5 +79,17 @@ describe("an import's permits (A2)", () => {
     const chosen = { ...NO_ENHANCEMENTS, ocrCorrection: true, mapping: 'local' as const };
     expect([...importPermits(chosen)]).toEqual(['ocr']);
     expect(importPermits({ ...chosen, mapping: 'hybrid' }).has('map')).toBe(true);
+  });
+});
+
+describe('a request serving several features (A2)', () => {
+  it('serving two features is sent only when both are allowed', async () => {
+    const { sent, provider } = recording();
+    await permittedAi(provider, allows('detect', 'ocr')).generate(ask(['detect', 'ocr']));
+    for (const only of [allows('ocr'), allows('detect'), allows()])
+      await expect(permittedAi(provider, only).generate(ask(['detect', 'ocr']))).rejects.toThrow(
+        'detect+ocr',
+      );
+    expect(sent).toEqual(['ask_detect,ocr']);
   });
 });
