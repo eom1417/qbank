@@ -19,7 +19,8 @@ export const roundsEn = {
   'rounds.weekly.resume': 'Continue this week’s review',
   'rounds.weekly.again': 'Open this week’s review',
   'rounds.weekly.finish_first': 'Finish your review to see how the group did.',
-  'rounds.weekly.too_few': 'Results show once at least two people have answered.',
+  'rounds.weekly.too_few':
+    "Results show once at least three people have answered, so no one's answers can be told apart.",
   'rounds.weekly.members': '{n} taking part this week. No names are shown.',
   'rounds.weekly.counts': '{correct} of {answered} right',
   'rounds.mine.right': 'you were right',

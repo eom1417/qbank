@@ -23,6 +23,7 @@ async function poolAndHistory(deps: StudyDeps, actor: Actor, scope: StudyScope, 
   const pool = await deps.questions.studyPool(library, {
     ...scope,
     flaggedOnly: kind === 'flagged' || scope.flaggedOnly === true,
+    markOwnerId: actor.accountId,
   });
   const history = await deps.sessions.attemptHistory(actor.accountId);
   const sameAs = await deps.questions.sameAsOf(library, [...history.keys()]);
@@ -55,7 +56,8 @@ export async function preview(deps: StudyDeps, actor: Actor, scope: StudyScope, 
 
 /** The tags the scope's questions have, with counts, and how many have none (M42). */
 export async function facets(deps: StudyDeps, actor: Actor, scope: StudyScope) {
-  return deps.questions.facetsOf(await libraryOf(deps, actor, scope), scope);
+  const library = await libraryOf(deps, actor, scope);
+  return deps.questions.facetsOf(library, { ...scope, markOwnerId: actor.accountId });
 }
 
 /** The books of the scope's banks, from whichever library they are (M43). */

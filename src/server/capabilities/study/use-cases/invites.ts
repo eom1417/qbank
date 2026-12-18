@@ -7,6 +7,7 @@ import type {
 import { AppError, notFound } from '../../../platform/errors/index.js';
 import { isId } from '../../../platform/ids.js';
 import type { Actor } from '../../identity/index.js';
+import { inviteCodeHash, newInviteCode, sameInviteCode } from '../adapters/invite-code.js';
 import type { InviteRow } from '../adapters/invite-repository.js';
 import { inviteStatus } from '../domain/invites.js';
 import type { StudyDeps } from './deps.js';
@@ -16,7 +17,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const emailOf = async (deps: StudyDeps, accountId: string) =>
   (await deps.contactsOf([accountId])).get(accountId)?.email.toLowerCase() ?? '';
 
-/** The owner invites one e-mail to study some of their own banks (M43, DEC-51). */
+/**
+ * The owner invites one e-mail to study some of their own banks (M43, DEC-51), and gets the
+ * one-time code to hand over, shown this once (M49).
+ */
 export async function createInvite(deps: StudyDeps, actor: Actor, request: CreateInviteRequest) {
   for (const bankId of request.bankIds)
     if (!(await deps.ownsBank(actor.accountId, bankId))) throw notFound();
@@ -24,6 +28,7 @@ export async function createInvite(deps: StudyDeps, actor: Actor, request: Creat
     throw new AppError('validation_failed', { email: 'own_email' });
   const now = deps.clock.now();
   const id = deps.newId();
+  const code = newInviteCode();
   await deps.invites.create({
     id,
     ownerId: actor.accountId,
@@ -31,8 +36,9 @@ export async function createInvite(deps: StudyDeps, actor: Actor, request: Creat
     bankIds: [...new Set(request.bankIds)],
     now,
     expiresAt: new Date(now.getTime() + request.days * DAY_MS),
+    codeHash: inviteCodeHash(code),
   });
-  return id;
+  return { id, code };
 }
 
 /** The invitation's banks that still exist, by name; a deleted bank is simply gone. */
@@ -80,13 +86,20 @@ export async function listInvites(deps: StudyDeps, actor: Actor): Promise<Invite
 }
 
 /**
- * The invited person accepts or declines, signed in with the invited e-mail. Anyone else, or an
- * invitation no longer pending, gets the neutral not-found.
+ * The invited person accepts, with the owner's one-time code, or declines, signed in with the
+ * invited e-mail. Anyone else, a wrong code, or an invitation no longer pending, gets the neutral
+ * not-found.
  */
-export async function answerInvite(deps: StudyDeps, actor: Actor, id: string, accept: boolean) {
+export async function answerInvite(
+  deps: StudyDeps,
+  actor: Actor,
+  id: string,
+  answer: { accept: true; code: string } | { accept: false },
+) {
   const invite = isId(id) ? await deps.invites.find(id) : undefined;
   if (!invite || invite.email !== (await emailOf(deps, actor.accountId))) throw notFound();
-  const decision = accept ? 'accepted_at' : 'declined_at';
+  if (answer.accept && !sameInviteCode(answer.code, invite.code_hash)) throw notFound();
+  const decision = answer.accept ? 'accepted_at' : 'declined_at';
   if (!(await deps.invites.decide(id, actor.accountId, decision, deps.clock.now())))
     throw notFound();
 }

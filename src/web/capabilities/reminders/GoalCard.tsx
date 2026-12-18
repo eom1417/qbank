@@ -15,11 +15,12 @@ import { useQuery } from '../../platform/api/use-query.js';
 import { useAction } from '../../platform/forms/use-submit.js';
 import { fill } from '../../platform/i18n/fill.js';
 import { useI18n, type MessageKey } from '../../platform/i18n/i18n.js';
+import { useSession } from '../identity/session.js';
 import { fetchGoal, fetchPushKey, saveGoal, sendTestPush } from './api.js';
 import { currentPush, disablePush, enablePush, pushSupported } from './browser-push.js';
 
 /** This browser's reminder state, and the two actions on it (M44). */
-function usePush(publicKey: string) {
+function usePush(publicKey: string, accountId: string) {
   const [on, setOn] = useState<boolean | null>(null);
   const [note, setNote] = useState<MessageKey | null>(null);
   useEffect(() => {
@@ -30,7 +31,8 @@ function usePush(publicKey: string) {
   }, []);
   const toggle = useAction(async () => {
     if (on) await disablePush();
-    else if ((await enablePush(publicKey)) === 'denied') return setNote('goal.push.denied');
+    else if ((await enablePush(publicKey, accountId)) === 'denied')
+      return setNote('goal.push.denied');
     setNote(null);
     setOn(!on);
   });
@@ -44,7 +46,9 @@ function usePush(publicKey: string) {
 /** Reminders on this browser: on, off, or why not (M44). Never claims a phone was reached. */
 function PushControls({ publicKey }: { publicKey: string }) {
   const { t } = useI18n();
-  const { on, note, toggle, test, error } = usePush(publicKey);
+  const { state } = useSession();
+  const accountId = state.status === 'signed-in' ? state.account.id : '';
+  const { on, note, toggle, test, error } = usePush(publicKey, accountId);
   return (
     <Stack>
       <MutedText>{t('goal.push.about')}</MutedText>

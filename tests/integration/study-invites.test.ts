@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { registeredBrowser, type createClient } from '../support/client.js';
 import { bankWith } from '../support/channels.js';
-import { invitedLearner } from '../support/invites.js';
+import { acceptInvite, invitedLearner } from '../support/invites.js';
 import { useReviewSuite } from '../support/questions.js';
 import { answer, itemAt, previewStatus, startTutor } from '../support/study.js';
 
@@ -28,16 +28,18 @@ const received = async (browser: Browser) =>
 
 describe('inviting a person to study (M43)', () => {
   it('lets only the invited account accept, then study the bank in its own record', async () => {
-    const { owner, bankId, learner, inviteId } = await invited();
+    const { owner, bankId, learner, inviteId, code } = await invited();
     const { browser: stranger } = await registeredBrowser(app());
     expect(await received(stranger)).toEqual([]);
-    expect((await stranger.post(`/api/study/invites/${inviteId}/accept`)).statusCode).toBe(404);
+    expect((await acceptInvite(stranger, inviteId, code)).statusCode).toBe(404);
     expect(await received(learner)).toMatchObject([{ id: inviteId, status: 'pending' }]);
     expect(
       (await learner.post('/api/study/preview', { scope: { bankIds: [bankId] }, kind: 'random' }))
         .statusCode,
     ).toBe(404);
-    expect((await learner.post(`/api/study/invites/${inviteId}/accept`)).statusCode).toBe(204);
+    expect((await acceptInvite(learner, inviteId, 'wrong-code')).statusCode).toBe(404);
+    expect((await learner.post(`/api/study/invites/${inviteId}/accept`, {})).statusCode).toBe(400);
+    expect((await acceptInvite(learner, inviteId, code)).statusCode).toBe(204);
     const sessionId = await startTutor(learner, bankId, 2);
     expect((await itemAt(learner, sessionId, 0)).statusCode).toBe(200);
     expect((await answer(learner, sessionId, 0, ['B'])).statusCode).toBe(200);
@@ -48,8 +50,8 @@ describe('inviting a person to study (M43)', () => {
   });
 
   it('keeps the library read only: no question, edit, source or export for the learner', async () => {
-    const { owner, bankId, ids, learner, inviteId } = await invited();
-    await learner.post(`/api/study/invites/${inviteId}/accept`);
+    const { owner, bankId, ids, learner, inviteId, code } = await invited();
+    await acceptInvite(learner, inviteId, code);
     const id = ids[0] ?? '';
     const expectedVersion = (await owner.get(`/api/questions/${id}`)).json().version as number;
     expect((await learner.get(`/api/questions/${id}`)).statusCode).toBe(404);
@@ -82,8 +84,8 @@ describe('who may be invited (M43)', () => {
 
 describe('ending an invitation (M43)', () => {
   it('stops new sessions when the owner withdraws it, and keeps the past record', async () => {
-    const { owner, bankId, learner, inviteId } = await invited();
-    await learner.post(`/api/study/invites/${inviteId}/accept`);
+    const { owner, bankId, learner, inviteId, code } = await invited();
+    await acceptInvite(learner, inviteId, code);
     const past = await startTutor(learner, bankId, 1);
     expect((await owner.post(`/api/study/invites/${inviteId}/revoke`)).statusCode).toBe(204);
     expect((await learner.post(`/api/study/invites/${inviteId}/revoke`)).statusCode).toBe(404);
@@ -99,8 +101,8 @@ describe('ending an invitation (M43)', () => {
   });
 
   it('stops new sessions once it expires, and cannot be accepted after', async () => {
-    const { bankId, learner, inviteId } = await invited(1);
-    await learner.post(`/api/study/invites/${inviteId}/accept`);
+    const { bankId, learner, inviteId, code } = await invited(1);
+    await acceptInvite(learner, inviteId, code);
     const scope = { scope: { bankIds: [bankId] } };
     expect((await learner.post('/api/study/facets', scope)).statusCode).toBe(200);
     await expire(inviteId);
@@ -108,14 +110,12 @@ describe('ending an invitation (M43)', () => {
     expect(await received(learner)).toMatchObject([{ id: inviteId, status: 'expired' }]);
     const late = await invited(1);
     await expire(late.inviteId);
-    expect((await late.learner.post(`/api/study/invites/${late.inviteId}/accept`)).statusCode).toBe(
-      404,
-    );
+    expect((await acceptInvite(late.learner, late.inviteId, late.code)).statusCode).toBe(404);
   });
 
   it("serves no picture outside the learner's own session", async () => {
-    const { bankId, learner, inviteId } = await invited();
-    await learner.post(`/api/study/invites/${inviteId}/accept`);
+    const { bankId, learner, inviteId, code } = await invited();
+    await acceptInvite(learner, inviteId, code);
     const sessionId = await startTutor(learner, bankId, 1);
     const unknown = '00000000-0000-4000-8000-000000000000';
     expect(
@@ -125,5 +125,44 @@ describe('ending an invitation (M43)', () => {
     expect(
       (await stranger.get(`/api/study/sessions/${sessionId}/pictures/${unknown}`)).statusCode,
     ).toBe(404);
+  });
+});
+
+describe("the owner's marks stay the owner's (M43 privacy)", () => {
+  it("never filters a learner's session by the owner's flags or favourites", async () => {
+    const { owner, bankId, ids, learner, inviteId, code } = await invited();
+    await acceptInvite(learner, inviteId, code);
+    const id = ids[0] ?? '';
+    const marked = await owner.put(`/api/questions/${id}/mark`, { flagged: true, favorite: true });
+    expect(marked.statusCode).toBe(200);
+    const preview = (browser: Browser, scope: object, kind: string) =>
+      browser.post('/api/study/preview', { scope: { bankIds: [bankId], ...scope }, kind });
+    expect((await preview(owner, {}, 'flagged')).json().available).toBe(1);
+    expect((await preview(owner, { favoritesOnly: true }, 'random')).json().available).toBe(1);
+    expect((await preview(learner, {}, 'flagged')).json().available).toBe(0);
+    expect((await preview(learner, { favoritesOnly: true }, 'random')).json().available).toBe(0);
+    expect((await preview(learner, { flaggedOnly: true }, 'random')).json().available).toBe(0);
+  });
+});
+
+describe('the one-time code binds an invitation to its person (M49)', () => {
+  it('lets no one accept with the e-mail alone, and never lists the code again', async () => {
+    const { owner, learner, inviteId, code } = await invited();
+    expect(code.length).toBeGreaterThanOrEqual(12);
+    expect(JSON.stringify((await owner.get('/api/study/invites')).json())).not.toContain(code);
+    expect(JSON.stringify(await received(learner))).not.toContain(code);
+    expect((await acceptInvite(learner, inviteId, `${code}x`)).statusCode).toBe(404);
+    expect(await received(learner)).toMatchObject([{ id: inviteId, status: 'pending' }]);
+  });
+
+  it('cannot accept an invitation sent before codes existed', async () => {
+    const { learner, inviteId, code } = await invited();
+    await suite.app
+      .db()
+      .updateTable('study_invite')
+      .set({ code_hash: null })
+      .where('id', '=', inviteId)
+      .execute();
+    expect((await acceptInvite(learner, inviteId, code)).statusCode).toBe(404);
   });
 });

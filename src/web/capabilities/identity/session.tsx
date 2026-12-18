@@ -12,6 +12,7 @@ import {
 import { useTheme } from '../../design-system/index.js';
 import { ApiError, apiRequest } from '../../platform/api/client.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
+import { forgetPushHere, keepPushOnlyFor } from '../reminders/browser-push.js';
 
 type SessionState =
   | { status: 'loading' }
@@ -100,6 +101,14 @@ function useApplySavedPreferences(state: SessionState) {
   }, [preferences, setLocale, setTheme, setSkin]);
 }
 
+/** Reminders another account turned on in this browser stop here once someone else signs in. */
+function useOnlyOwnPush(state: SessionState) {
+  const accountId = state.status === 'signed-in' ? state.account.id : null;
+  useEffect(() => {
+    if (accountId) void keepPushOnlyFor(accountId);
+  }, [accountId]);
+}
+
 /** How often an unanswered start is retried by itself, so a restarted server is picked up. */
 const RETRY_MS = 5000;
 
@@ -112,6 +121,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<SessionState>({ status: 'loading' });
   const [meta, setMeta] = useState<AppMetaResponse | null>(null);
   useApplySavedPreferences(state);
+  useOnlyOwnPush(state);
   const retry = useCallback(() => {
     loadSession().then(
       (loaded) => {
@@ -140,6 +150,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     signIn: async (input) => signedIn(await post('/api/auth/sign-in', input)),
     signUp: async (input) => signedIn(await post('/api/auth/sign-up', input)),
     signOut: async () => {
+      await forgetPushHere();
       await apiRequest('POST', '/api/auth/sign-out', z.null());
       setState({ status: 'signed-out' });
     },

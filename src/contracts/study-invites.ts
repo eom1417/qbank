@@ -12,7 +12,11 @@ export const CreateInviteRequest = z.object({
 });
 export type CreateInviteRequest = z.infer<typeof CreateInviteRequest>;
 
-export const InviteCreated = z.object({ id: z.uuid() });
+/** The one-time code is shown to the owner this once (M49); only its hash is kept. */
+export const InviteCreated = z.object({ id: z.uuid(), code: z.string() });
+
+/** Accepting needs the code the owner handed over: the e-mail alone proves nothing (M49). */
+export const AcceptInviteRequest = z.object({ code: z.string().trim().min(1).max(64) }).strict();
 
 export const InviteStatus = z.enum(['pending', 'active', 'declined', 'revoked', 'expired']);
 export type InviteStatus = z.infer<typeof InviteStatus>;
