@@ -20,3 +20,8 @@ export const itemAt = (owner: Browser, sessionId: string, position: number) =>
 /** Answers with the letters given (the seeded key is B). */
 export const answer = (owner: Browser, sessionId: string, position: number, chosen: string[]) =>
   owner.post(`/api/study/sessions/${sessionId}/items/${position}/answer`, { chosen, seconds: 7 });
+
+/** How a preview of one bank answers this browser (404 when the bank is not its to study). */
+export const previewStatus = async (browser: Browser, bankId: string) =>
+  (await browser.post('/api/study/preview', { scope: { bankIds: [bankId] }, kind: 'random' }))
+    .statusCode;

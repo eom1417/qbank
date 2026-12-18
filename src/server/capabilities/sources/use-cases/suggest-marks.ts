@@ -10,7 +10,7 @@ import type { ExtractedQuestion } from './extract-questions.js';
 
 export type MarkReply =
   | { ok: true; letter: string | null }
-  | { ok: false; failure: Exclude<AiFailure, 'invalid_output'> };
+  | { ok: false; failure: Exclude<AiFailure, 'invalid_output' | 'too_large'> };
 
 /**
  * Asks the user's AI which option of one question is marked by hand on its page image. Output
@@ -24,6 +24,7 @@ export async function askMark(
 ): Promise<MarkReply> {
   const reply = await provider.generate({
     name: 'marked_option',
+    capability: 'marks',
     system: MARK_SYSTEM_PROMPT,
     parts: [
       { type: 'image', mediaType: 'image/png', base64: image },
@@ -33,7 +34,9 @@ export async function askMark(
   });
   if (!reply.ok) {
     const { failure } = reply;
-    return failure === 'invalid_output' ? { ok: true, letter: null } : { ok: false, failure };
+    return failure === 'invalid_output' || failure === 'too_large'
+      ? { ok: true, letter: null }
+      : { ok: false, failure };
   }
   return {
     ok: true,

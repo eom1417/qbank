@@ -4,6 +4,7 @@ import { pageLines } from '../domain/lines.js';
 import type { Box, PageText, PageWord } from '../domain/page.js';
 import { parsePpm, type RgbImage } from '../domain/pipeline/rgb-image.js';
 import { parseTesseractTsv } from './readers.js';
+import { runTesseract } from './ocr-tool.js';
 import { readBytes, runTool, withTempDir } from './run-tool.js';
 
 /** Regions are rendered at up to this resolution (OCR of small pasted text needs it)… */
@@ -18,6 +19,12 @@ const MIN_OCR_PIXELS = 12;
 /** A second reading is sharper, as one block of text (Tesseract page segmentation mode 6). */
 const SECOND_DPI = 400;
 const SINGLE_BLOCK = 6;
+
+/** How one Tesseract run reads a region. */
+interface OcrRun {
+  psm?: number;
+  timeoutMs: number;
+}
 
 interface RegionOcr {
   /** Words in PDF points of the page (not of the region). */
@@ -68,14 +75,14 @@ function ocrImage(
   page: number,
   box: Box,
   dpi: number,
-  psm: number | null = null,
+  { psm, timeoutMs }: OcrRun,
 ): Promise<RegionOcr> {
   return withTempDir(async (dir) => {
     const path = join(dir, 'region.ppm');
     await writeFile(path, ppm(image));
-    const mode = psm === null ? [] : ['--psm', String(psm)];
+    const mode = psm ? ['--psm', String(psm)] : [];
     const args = [path, 'stdout', '-l', 'eng+ara', ...mode, 'tsv'];
-    const tsv = (await runTool('tesseract', args, OCR_TIMEOUT_MS)).toString();
+    const tsv = (await runTesseract(args, timeoutMs)).toString();
     const local = parseTesseractTsv(tsv, dpi);
     const size = { page, width: box.x1 - box.x0, height: box.y1 - box.y0 };
     const text = pageLines({ ...size, words: local }, null)
@@ -108,13 +115,15 @@ export interface RegionReading {
   ocr: RegionOcr;
   /** Rendering or OCR failed twice: the region's text is unknown. */
   unreadable: boolean;
+  /** Only the coarser retry, or only the first of two readings, succeeded. */
+  reduced: boolean;
 }
 
-async function readAt(file: string, page: number, box: Box, dpi: number, psm: number | null) {
+async function readAt(file: string, page: number, box: Box, dpi: number, run: OcrRun) {
   const image = await renderRegion(file, page, box, dpi);
   const readable = image.width >= MIN_OCR_PIXELS && image.height >= MIN_OCR_PIXELS;
-  const ocr = readable ? await ocrImage(image, page, box, dpi, psm) : NO_WORDS;
-  return { image, dpi, ocr, unreadable: false };
+  const ocr = readable ? await ocrImage(image, page, box, dpi, run) : NO_WORDS;
+  return { image, dpi, ocr, unreadable: false, reduced: false };
 }
 
 /** What a caller says about a first reading: worth a second one, and which reading is better. */
@@ -126,24 +135,30 @@ export interface SecondReading {
 /**
  * Renders and reads a region. A failed or slow reading is tried once more at half the
  * resolution, then given up: the region is unreadable, never a failed file. When `second`
- * wants it, the region is read again sharper as one block and the better reading is kept.
+ * wants it, the region is read again sharper as one block and the better reading is kept. A
+ * reading that is not the one asked for says so (`reduced`).
  */
 export async function readRegion(
   file: string,
   page: number,
   box: Box,
   second?: SecondReading,
+  timeoutMs = OCR_TIMEOUT_MS,
 ): Promise<RegionReading> {
   const dpi = regionDpi(box);
-  const first = await readAt(file, page, box, dpi, null).catch(() =>
-    readAt(file, page, box, Math.max(24, Math.floor(dpi / 2)), null).catch(() => null),
+  const coarser = Math.max(24, Math.floor(dpi / 2));
+  const first = await readAt(file, page, box, dpi, { timeoutMs }).catch(() =>
+    readAt(file, page, box, coarser, { timeoutMs }).then(
+      (read) => ({ ...read, reduced: true }),
+      () => null,
+    ),
   );
-  if (!first) return { image: null, dpi, ocr: NO_WORDS, unreadable: true };
+  if (!first) return { image: null, dpi, ocr: NO_WORDS, unreadable: true, reduced: false };
   if (!second?.wanted(first.ocr.words)) return first;
-  const sharp = await readAt(file, page, box, regionDpi(box, SECOND_DPI), SINGLE_BLOCK).catch(
-    () => null,
-  );
-  const better = sharp && second.score(sharp.ocr.words) > second.score(first.ocr.words);
+  const block = { psm: SINGLE_BLOCK, timeoutMs };
+  const sharp = await readAt(file, page, box, regionDpi(box, SECOND_DPI), block).catch(() => null);
+  if (!sharp) return { ...first, reduced: true };
+  const better = second.score(sharp.ocr.words) > second.score(first.ocr.words);
   return better ? { ...first, ocr: sharp.ocr } : first;
 }
 

@@ -1,6 +1,12 @@
 import type { AiTarget } from '../../../../contracts/providers.js';
 import type { AiHostClient } from '../../../platform/ai-host/client.js';
 import type { AiProvider } from '../domain/ai-provider.js';
+import {
+  permittedAi,
+  withBudget,
+  type AiPermits,
+  type DispatchBudget,
+} from '../domain/permitted-ai.js';
 import { kitProvider } from './kit-ai.js';
 
 interface InstanceSummary {
@@ -29,16 +35,22 @@ async function usableInstance(client: AiHostClient, owner: string, target: AiTar
 }
 
 /**
- * What imports need from the user's AI (sources' `deps.ai`), served by the kit: open an
+ * What imports and the user's own AI actions need (sources' and study's `deps.ai`), served by the kit: open an
  * instance for an account, and a cost estimate. A subscription has no per-page price, so
  * nothing needs approval; the kit reports usage limits itself.
  */
-export function kitImportAi(client: AiHostClient) {
+export function kitImportAi(client: AiHostClient, budget?: DispatchBudget) {
+  const capped = (provider: AiProvider) => (budget ? withBudget(provider, budget) : provider);
   return {
-    async openOwned(ownerId: string, target: AiTarget): Promise<AiProvider | null> {
+    /** The account's instance, sending only what `permits` allows (A2). */
+    async openOwned(
+      ownerId: string,
+      target: AiTarget,
+      permits: AiPermits,
+    ): Promise<AiProvider | null> {
       const owner = `account:${ownerId}`;
       return (await usableInstance(client, owner, target))
-        ? kitProvider(client, owner, target)
+        ? permittedAi(capped(kitProvider(client, owner, target)), permits)
         : null;
     },
     async estimateFor(ownerId: string, target: AiTarget) {

@@ -1,9 +1,11 @@
-import { DetectionIssue } from '../../../../contracts/detection.js';
+import { AssistFacts, DetectionIssue } from '../../../../contracts/detection.js';
+import { DocumentMap, type MapSummary } from '../../../../contracts/document-map.js';
 // M34 P6: what a pipeline import keeps for review (its units, 7 days, Q23) and what its report
 // says beyond the counts: the family, pages of unknown shape (Q44), whether the family has been
 // measured (Q59), and the questions in review by reason.
 import { z } from 'zod';
 import { ModelTier, type PipelineReport } from '../../../../contracts/sources.js';
+import { OCR_SETTINGS } from '../adapters/ocr-tool.js';
 import type { JobRow } from '../adapters/import-repository.js';
 import { unknownShapePages } from '../domain/pipeline/roles.js';
 import type { SourcesDeps } from './deps.js';
@@ -18,13 +20,18 @@ const Facts = z.object({
   family: z.string().nullable(),
   unknownPages: z.array(z.number().int()),
   issues: z.array(DetectionIssue).default([]),
+  assist: AssistFacts.nullish(),
+  /** The document's map (B). */
+  map: DocumentMap.nullish(),
+  /** The OCR the file was read with, so two readings can be compared. */
+  ocr: z.object({ version: z.number(), threads: z.number() }).optional(),
 });
 
 /** Keeps the run's units with their roles; returns the job's facts for its report. */
 export async function keepBlocks(
   deps: SourcesDeps,
   job: Pick<JobRow, 'id' | 'owner_id'>,
-  read: Pick<PipelineReading, 'blocks' | 'family' | 'issues'>,
+  read: Pick<PipelineReading, 'blocks' | 'family' | 'issues' | 'assist' | 'map'>,
 ): Promise<string> {
   const expiresAt = new Date(deps.clock.now().getTime() + BLOCK_DAYS * 24 * 60 * 60_000);
   await deps.blocks.replace({ ownerId: job.owner_id, jobId: job.id, expiresAt }, read.blocks);
@@ -32,8 +39,25 @@ export async function keepBlocks(
     family: read.family,
     unknownPages: unknownShapePages(read.blocks),
     issues: read.issues ?? [],
+    assist: read.assist ?? null,
+    map: read.map ?? null,
+    ocr: OCR_SETTINGS,
   };
   return JSON.stringify(facts);
+}
+
+/** What the report says of the map: its kinds by pages, its sections and what it could not place. */
+function summaryOf(map: DocumentMap): MapSummary {
+  const kinds = new Map<MapSummary['kinds'][number]['kind'], number>();
+  for (const page of map.pages) kinds.set(page.kind, (kinds.get(page.kind) ?? 0) + 1);
+  return {
+    strategy: map.strategy,
+    kinds: [...kinds].map(([kind, pages]) => ({ kind, pages })),
+    sections: map.sections.length,
+    restarts: map.sections.filter((section) => section.restarts).length,
+    unmapped: map.unmapped,
+    sampled: map.sampled.length,
+  };
 }
 
 /** The job's starting tier (Q14), when it has one. */
@@ -67,6 +91,7 @@ export async function pipelineReport(
     measured: family !== null && MEASURED_FAMILIES.has(family),
     unknownPages: facts.success ? facts.data.unknownPages : [],
     reviewReasons: reasonCounts(saved),
+    map: facts.success && facts.data.map ? summaryOf(facts.data.map) : null,
   };
 }
 

@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import {
+  EditionYearRequest,
   RecheckRequest,
   RetryImportRequest,
   StartImportFields,
@@ -22,6 +23,7 @@ import {
   mediaFile,
   recentImports,
   retryImport,
+  setEditionYear,
 } from '../use-cases/manage-imports.js';
 import { startImport } from '../use-cases/start-import.js';
 import { startRecheck } from '../use-cases/start-recheck.js';
@@ -125,6 +127,12 @@ export function registerSourceRoutes(
     const actor = await requireActor(request);
     const input = parseInput(RecheckRequest, request.body ?? {});
     return getImport(deps, actor, await startRecheck(deps, actor, request.params.id, input));
+  });
+
+  app.patch<IdParams>('/api/sources/:id', async (request, reply) => {
+    const { editionYear } = parseInput(EditionYearRequest, request.body);
+    await setEditionYear(deps, await requireActor(request), request.params.id, editionYear);
+    return reply.status(204).send();
   });
 
   app.delete<IdParams>('/api/sources/:id/original', async (request, reply) => {

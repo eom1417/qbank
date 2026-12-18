@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ownerWithBank, registeredBrowser } from '../support/client.js';
 import { useReviewSuite } from '../support/questions.js';
-import { answer, itemAt, startTutor } from '../support/study.js';
+import { answer, itemAt, previewStatus, startTutor } from '../support/study.js';
 
 const { app, seed } = useReviewSuite();
 const many = (n: number) =>
@@ -55,10 +55,7 @@ describe('who may study a bank', () => {
   it("refuses another account's bank", async () => {
     const { bankId } = await ownerWithBank(app());
     const { browser: stranger } = await registeredBrowser(app());
-    expect(
-      (await stranger.post('/api/study/preview', { scope: { bankIds: [bankId] }, kind: 'random' }))
-        .statusCode,
-    ).toBe(404);
+    expect(await previewStatus(stranger, bankId)).toBe(404);
   });
 });
 

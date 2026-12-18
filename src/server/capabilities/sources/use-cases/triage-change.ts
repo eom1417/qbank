@@ -1,66 +1,71 @@
 import type { TriageChange } from '../../questions/index.js';
+import { DEFECT_REASONS, defectsOf } from '../domain/defects.js';
+import { printedInText } from '../domain/triage/printed-answer.js';
 import { withoutOption } from '../domain/triage/reshape.js';
 import type { Triaged } from './triage-answers.js';
 import { shown, type Shown, type Work } from './triage-work.js';
 
 type Answer = Pick<TriageChange, 'answers' | 'provenance' | 'evidence' | 'fileAnswer' | 'settled'>;
 
-/** An answer the AI chose over none or over the file's: always `ai_verified`. */
-const chosen = (letter: string, evidence: string, fileAnswer: string | null): Answer => ({
+/** An answer the AI gave, over none or over the file's: its suggestion (DEC-33). */
+const suggested = (letter: string, evidence: string, fileAnswer: string | null): Answer => ({
   answers: [letter],
-  provenance: 'ai_verified',
+  provenance: 'ai_suggested',
   evidence,
   fileAnswer,
   settled: true,
 });
 
-/** The question keeps the answer it had: confirmed, or left to a person when unsettled. */
-function kept(work: Work, view: Shown, settled: boolean): Answer {
-  const answers = view.file ? [view.file] : [];
-  const evidence = view.printed ? 'explanation' : work.row.answer_evidence;
-  if (!settled) {
-    const provenance = view.file ? 'conflict' : 'missing';
-    // An AI evidence label does not outlive the answer it named.
-    const left = evidence?.startsWith('ai_') ? null : evidence;
-    return { answers, provenance, evidence: left, fileAnswer: null, settled };
-  }
-  const provenance = work.row.answer_provenance === 'source' ? 'source' : 'ai_verified';
-  const label = evidence ?? (provenance === 'ai_verified' ? 'ai_consensus' : null);
-  return { answers, provenance, evidence: label, fileAnswer: null, settled };
-}
-
-/** One verified question's new answer, from its outcome (DEC-03, DEC-16). */
-function answerOf(work: Work, view: Shown, triaged: Triaged): Answer {
-  const outcome = triaged.outcome;
-  if (outcome.kind === 'answered') return chosen(outcome.letter, `ai_${outcome.how}`, null);
-  if (outcome.kind === 'corrected') {
-    // Against an earlier AI answer, the file's own answer (if it had one) is what stays shown.
-    const earlier = work.row.answer_provenance === 'ai_verified';
-    const file = earlier ? work.row.file_answer : outcome.fileLetter;
-    return chosen(outcome.letter, 'ai_corrected', file);
-  }
-  return kept(work, view, outcome.kind !== 'unsettled');
-}
-
 /**
- * The answer of a question nobody verified (DEC-34): the file's, in the improved letters. An
- * answer read from the page (a key, a mark, a scan's own text) is the file's answer.
+ * The question keeps the answer it had and where that answer came from: solvers that agree add
+ * a check, never a source, and solvers that do not leave it to a person.
  */
-function unchecked(work: Work, view: Shown): Answer {
-  const row = work.row;
-  const fromPage = view.printed || row.answer_provenance === 'ai_suggested';
+function kept(work: Work, view: Shown, settled: boolean): Answer {
+  if (view.printed) return { ...fromText(work, view), settled };
+  const { answer_provenance, answer_evidence, file_answer } = work.row;
   return {
     answers: view.file ? [view.file] : [],
-    provenance: view.file && fromPage ? 'source' : row.answer_provenance,
-    evidence: view.printed ? 'explanation' : row.answer_evidence,
-    fileAnswer: row.file_answer,
-    settled: null,
+    provenance: view.file ? answer_provenance : 'missing',
+    evidence: view.file ? answer_evidence : null,
+    fileAnswer: file_answer,
+    settled,
   };
 }
 
+/** The answer the organizer found in the question's own text: the file's when the rules agree. */
+function fromText(work: Work, view: Shown): Omit<Answer, 'settled'> {
+  const { stem, explanation, file_answer } = work.row;
+  const printed = work.improved !== null && printedInText(work.improved, [stem, explanation]);
+  return {
+    answers: view.file ? [view.file] : [],
+    provenance: printed ? 'source' : 'ai_suggested',
+    evidence: printed ? 'explanation' : 'ai_read',
+    fileAnswer: file_answer,
+  };
+}
+
+/** The file's own answer, shown beside the AI's; an earlier suggestion is not the file's. */
+const fileAnswerBeside = (work: Work, letter: string) =>
+  ['source', 'conflict'].includes(work.row.answer_provenance) ? letter : work.row.file_answer;
+
+/** One verified question's new answer, from its outcome (DEC-16, DEC-33). */
+function answerOf(work: Work, view: Shown, triaged: Triaged): Answer {
+  const outcome = triaged.outcome;
+  if (outcome.kind === 'answered') return suggested(outcome.letter, `ai_${outcome.how}`, null);
+  if (outcome.kind === 'corrected')
+    return suggested(outcome.letter, 'ai_corrected', fileAnswerBeside(work, outcome.fileLetter));
+  return kept(work, view, outcome.kind !== 'unsettled');
+}
+
+/** The answer of a question nobody verified: the one it had, in the improved letters. */
+const unchecked = (work: Work, view: Shown): Answer => ({
+  ...kept(work, view, true),
+  settled: null,
+});
+
 const VERDICT_BADGES: Record<string, string> = {
   confirmed: 'answer_verified',
-  answered: 'answer_verified',
+  answered: 'answer_suggested',
   bad_option: 'answer_verified',
   corrected: 'answer_corrected',
 };
@@ -84,6 +89,16 @@ function badgesOf(work: Work, view: Shown, triaged: Triaged | undefined, polish:
 /** The deciding reason: the judge's, or the first solver's. */
 const noteOf = (triaged: Triaged) => triaged.judge?.why || triaged.first.why || null;
 
+/** The proven defects of the question as it now reads (M41), never inherited from before. */
+export const defectsNow = (work: Work, view: Shown, kind: 'mcq' | 'essay' = work.row.kind) =>
+  defectsOf({
+    kind,
+    stem: view.stem,
+    options: view.options,
+    answers: work.row.answer_letters,
+    explanation: work.row.explanation,
+  });
+
 /** The change for one question: its (improved) text, its answer, and what the AI changed. */
 export function changeOf(work: Work, triaged: Triaged | undefined, polish: boolean): TriageChange {
   const bad = triaged?.outcome.kind === 'bad_option' ? triaged.outcome.letter : null;
@@ -91,8 +106,10 @@ export function changeOf(work: Work, triaged: Triaged | undefined, polish: boole
   const settledWork = { ...work, improved };
   const view = shown(settledWork);
   const answer = triaged ? answerOf(settledWork, view, triaged) : unchecked(settledWork, view);
+  const kind = view.options.length > 0 ? 'mcq' : work.row.kind;
   return {
-    kind: view.options.length > 0 ? 'mcq' : work.row.kind,
+    kind,
+    rechecked: { reasons: DEFECT_REASONS, found: defectsNow(work, view, kind) },
     stem: view.stem,
     options: view.options,
     improved: improved !== null,

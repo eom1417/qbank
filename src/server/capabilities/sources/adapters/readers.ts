@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import type { SourceLanguage } from '../../../../contracts/sources.js';
 import { isRtlText } from '../domain/bidi.js';
 import type { PageText, PageWord } from '../domain/page.js';
+import { runTesseract } from './ocr-tool.js';
 import { readBytes, renderPgm, runTool, withTempDir } from './run-tool.js';
 import { parseStext } from './stext.js';
 
@@ -10,6 +11,8 @@ const OCR_DPI = 200;
 /** A page that reads almost empty at 200 dpi is read again sharper (a poor scan, M26). */
 const SHARP_DPI = 300;
 const WEAK_WORDS = 15;
+/** One OCR of a page may take this long before it is given up. */
+const OCR_TIMEOUT_MS = 300_000;
 
 export interface PageRange {
   from: number;
@@ -66,7 +69,7 @@ export function readByOcr(
 ): Promise<PageText> {
   return withTempDir(async (dir) => {
     const imagePath = await renderPgm(file, page, dpi, dir);
-    const tsv = await runTool('tesseract', [imagePath, 'stdout', '-l', languages, 'tsv'], 300_000);
+    const tsv = await runTesseract([imagePath, 'stdout', '-l', languages, 'tsv'], OCR_TIMEOUT_MS);
     const header = (await readBytes(imagePath)).subarray(0, 32).toString('latin1');
     const size = /^P5\s+(\d+)\s+(\d+)/.exec(header);
     const toPoints = 72 / dpi;
@@ -79,14 +82,18 @@ export function readByOcr(
   });
 }
 
+const reduced = (page: PageText): PageText => ({ ...page, ocrGap: 'reduced' });
+
 /**
  * A blurred or washed-out scan can read almost empty at 200 dpi while 300 dpi reads it well
  * (measured on a poor Arabic scan: nothing, then the whole question). Only such pages pay for
- * the second, slower reading; the richer of the two is kept.
+ * the second, slower reading; the richer of the two is kept. A second reading that fails leaves
+ * the first, said to be reduced: its words are never thrown away.
  */
 async function readSharpIfWeak(file: string, page: number, languages: string, first: PageText) {
   if (first.words.length >= WEAK_WORDS) return first;
-  const sharp = await readByOcr(file, page, languages, SHARP_DPI);
+  const sharp = await readByOcr(file, page, languages, SHARP_DPI).catch(() => null);
+  if (!sharp) return reduced(first);
   return sharp.words.length > first.words.length ? sharp : first;
 }
 
@@ -111,5 +118,6 @@ export async function readScan(
   const read = await readSharpIfWeak(file, page, languages, await readByOcr(file, page, languages));
   if (language !== 'auto' || !isRtlText(read.words.map((word) => word.text).join(' '))) return read;
   const arabic = OCR_LANGUAGES.ar;
-  return readSharpIfWeak(file, page, arabic, await readByOcr(file, page, arabic));
+  const again = await readByOcr(file, page, arabic).catch(() => null);
+  return again ? readSharpIfWeak(file, page, arabic, again) : reduced(read);
 }

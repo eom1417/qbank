@@ -59,13 +59,24 @@ function check(input: RolesInput, output: RolesOutput): string | null {
   return known ? null : `give a role for the lines shown (ids ${input.lines.join(', ')})`;
 }
 
-/** One region's lines as the model reads them; OCR lines are marked, the only ones it may fix. */
+/**
+ * One region's lines as the model reads them; OCR lines are marked, the only ones it may fix.
+ * Lines left out of the region (the middle of a long explanation) are said, never hidden.
+ */
 export function regionText(lines: readonly { id: number; text: string; ocr: boolean }[]): string {
-  return lines.map((line) => `${line.id}${line.ocr ? ' [ocr]' : ''}: ${line.text}`).join('\n');
+  return lines
+    .flatMap((line, at) => {
+      const before = lines[at - 1]?.id ?? line.id - 1;
+      const left = line.id - before - 1;
+      const gap = left > 0 ? [`(${left} lines of explanation not shown here)`] : [];
+      return [...gap, `${line.id}${line.ocr ? ' [ocr]' : ''}: ${line.text}`];
+    })
+    .join('\n');
 }
 
 export const rolesLesson: LessonCard<RolesInput, RolesOutput> = {
   id: 'D3.roles',
+  capability: ['detect', 'ocr'],
   level: 3,
   needs: 'text',
   version: 2,

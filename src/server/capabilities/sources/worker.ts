@@ -1,3 +1,5 @@
+import type { JobRow } from './adapters/import-repository.js';
+import { ClaimLost } from './adapters/claim-fence.js';
 import type { SourcesDeps } from './use-cases/deps.js';
 import { LEASE_MS, runImport } from './use-cases/run-import.js';
 
@@ -18,21 +20,46 @@ async function purgeExpired(deps: SourcesDeps) {
   await deps.steps.purgeExpired(deps.clock.now());
 }
 
+/** The deps one claimed job runs with: fenced by its claim (A2), or as they are in a unit test. */
+export type ClaimedDeps = (job: JobRow) => SourcesDeps;
+
+/**
+ * Runs one claimed job while renewing its lease, so a long stage (OCR of a scan, an AI step)
+ * is never taken again by another slot as if its worker had crashed. Renewal only extends, and
+ * only while the job carries this claim; a worker that lost it stops writing (A2 fencing).
+ */
+async function runLeased(deps: SourcesDeps, claimed: ClaimedDeps, job: JobRow) {
+  const renew = () =>
+    void deps.imports
+      .renewLease(job.id, job.claim_id ?? '', new Date(deps.clock.now().getTime() + LEASE_MS))
+      .then((held) => held || deps.log.error({ jobId: job.id }, 'import claim lost'))
+      .catch((err: unknown) => deps.log.error({ jobId: job.id, err }, 'lease renewal failed'));
+  const timer = setInterval(renew, LEASE_MS / 3);
+  try {
+    await runImport(claimed(job), job);
+  } catch (error) {
+    if (!(error instanceof ClaimLost)) throw error;
+    deps.log.error({ jobId: job.id }, 'import left to its new claim');
+  } finally {
+    clearInterval(timer);
+  }
+}
+
 /** One worker slot: runs jobs until none is runnable for it; returns how many it ran. */
-async function runSlot(deps: SourcesDeps): Promise<number> {
+async function runSlot(deps: SourcesDeps, claimed: ClaimedDeps): Promise<number> {
   let ran = 0;
   for (;;) {
     const job = await deps.imports.claimNext(deps.clock.now(), LEASE_MS);
     if (!job) return ran;
-    await runImport(deps, job);
+    await runLeased(deps, claimed, job);
     ran += 1;
   }
 }
 
 /** Runs every runnable job now on every slot, after the original sweep; returns how many ran. */
-async function drain(deps: SourcesDeps): Promise<number> {
+async function drain(deps: SourcesDeps, claimed: ClaimedDeps): Promise<number> {
   await purgeExpired(deps);
-  const slots = Array.from({ length: deps.workers }, () => runSlot(deps));
+  const slots = Array.from({ length: deps.workers }, () => runSlot(deps, claimed));
   return (await Promise.all(slots)).reduce((sum, ran) => sum + ran, 0);
 }
 
@@ -41,7 +68,11 @@ async function drain(deps: SourcesDeps): Promise<number> {
  * two of one account (M31, B2: the claim is fair across accounts). A job interrupted by a
  * restart is taken again when its lease runs out and resumes from its page checkpoints.
  */
-export function createImportWorker(deps: SourcesDeps, pollMs = 2000) {
+export function createImportWorker(
+  deps: SourcesDeps,
+  pollMs = 2000,
+  claimed: ClaimedDeps = () => deps,
+) {
   let timer: NodeJS.Timeout | null = null;
   let sweeping = false;
   let active = 0;
@@ -50,7 +81,7 @@ export function createImportWorker(deps: SourcesDeps, pollMs = 2000) {
   function fill() {
     while (active < deps.workers) {
       active += 1;
-      void runSlot(deps)
+      void runSlot(deps, claimed)
         .catch(() => 0)
         .finally(() => (active -= 1));
     }
@@ -68,7 +99,7 @@ export function createImportWorker(deps: SourcesDeps, pollMs = 2000) {
   }
 
   return {
-    drain: () => drain(deps),
+    drain: () => drain(deps, claimed),
     start() {
       timer ??= setInterval(() => void tick().catch(() => undefined), pollMs);
       timer.unref();

@@ -1,4 +1,5 @@
 import type { ChannelTables } from './schema-channels.js';
+import type { StudyTables } from './schema-study.js';
 import type { ImportTables } from './schema-import.js';
 import type { ColumnType, Generated } from 'kysely';
 
@@ -126,6 +127,8 @@ interface SourceTable {
   answers_for_source_id: ColumnType<string | null, string | null | undefined, string | null>;
   /** When the stored original is erased on its own (DEC-13); null keeps it. */
   original_expires_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
+  /** The book's year (M42): proposed from the file name, corrected by the owner; null unknown. */
+  edition_year: ColumnType<number | null, number | null | undefined, number | null>;
 }
 
 interface ImportJobTable {
@@ -164,6 +167,8 @@ interface ImportJobTable {
   error_code: string | null;
   attempts: Generated<number>;
   locked_until: Date | null;
+  /** The claim of the worker running the job (A2 fencing); a new id on every claim. */
+  claim_id: ColumnType<string | null, string | null | undefined, string | null>;
   created_at: Date;
   updated_at: Date;
   finished_at: Date | null;
@@ -299,6 +304,8 @@ interface MediaTable {
   /** Where it belongs (M34); null for a picture imported before placements (Q65). */
   placement: Generated<'question' | 'option' | 'explanation' | 'case' | null>;
   option_letter: Generated<string | null>;
+  /** The picture's content fingerprint (A2); null for one kept before it was recorded. */
+  sha256: ColumnType<string | null, string | null | undefined, string | null>;
 }
 
 export type StudyKind =
@@ -321,6 +328,8 @@ interface StudySessionTable {
   /** A total-time exam ends here, by the server's clock (FR-13-011). */
   deadline_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
   ended_by: ColumnType<'owner' | 'time' | null, string | null | undefined, string | null>;
+  /** Whose library the session studied when it is not the learner's own (M43). */
+  library_owner_id: ColumnType<string | null, string | null | undefined, string | null>;
 }
 
 interface StudyItemTable {
@@ -348,7 +357,7 @@ interface QuestionMarkTable {
   updated_at: Date;
 }
 
-export interface Database extends ChannelTables, ImportTables {
+export interface Database extends ChannelTables, ImportTables, StudyTables {
   account: AccountTable;
   auth_session: AuthSessionTable;
   bank: BankTable;

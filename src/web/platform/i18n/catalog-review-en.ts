@@ -40,7 +40,8 @@ export const reviewEn = {
   'review.reason.restored': 'Brought back: approve it again',
   'review.reason.reported': 'Reported while studying',
   'review.reason.duplicate': 'The same question is already in this bank',
-  'review.reason.reimport_differs': 'A new import reads your edited question differently',
+  'review.reason.reimport_differs':
+    'A new import reads a question you edited or approved differently',
   'review.decision.approve': 'Approve',
   'review.decision.defer': 'Leave for later',
   'review.decision.exclude': 'Hide from study',
@@ -75,6 +76,7 @@ export const reviewEn = {
   'editor.history': 'History',
   'editor.history.restore': 'Bring this version back',
   'editor.history.origin.import': 'Import',
+  'editor.history.origin.import_kept': 'Import, your answer kept',
   'editor.history.origin.answer_file': 'Answer file',
   'editor.history.origin.ai_accepted': 'AI answer accepted',
   'editor.history.origin.edit': 'Your edit',

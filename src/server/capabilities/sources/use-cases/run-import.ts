@@ -1,4 +1,5 @@
 import { runStep } from '../detection/progress.js';
+import type { OnStep } from '../detection/contract.js';
 import type { SourceLanguage } from '../../../../contracts/sources.js';
 import type { ImportStage } from '../../../platform/db/schema.js';
 import type { JobRow, PageRow, SourceRow } from '../adapters/import-repository.js';
@@ -8,7 +9,7 @@ import { hasUnreadableText, repairWithOcr } from '../domain/repair.js';
 import { screenQuestions, type PageReading } from '../domain/screening.js';
 import type { SourcesDeps } from './deps.js';
 import { applyAnswerFile } from './apply-answer-file.js';
-import { cropMedia, storeMedia } from './keep-media.js';
+import { cropMedia, storeMedia, withPictureMarks } from './keep-media.js';
 import { readSource } from './read-source.js';
 import { recheckOutcome, triageImport } from './triage-import.js';
 import { verifyWithAi } from './verify-with-ai.js';
@@ -21,7 +22,7 @@ import {
 import { aiFailed, readKeeping } from './pipeline-stops.js';
 import { keepBlocks, tierOf } from './pipeline-report.js';
 import { stepRecorder } from './import-steps.js';
-import { enhanceOf } from './manage-imports.js';
+import { enhanceOf, jobMay, jobPermits } from './job-permits.js';
 import { revokedKey } from '../adapters/measurements.js';
 
 /** A page with fewer words than this has no usable text layer: it is read as a scan. */
@@ -126,13 +127,15 @@ async function extractAndSave(deps: SourcesDeps, job: JobRow, source: SourceRow,
   const screened = screenQuestions(extracted, readings, reasons);
   const verified = await verifyWithAi(deps, job, file, screened);
   const place = { ownerId: job.owner_id, bankId: source.bank_id, sourceId: source.id };
-  await deps.questions.saveImported(place, verified.questions, deps.clock.now());
+  const marked = withPictureMarks(verified.questions, cropped);
+  await deps.questions.saveImported(place, marked, deps.clock.now());
+  // Before the AI's step: it must know which questions need a picture it is not shown (A1).
+  await storeMedia(deps, place, cropped, extracted);
   const triaged =
     job.ai_provider_id && verified.aiOutcome === 'done'
       ? await triageImport(deps, job, source.id)
       : null;
   await setStage(deps, job, 'matching');
-  await storeMedia(deps, place, cropped, extracted);
   return {
     pages,
     questions: verified.questions,
@@ -178,30 +181,35 @@ async function savePipeline(
   deps: SourcesDeps,
   job: JobRow,
   source: SourceRow,
-  context: { file: string; rows: PageRow[]; read: PipelineReading },
+  context: { file: string; rows: PageRow[]; read: PipelineReading; onStep: OnStep },
 ) {
   const pages = contentOf(context.rows, ['done', 'unreadable']);
   const { cropped, reasons } = await cropMedia(context.file, pages, context.read.media);
-  const questions = context.read.questions.map((question, index) => ({
-    ...question,
-    reasons: [...question.reasons, ...(reasons.get(index) ?? [])],
-  }));
+  const questions = withPictureMarks(
+    context.read.questions.map((question, index) => ({
+      ...question,
+      reasons: [...question.reasons, ...(reasons.get(index) ?? [])],
+    })),
+    cropped,
+  );
   await setStage(deps, job, 'verifying');
   const place = { ownerId: job.owner_id, bankId: source.bank_id, sourceId: source.id };
   await deps.questions.saveImported(place, questions, deps.clock.now());
   await deps.questions.saveImportExtras(place, questions, context.read.extras);
-  const triaged = job.ai_provider_id
-    ? await triageImport(deps, job, source.id)
-    : { aiOutcome: 'not_used' };
-  await setStage(deps, job, 'matching');
   await storeMedia(deps, place, cropped, questions);
-  return { questions, aiOutcome: triaged.aiOutcome };
+  const triaged = job.ai_provider_id
+    ? await triageImport(deps, job, source.id, context.onStep)
+    : { aiOutcome: 'not_used', aiDetail: null };
+  await setStage(deps, job, 'matching');
+  return { questions, aiOutcome: triaged.aiOutcome, aiDetail: triaged.aiDetail };
 }
 
 /** The capture choice of the job (M39, Q135): on unless the upload turned it off. */
-const captureOf = (job: JobRow) => enhanceOf(job).improveCapture !== false;
 
 /** The job's selected provider, or rule-only lessons when no AI was requested. */
+/** The AI features of reading the file (A2): the lessons' only reasons to open the AI. */
+const READING_FEATURES = ['map', 'detect', 'ocr', 'marks', 'recover'] as const;
+
 async function lessonsForJob(deps: SourcesDeps, job: JobRow) {
   const owner = {
     ownerId: job.owner_id,
@@ -215,13 +223,41 @@ async function lessonsForJob(deps: SourcesDeps, job: JobRow) {
     startTier: tierOf(job) ?? 'light',
     approved: (lesson: string, model: string) => !revoked.has(revokedKey(lesson, model)),
   };
-  // No AI chosen: the same detection with no model (M39). An AI chosen but gone fails (Z4).
-  return job.ai_provider_id ? openLessons(deps.ai, owner, rest) : rulesOnly(job.owner_id, rest);
+  // No AI feature of the reading chosen: the same detection with no model (M39, A2). An AI
+  // chosen but gone fails (Z4).
+  const permits = jobPermits(job);
+  return jobMay(permits, ...READING_FEATURES)
+    ? openLessons(deps.ai, { ...owner, permits }, rest)
+    : rulesOnly(job.owner_id, rest);
 }
 
-/** A file with unowned source defects cannot quietly finish as complete. */
+/** A file with unowned source defects cannot quietly finish as complete; a note is no defect. */
 function detectionStage(stage: ImportStage, issues: PipelineReading['issues']): ImportStage {
-  return stage === 'completed' && issues?.length ? 'needs_review' : stage;
+  return stage === 'completed' && issues?.some((issue) => !issue.harmless) ? 'needs_review' : stage;
+}
+
+/** The pages' kept readings, so a retry reads no page twice (Q16). */
+const readingsOf = (rows: readonly PageRow[]) =>
+  new Map(
+    rows.map((row) => [
+      row.page_no,
+      { reading: row.reading, unreadable: row.status === 'unreadable' },
+    ]),
+  );
+
+/** What the reading of a job may ask its AI (A2), how it maps the file (B), and its card. */
+function readingChoices(deps: SourcesDeps, job: JobRow, rows: PageRow[]) {
+  const permits = jobPermits(job);
+  const assistUses = { detect: jobMay(permits, 'detect'), ocr: jobMay(permits, 'ocr') };
+  return {
+    onStep: stepRecorder(deps, job.id),
+    captureAi: assistUses.detect || assistUses.ocr,
+    assistUses,
+    answerAi: jobMay(permits, 'marks'),
+    recoverAi: jobMay(permits, 'recover'),
+    mapping: { strategy: enhanceOf(job).mapping ?? 'local', ai: jobMay(permits, 'map') },
+    sourcePages: contentOf(rows, ['done', 'unreadable']),
+  };
 }
 
 /** M34: a question source read by the pipeline with the user's AI (Z4, Q16). */
@@ -230,20 +266,9 @@ async function pipelineOutcome(deps: SourcesDeps, job: JobRow, source: SourceRow
   const lessons = await lessonsForJob(deps, job);
   if (!lessons) return aiFailed('ai_not_ready', 'not_ready');
   const rows = await deps.imports.pages(job.id);
-  const readings = new Map(
-    rows.map((row) => [
-      row.page_no,
-      { reading: row.reading, unreadable: row.status === 'unreadable' },
-    ]),
-  );
+  const readings = readingsOf(rows);
   const pages = { from: source.page_from, to: source.page_to };
-  const captureAi = !!job.ai_provider_id && captureOf(job);
-  const steps = {
-    onStep: stepRecorder(deps, job.id),
-    captureAi,
-    answerAi: !!job.ai_provider_id,
-    sourcePages: contentOf(rows, ['done', 'unreadable']),
-  };
+  const steps = readingChoices(deps, job, rows);
   const reading = await readKeeping(deps, job, lessons, { file, pages, readings, ...steps });
   if (reading === null) return null;
   if ('failed' in reading) return reading.failed;
@@ -252,7 +277,12 @@ async function pipelineOutcome(deps: SourcesDeps, job: JobRow, source: SourceRow
     steps.onStep,
     'save',
     async () => {
-      const saved = await savePipeline(deps, job, source, { file, rows, read });
+      const saved = await savePipeline(deps, job, source, {
+        file,
+        rows,
+        read,
+        onStep: steps.onStep,
+      });
       return { saved, facts: await keepBlocks(deps, job, read) };
     },
     (result) => `${result.saved.questions.length}`,
@@ -266,7 +296,7 @@ async function pipelineOutcome(deps: SourcesDeps, job: JobRow, source: SourceRow
     questions_review: counts.review,
     ai_outcome: aiOutcome,
     error_code: stoppedBy ? 'ai_stopped' : errorOf(stage, counts.found),
-    ai_detail: detail,
+    ai_detail: detail ?? saved.aiDetail,
     ai_usage: usage,
     curriculum_version: CURRICULUM_VERSION,
     pipeline_facts: facts,

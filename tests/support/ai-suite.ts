@@ -1,4 +1,5 @@
-import type { createClient } from './client.js';
+import { NO_ENHANCEMENTS } from '../../src/contracts/ai-capabilities.js';
+import { ownerWithBank, type createClient } from './client.js';
 import { FAKE_INSTANCES, useFakeAiHost } from './fake-ai-host.js';
 import { runImports } from './imports.js';
 import { useReviewSuite, type SeedQuestion } from './questions.js';
@@ -11,6 +12,12 @@ export const lettered = (...texts: string[]) =>
     const letter = String.fromCharCode(65 + index);
     return { letter, label: `${letter}.`, text };
   });
+
+/** A re-check with the fake vision provider that only checks the answers. */
+export const VERIFY_ONLY = {
+  aiProviderId: FAKE_INSTANCES.vision,
+  enhance: { ...NO_ENHANCEMENTS, verifyAnswers: true },
+};
 
 /**
  * A suite whose app runs the user's AI on the fake host (DEC-33, DEC-34): seeding, a question's
@@ -26,11 +33,16 @@ export function useAiSuite() {
     const ids = await seed(owner, bankId, questions);
     return { ids, sourceId: (await rowOf(ids[0] ?? '')).source_id };
   };
+  /** A new owner whose bank holds these questions. */
+  const bankOf = async (questions: SeedQuestion[]) => {
+    const { owner, bankId } = await ownerWithBank(app());
+    return { owner, bankId, ...(await seeded(owner, bankId, questions)) };
+  };
   /** Starts a re-check, runs it, and returns its import report. */
   const recheckNow = async (owner: Browser, sourceId: string, body: object) => {
     const started = await owner.post(`/api/sources/${sourceId}/recheck`, body);
     await runImports(app());
     return { started, job: (await owner.get(`/api/imports/${started.json().id}`)).json() };
   };
-  return { app, rowOf, seeded, recheckNow, fakeHost, instance: FAKE_INSTANCES.vision };
+  return { app, rowOf, seeded, bankOf, recheckNow, fakeHost, instance: FAKE_INSTANCES.vision };
 }

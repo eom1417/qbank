@@ -26,6 +26,7 @@ import {
 } from './use-cases/operator-resets.js';
 
 export type { Actor } from './domain/account.js';
+export type { AccountContact } from './adapters/account-repository.js';
 export type { RequireActor } from './http/require-actor.js';
 export { toAccountResponse } from './http/presenters.js';
 export { loadPairingToken } from './adapters/pairing-token.js';

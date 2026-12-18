@@ -25,6 +25,9 @@ const promptOf = (s: Snapshot) =>
  * The user's own AI explains after the answer (FR-08-005, FR-08-006, FR-12-005): a separate,
  * labelled text, never the book's explanation and never shown before answering (UAT-043).
  */
+/** The user's own request authorizes this one feature only (A2). */
+const TUTOR = { allows: new Set(['tutor'] as const) };
+
 export async function explainWithAi(
   deps: StudyDeps,
   actor: Actor,
@@ -36,10 +39,11 @@ export async function explainWithAi(
   if (!item) throw new AppError('not_found');
   if (item.answered_at === null)
     throw new AppError('validation_failed', { position: 'not_answered' });
-  const provider = await deps.ai.openOwned(actor.accountId, target);
+  const provider = await deps.ai.openOwned(actor.accountId, target, TUTOR);
   if (!provider) throw new AppError('validation_failed', { instanceId: 'invalid_value' });
   const reply = await provider.generate({
     name: 'explanation',
+    capability: 'tutor',
     system: SYSTEM,
     parts: [{ type: 'text', text: promptOf(item.snapshot as Snapshot) }],
     schema: AiExplanation,

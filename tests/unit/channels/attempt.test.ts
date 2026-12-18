@@ -33,6 +33,8 @@ const question = (id: string, text = id): PoolQuestion => ({
   pictureIds: [],
   placed: { question: ['p1'], options: {}, explanation: ['p2'], case: null },
   exactKey: text,
+  sameAs: null,
+  provenance: { source: 'Book', year: null, page: 1, number: 1 },
 });
 
 const pool = ['q1', 'q2', 'q3', 'q4', 'q5'].map((id) => question(id));
@@ -54,11 +56,20 @@ describe('the draw of an attempt', () => {
     expect(drawn.map((q) => q.id).sort()).toEqual(['q1', 'q2']);
   });
 
-  it('never asks the same text twice, and refuses a pool too small', () => {
-    const twins = [question('a', 'same'), question('b', 'same'), question('c')];
+  it('never asks the same answered question twice, and refuses a pool too small', () => {
+    const copy = (id: string) => ({ ...question(id, 'same'), sameAs: 'same+B' });
+    const twins = [copy('a'), copy('b'), question('c')];
     expect(drawQuestions(twins, { size: 3, fixedQuestionIds: [] }, firstOf)).toBeNull();
     const drawn = drawQuestions(twins, { size: 2, fixedQuestionIds: [] }, firstOf) ?? [];
-    expect(new Set(drawn.map((q) => q.exactKey)).size).toBe(2);
+    expect(drawn.map((q) => q.id)).toContain('c');
+    expect(drawn.filter((q) => q.sameAs === 'same+B')).toHaveLength(1);
+  });
+
+  it('keeps the same text with another key, picture or case: they may differ (M43)', () => {
+    // sameAs is null when anything outside the text may differ; such questions are never merged.
+    const differing = [question('a', 'same'), question('b', 'same'), question('c')];
+    const drawn = drawQuestions(differing, { size: 3, fixedQuestionIds: [] }, firstOf) ?? [];
+    expect(drawn.map((q) => q.id).sort()).toEqual(['a', 'b', 'c']);
   });
 
   it('keeps a snapshot of exactly what is asked, with where each picture belongs (M34)', () => {

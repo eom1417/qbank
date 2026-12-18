@@ -1,5 +1,5 @@
 import type { SavedStudyNote, StudyNote } from '../../../../contracts/questions.js';
-import type { AiFailure, AiProvider } from '../../providers/index.js';
+import type { AiProvider } from '../../providers/index.js';
 import type { QuestionRow } from '../../questions/index.js';
 import { mapWithLimit } from '../../../platform/concurrency.js';
 import { batches } from '../domain/triage/batch.js';
@@ -10,7 +10,8 @@ import {
   studyNoteText,
   type ToNote,
 } from '../domain/triage/study-note.js';
-import { askBatch } from './ask-batch.js';
+import { askAll, firstById } from './ask-batch.js';
+import { addTally, emptyTally, type Tally } from './enhance-steps.js';
 import type { SourcesDeps } from './deps.js';
 import { asTriage, isOpen, type Option } from './triage-work.js';
 
@@ -21,13 +22,17 @@ const PER_REQUEST = 4;
 const NOTES_ONLY = 6;
 const DOUBTS = new Set(['no_answer', 'ai_disagrees', 'empty_stem', 'garbled_text']);
 
+/** The AI settled another answer than the file's: it waits for the user, but it is clear. */
+const correction = (row: QuestionRow, reason: string) =>
+  reason === 'ai_disagrees' && row.answer_evidence === 'ai_corrected';
+
 /** A question a student cannot learn from as printed: a topic review helps most here. */
 const incomplete = (row: QuestionRow) =>
   row.kind === 'essay' ||
   row.answer_letters.length === 0 ||
   row.answer_provenance === 'conflict' ||
   row.stem.trim().split(/\s+/).length < NOTES_ONLY ||
-  row.review_reasons.some((reason) => DOUBTS.has(reason));
+  row.review_reasons.some((reason) => DOUBTS.has(reason) && !correction(row, reason));
 
 const toNote = (row: QuestionRow, index: number): ToNote => ({
   question: asTriage(`q${index + 1}`, { stem: row.stem, options: row.options as Option[] }),
@@ -42,24 +47,32 @@ async function noteGroup(
   writer: AiProvider,
   group: { rows: QuestionRow[]; kind: SavedStudyNote['kind'] },
   deps: { checkLink(url: string): Promise<boolean>; save: Saver },
-): Promise<AiFailure | null> {
-  const items = group.rows.map(toNote);
+) {
   const researched = group.kind === 'topic_review';
-  const reply = await askBatch(writer, {
-    name: researched ? 'topic_review' : 'options_note',
-    system: researched ? TOPIC_REVIEW_PROMPT : OPTIONS_NOTE_PROMPT,
-    parts: [{ type: 'text', text: studyNoteText(items) }],
-    schema: StudyNotesReply,
-    research: researched,
-  });
-  if (!reply.ok) return reply.failure;
-  for (const { id, ...note } of reply.value.notes) {
-    const row = group.rows[items.findIndex((item) => item.question.id === id)];
-    if (!row) continue;
-    const sources = await checkedSources(note, deps.checkLink);
-    await deps.save(row, { ...note, sources, kind: group.kind, researched });
-  }
-  return null;
+  return askAll(
+    writer,
+    group.rows,
+    (part) => ({
+      name: researched ? 'topic_review' : 'options_note',
+      capability: researched ? 'topicReview' : 'explain',
+      system: researched ? TOPIC_REVIEW_PROMPT : OPTIONS_NOTE_PROMPT,
+      parts: [{ type: 'text', text: studyNoteText(part.map(toNote)) }],
+      schema: StudyNotesReply,
+      research: researched,
+    }),
+    async (part, value) => {
+      const saved: QuestionRow[] = [];
+      for (const { id, ...note } of firstById(value.notes)) {
+        const row = part[Number(id.slice(1)) - 1];
+        if (!row) continue;
+        const sources = await checkedSources(note, deps.checkLink);
+        await deps.save(row, { ...note, sources, kind: group.kind, researched });
+        saved.push(row);
+      }
+      return saved;
+    },
+    group.rows.length,
+  );
 }
 
 /** A cited link stays only when the page opens; the source's title stays either way. */
@@ -88,7 +101,7 @@ export async function writeNotes(
   owner: { ownerId: string; now: Date },
   rows: readonly QuestionRow[],
   settings: NoteSettings,
-): Promise<AiFailure | null> {
+): Promise<{ topics: Tally; options: Tally }> {
   const open = rows.filter((row) => isOpen(row) && !row.multi_select && row.study_note === null);
   const topics = settings.topicReview ? open.filter(incomplete) : [];
   const options = settings.explainOptions
@@ -102,8 +115,18 @@ export async function writeNotes(
     ...topics.map((row) => ({ rows: [row], kind: 'topic_review' as const })),
     ...batches(options, PER_REQUEST).map((group) => ({ rows: group, kind: 'options' as const })),
   ];
-  const failures = await mapWithLimit(groups, RESEARCHING, (group) =>
+  const runs = await mapWithLimit(groups, RESEARCHING, (group) =>
     noteGroup(settings.writer, group, io),
   );
-  return failures.find((failure) => failure !== null) ?? null;
+  const tallyOf = (kind: SavedStudyNote['kind'], applicable: number) =>
+    runs
+      .filter((_, index) => groups[index]?.kind === kind)
+      .reduce<Tally>(
+        (sum, run) => addTally(sum, { applicable: 0, ...run }),
+        emptyTally(applicable),
+      );
+  return {
+    topics: tallyOf('topic_review', topics.length),
+    options: tallyOf('options', options.length),
+  };
 }

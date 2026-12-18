@@ -1,4 +1,8 @@
-/** How the answer key was found; the order of trust is source > manual > ai_suggested. */
+/**
+ * How the answer key was found; the order of trust is source > manual > ai_suggested. An answer
+ * only the AI gives is `ai_suggested` until the user accepts it, however many models agree
+ * (DEC-33, A1). `ai_verified` is written no more: it names answers settled before that rule.
+ */
 export type AnswerProvenance =
   'source' | 'manual' | 'ai_suggested' | 'ai_verified' | 'conflict' | 'missing';
 
@@ -41,7 +45,22 @@ export type ReviewReason =
   /** M36 (Q106): text shaped like a question was left unread after it; one may be missing. */
   | 'unread_question_text'
   /** M39: the detection's own check is not sure of this question; its parts need a look. */
-  | 'detection_doubt';
+  | 'detection_doubt'
+  /** M41: an option holds the explanation or an answer line, or a table lost its headers. */
+  | 'malformed_options';
+
+/** Reasons about which answer is right: the user settles them by accepting an answer. */
+export const ANSWER_DISPUTES: ReadonlySet<string> = new Set([
+  'no_answer',
+  'ai_suggested',
+  'ai_disagrees',
+  'key_conflict',
+  'explanation_conflict',
+  'answer_conflict',
+  'key_doubt',
+  'mark_unclear',
+  'single_signal',
+]);
 
 /** A question's text and answer, as a write sets them (restoring, the AI triage). */
 export interface QuestionContent {
@@ -70,6 +89,19 @@ export interface ImportedQuestion {
   /** The author's explanation as printed, never mixed with generated text (FR-07-009). */
   explanation: string | null;
   reasons: ReviewReason[];
+  /** The shared case the question needs, to compare with the one an answer was accepted on. */
+  caseText?: string | null;
+  /** Its pictures in reading order, to compare with those an answer was approved on (A2). */
+  pictures?: readonly PictureMark[];
+}
+
+/** What tells one kept picture from another: where it is shown, its size and its content. */
+export interface PictureMark {
+  placement: string | null;
+  width: number;
+  height: number;
+  /** Null for a picture kept before fingerprints were recorded. */
+  sha256: string | null;
 }
 
 /**
@@ -110,6 +142,8 @@ export interface ImportedMedia {
   placement: MediaPlacement | null;
   /** The option's letter when `placement` is `option`, else null. */
   optionLetter: string | null;
+  /** The content fingerprint of the stored picture (A2). */
+  sha256?: string;
 }
 
 /**
@@ -141,10 +175,15 @@ export interface EligibilityInputs {
   aiAccepted: boolean;
 }
 
+/** An answer only the user's AI gives: a suggestion until the user accepts it (DEC-33, DEC-50). */
+export const isAiProvenance = (provenance: AnswerProvenance) =>
+  provenance === 'ai_suggested' || provenance === 'ai_verified';
+
 /**
  * Eligible only with an answer the source gives (or the user set, or the user accepted from
- * their AI, or the triage verified, DEC-33) and nothing left to review (FR-11-002, FR-07-003). Essays stay detected: they have
- * no key to study with yet. Exclusion is the user's decision only (M7).
+ * their AI: a legacy `ai_verified` answer has no exemption, DEC-50) and nothing left to review
+ * (FR-11-002, FR-07-003). Essays stay detected: they have no key to study with yet. Exclusion is
+ * the user's decision only (M7).
  */
 export function eligibilityOf(question: EligibilityInputs): Eligibility {
   if (question.reasons.some(holdsForReview)) return 'needs_review';
@@ -153,7 +192,6 @@ export function eligibilityOf(question: EligibilityInputs): Eligibility {
   const trusted =
     question.provenance === 'source' ||
     question.provenance === 'manual' ||
-    question.provenance === 'ai_verified' ||
-    (question.provenance === 'ai_suggested' && question.aiAccepted);
+    (isAiProvenance(question.provenance) && question.aiAccepted);
   return trusted ? 'eligible' : 'needs_review';
 }

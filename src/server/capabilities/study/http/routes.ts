@@ -6,6 +6,8 @@ import {
   FlagRequest,
   SubmitRequest,
   PositionRequest,
+  FacetsRequest,
+  type FacetsResponse,
   PreviewRequest,
   StartSessionRequest,
 } from '../../../../contracts/study.js';
@@ -14,6 +16,8 @@ import type { RequireActor } from '../../identity/index.js';
 import { explainWithAi } from '../use-cases/ai-explanation.js';
 import { dueToday, questionMastery, topicPriorities } from '../use-cases/plan.js';
 import { registerAnalyticsRoutes } from './analytics-routes.js';
+import { registerInviteRoutes } from './invite-routes.js';
+import { registerRoundRoutes } from './round-routes.js';
 import {
   answerImpact,
   examState,
@@ -28,6 +32,7 @@ import {
   activeSessions,
   finishSession,
   getSession,
+  facets,
   preview,
   setPosition,
   startSession,
@@ -46,6 +51,10 @@ function registerSessionRoutes(app: FastifyInstance, deps: StudyDeps, requireAct
   app.post('/api/study/preview', async (request) => {
     const { scope, kind } = parseInput(PreviewRequest, request.body);
     return preview(deps, await requireActor(request), scope, kind);
+  });
+  app.post('/api/study/facets', async (request): Promise<FacetsResponse> => {
+    const { scope } = parseInput(FacetsRequest, request.body);
+    return facets(deps, await requireActor(request), scope);
   });
   app.post('/api/study/sessions', async (request, reply) => {
     const actor = await requireActor(request);
@@ -176,4 +185,6 @@ export function registerStudyRoutes(
   registerExamRoutes(app, deps, requireActor);
   registerPlanRoutes(app, deps, requireActor);
   registerAnalyticsRoutes(app, deps, requireActor);
+  registerInviteRoutes(app, deps, requireActor);
+  registerRoundRoutes(app, deps, requireActor);
 }

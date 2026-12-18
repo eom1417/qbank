@@ -1,24 +1,25 @@
-import { useCallback, type FormEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { type FormEvent } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import type { StudyKind } from '../../../contracts/study.js';
 import {
   Alert,
   Button,
+  buttonClass,
   Card,
   Checkbox,
   Heading,
   MutedText,
   NarrowColumn,
+  Row,
   SelectField,
-  Stack,
   TextField,
 } from '../../design-system/index.js';
-import { useQuery } from '../../platform/api/use-query.js';
 import { useAction } from '../../platform/forms/use-submit.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
-import { fetchBanks } from '../library/api.js';
 import { startExam, startStudy } from './api.js';
 import { ExamOptions, timingOf } from './ExamOptions.js';
+import { LibraryBanks } from './LibraryBanks.js';
+import { ScopeFields } from './ScopeFields.js';
 import { SharesFields } from './SharesFields.js';
 import { useStudySetup } from './use-study-setup.js';
 
@@ -58,21 +59,13 @@ type Setup = ReturnType<typeof useStudySetup>;
 /** The banks, kind, number and favourites of the session. */
 function SetupFields({ setup }: { setup: Setup }) {
   const { t } = useI18n();
-  const banks = useQuery(useCallback(() => fetchBanks(), [])).state;
   return (
     <>
-      <Stack>
-        <MutedText>{t('study.setup.banks')}</MutedText>
-        {banks.status === 'ready' &&
-          banks.data.banks.map((bank) => (
-            <Checkbox
-              key={bank.id}
-              label={bank.name}
-              checked={setup.bankIds.includes(bank.id)}
-              onChange={() => setup.toggleBank(bank.id)}
-            />
-          ))}
-      </Stack>
+      <LibraryBanks
+        bankIds={setup.bankIds}
+        onToggle={setup.toggleBank}
+        onLibrary={setup.clearBanks}
+      />
       <SelectField
         label={t('study.setup.kind')}
         value={setup.kind}
@@ -100,16 +93,18 @@ function SetupFields({ setup }: { setup: Setup }) {
 function useStart(setup: Setup) {
   const navigate = useNavigate();
   return useAction(async () => {
+    const scope = setup.scope;
+    if (scope === null) return;
     if (setup.mode === 'exam') {
       const exam = await startExam(
-        setup.scope,
+        scope,
         setup.kind,
         setup.size,
         timingOf(setup.timing, setup.amount),
       );
       return void navigate(`/exam/sessions/${exam.id}`);
     }
-    const session = await startStudy(setup.scope, setup.kind, setup.size, setup.shares);
+    const session = await startStudy(scope, setup.kind, setup.size, setup.shares);
     void navigate(`/study/sessions/${session.id}`);
   });
 }
@@ -131,6 +126,21 @@ function ModeField({ setup }: { setup: Setup }) {
   );
 }
 
+/** Studying with others: invitations (M43), weekly reviews and monthly assessments (M45–M46). */
+function TogetherLinks() {
+  const { t } = useI18n();
+  return (
+    <Row>
+      <Link className={buttonClass('secondary')} to="/study/invites">
+        {t('invites.link')}
+      </Link>
+      <Link className={buttonClass('secondary')} to="/study/rounds">
+        {t('rounds.link')}
+      </Link>
+    </Row>
+  );
+}
+
 /** Choosing banks, kind and number, then starting (UI-13, JY-07). */
 export function StudySetupScreen() {
   const { t } = useI18n();
@@ -145,10 +155,12 @@ export function StudySetupScreen() {
   return (
     <NarrowColumn>
       <Heading>{t('study.setup.title')}</Heading>
+      <TogetherLinks />
       <Card>
         <form className="qb-stack" onSubmit={submit} noValidate>
           <ModeField setup={setup} />
           <SetupFields setup={setup} />
+          <ScopeFields choices={setup.choices} />
           {setup.kind === 'smart_mix' && (
             <SharesFields shares={setup.shares} groups={setup.groups} onChange={setup.setShares} />
           )}

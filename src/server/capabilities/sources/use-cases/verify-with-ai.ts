@@ -1,3 +1,4 @@
+import { jobMay, jobPermits } from './job-permits.js';
 import type { AiProvider } from '../../providers/index.js';
 import type { ImportedQuestion } from '../../questions/index.js';
 import type { JobRow } from '../adapters/import-repository.js';
@@ -24,13 +25,13 @@ const withoutReason = (question: ImportedQuestion, reason: string) =>
 function applyMark(question: ImportedQuestion, letter: string | null): ImportedQuestion {
   if (letter === null) return question;
   if (question.answer === null) {
-    // A hand mark the AI saw on the page is the file's answer (DEC-34).
-    const reasons = withoutReason(question, 'no_answer');
+    // A hand mark only the AI saw is its suggestion: the user accepts it or not (DEC-33).
+    const reasons = [...withoutReason(question, 'no_answer'), 'ai_suggested' as const];
     return {
       ...question,
       answer: letter,
       answers: [letter],
-      provenance: 'source',
+      provenance: 'ai_suggested',
       evidence: 'ai_mark',
       reasons,
     };
@@ -74,8 +75,10 @@ export async function verifyWithAi(
   file: string,
   questions: ImportedQuestion[],
 ): Promise<Verified> {
-  if (!job.ai_provider_id) return { questions, aiOutcome: 'not_used' };
-  const provider = await deps.ai.openOwned(job.owner_id, aiTargetOf(job));
+  const permits = jobPermits(job);
+  // Reading the hand marks is its own choice (A2): no other feature opens the AI here.
+  if (!jobMay(permits, 'marks')) return { questions, aiOutcome: 'not_used' };
+  const provider = await deps.ai.openOwned(job.owner_id, aiTargetOf(job), permits);
   if (!provider) return { questions, aiOutcome: 'not_ready' };
   return askAll(file, provider, questions);
 }

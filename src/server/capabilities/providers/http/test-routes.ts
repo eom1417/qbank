@@ -24,10 +24,13 @@ export function registerModelTestRoute(
     if (!target.success) throw new AppError('validation_failed', { instanceId: 'invalid_value' });
     const result = await kitProvider(client, owner, target.data).generate({
       name: 'model_test',
+      capability: 'connection',
       system: 'This is a connection test.',
       parts: [{ type: 'text', text: 'Reply with {"ok": true}.' }],
       schema: Pong,
     });
-    return { status: result.ok ? 'ready' : result.failure };
+    if (result.ok) return { status: 'ready' };
+    // A one-line test is never too large; a refusal of it is not a size problem.
+    return { status: result.failure === 'too_large' ? 'unexpected' : result.failure };
   });
 }

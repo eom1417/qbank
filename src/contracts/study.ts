@@ -12,7 +12,12 @@ export const StudyScope = z
     chapterIds: Ids.optional(),
     topicIds: Ids.optional(),
     sourceIds: Ids.optional(),
+    /** Topics: any of these tags (M41 labels or the owner's). */
     tagIds: Ids.optional(),
+    /** Systems (M42): any of these tags, and also one of `tagIds` when both are chosen. */
+    systemTagIds: Ids.optional(),
+    /** Only questions with no tag at all: the unclassified ones (M42). */
+    untaggedOnly: z.boolean().optional(),
     flaggedOnly: z.boolean().optional(),
     favoritesOnly: z.boolean().optional(),
   })
@@ -45,6 +50,32 @@ export const PreviewResponse = z
   .object({ available: z.number().int(), groups: MixCounts.optional() })
   .strict();
 export type PreviewResponse = z.infer<typeof PreviewResponse>;
+
+/**
+ * What the chosen banks and sources hold to filter by (M42): each tag's number of studiable
+ * questions there, and how many have no tag; tags elsewhere are not offered.
+ */
+export const FacetsRequest = z.object({ scope: StudyScope }).strict();
+export const FacetsResponse = z
+  .object({
+    tags: z.array(
+      z.object({ id: z.uuid(), name: z.string(), questions: z.number().int() }).strict(),
+    ),
+    untagged: z.number().int(),
+  })
+  .strict();
+export type FacetsResponse = z.infer<typeof FacetsResponse>;
+
+/** Where a studied question comes from (M42): the book, its year, the page and the number. */
+export const Provenance = z
+  .object({
+    source: z.string(),
+    year: z.number().int().nullable(),
+    page: z.number().int(),
+    number: z.number().int(),
+  })
+  .strict();
+export type Provenance = z.infer<typeof Provenance>;
 
 /**
  * An exam's timing, shown with its rules before starting (FR-13-002…005): none, a total time,
@@ -138,6 +169,8 @@ export const ItemResponse = z
     solution: Solution.nullable(),
     /** Why a Smart Mix chose this question (FR-14-008). */
     reason: z.enum(['new', 'weak', 'due']).nullable(),
+    /** Its book, year, page and number (M42); in an exam only once the solution is shown. */
+    provenance: Provenance.nullable(),
     /** An exam answer saved so far (never graded before submission). */
     saved: z.array(z.string()),
     /** This exam item's own flag (FR-13-009). */

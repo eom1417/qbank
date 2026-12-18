@@ -9,7 +9,7 @@ import {
   useImportSuite,
 } from '../support/imports.js';
 import { seedQuestions } from '../support/questions.js';
-import { NO_ENHANCEMENTS } from '../../src/contracts/sources.js';
+import { NO_ENHANCEMENTS } from '../../src/contracts/ai-capabilities.js';
 
 const fakeHost = useFakeAiHost();
 const { app, fixtures } = useImportSuite({ aiHost: () => fakeHost().settings });
@@ -91,8 +91,8 @@ describe('deleting the original file (FR-19-001)', () => {
 });
 
 const ownerWithAi = () => ownerWithBank(app());
-/** The answers checked by the triage, nothing else improved (DEC-34). */
-const VERIFY = JSON.stringify({ ...NO_ENHANCEMENTS, verifyAnswers: true });
+/** Hand marks read and the answers checked by the triage, nothing else improved (DEC-34, A2). */
+const VERIFY = JSON.stringify({ ...NO_ENHANCEMENTS, readMarks: true, verifyAnswers: true });
 
 /** Imports the Arabic fixture with the given AI connection and runs it. */
 async function importWithAi(owner: Browser, bankId: string, providerId: string) {
@@ -110,9 +110,9 @@ describe("the user's AI on top of the rules (cascade, DEC-30)", () => {
     const { owner, bankId } = await ownerWithAi();
     const job = await importWithAi(owner, bankId, FAKE_INSTANCES.vision);
     expect((await owner.get(`/api/imports/${job.id}`)).json()).toMatchObject({
-      stage: 'completed',
+      stage: 'needs_review',
       aiOutcome: 'done',
-      questionsReview: 0,
+      questionsReview: 2,
     });
     const rows = await app
       .db()
@@ -125,8 +125,8 @@ describe("the user's AI on top of the rules (cascade, DEC-30)", () => {
     expect(
       rows.map((q) => [q.answer_letter, q.file_answer, q.answer_provenance, q.status]),
     ).toEqual([
-      ['D', 'A', 'ai_verified', 'eligible'],
-      ['C', 'A', 'ai_verified', 'eligible'],
+      ['D', null, 'ai_suggested', 'needs_review'],
+      ['C', null, 'ai_suggested', 'needs_review'],
       [null, null, 'missing', 'detected'],
     ]);
     expect(fakeHost().asks.at(-1)?.ownerSession).toMatch(/^account:/);
@@ -174,6 +174,7 @@ describe('choosing the model for an import', () => {
       uploadFile(app(), owner.cookie(), bankId, fixtures().arabic, {
         aiProviderId: FAKE_INSTANCES.vision,
         aiMode: 'verify',
+        aiEnhance: VERIFY,
         aiModel,
       });
     const refused = await upload('not-offered');

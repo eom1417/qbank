@@ -7,15 +7,18 @@ import { ExamMoves } from '../exam-ui/ExamMoves.js';
 import { ExamProgress } from '../exam-ui/ExamProgress.js';
 import { QuestionCard } from '../exam-ui/QuestionCard.js';
 import { SaveState } from '../exam-ui/SaveState.js';
-import { mediaUrl } from './api.js';
+import { pictureUrlOf } from './api.js';
 import { useExam } from './use-exam.js';
+import { ProvenanceLine } from './ProvenanceLine.js';
 
 /** The question with no hint of its answer: no marks, no explanation (FR-13-006, UAT-051). */
 function ExamQuestion({
   item,
+  pictureUrl,
   onChoose,
 }: {
   item: ItemResponse;
+  pictureUrl(id: string): string;
   onChoose(chosen: string[]): void;
 }) {
   const { t } = useI18n();
@@ -23,13 +26,14 @@ function ExamQuestion({
   return (
     <QuestionCard
       question={item}
-      pictureUrl={mediaUrl}
+      pictureUrl={pictureUrl}
       choices={choices}
       selected={item.saved}
       disabled={!item.changeable}
       onChoose={onChoose}
     >
       {!item.changeable && <MutedText>{t('exam.locked')}</MutedText>}
+      <ProvenanceLine provenance={item.provenance} />
     </QuestionCard>
   );
 }
@@ -53,7 +57,11 @@ export function ExamScreen() {
         secondsLeft={state.secondsLeft}
         onZero={onZero}
       />
-      <ExamQuestion item={item} onChoose={(chosen) => void exam.choose(chosen)} />
+      <ExamQuestion
+        item={item}
+        pictureUrl={pictureUrlOf(sessionId)}
+        onChoose={(chosen) => void exam.choose(chosen)}
+      />
       <SaveState status={exam.saving} />
       <ExamMoves
         position={item.position}

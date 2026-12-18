@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest';
+import { missingPicture } from '../../../src/server/capabilities/sources/domain/pipeline/missing-picture.js';
+import { pipelineReasons } from '../../../src/server/capabilities/sources/domain/pipeline/statuses.js';
+import type { PipelinePicture } from '../../../src/server/capabilities/sources/domain/pipeline/question.js';
+import { pipelineQuestion } from '../../support/lesson-world.js';
+
+const picture = (placement: PipelinePicture['placement']): PipelinePicture => ({
+  unitId: 'u1',
+  spot: { page: 1, box: { x0: 0, y0: 0, x1: 9, y1: 9 } },
+  placement,
+  optionLetter: null,
+  imageClass: 'figure',
+});
+const asks = (stem: string, pictures: PipelinePicture[] = []) =>
+  pipelineQuestion('ABCD', { stem, pictures });
+
+describe('a question that points at a picture it does not have (A1)', () => {
+  it.each([
+    'His ECG is shown. What is the diagnosis?',
+    'The ultrasound is shown in the Figure. What is the next step?',
+    'What is the lesion in this image?',
+    'Based on the following chest X-ray, what is the diagnosis?',
+    'ما التشخيص حسب الصورة التالية؟',
+  ])('is held: %s', (stem) => {
+    expect(pipelineReasons(asks(stem))).toContain('media_not_kept');
+  });
+
+  it.each([
+    'An X-ray shows a pleural effusion. What is the next step?',
+    'Which of the following ECG changes is typical of hyperkalemia?',
+    'The following MRI findings suggest which disease?',
+    'Which finding is seen on ultrasound?',
+    'The laboratory results are shown below. What is the diagnosis?',
+  ])('is not one that only names an examination: %s', (stem) => {
+    expect(missingPicture(asks(stem))).toBe(false);
+  });
+
+  it('has it when a picture was found for the question or its case, not for its explanation', () => {
+    const stem = 'What is the lesion in this image?';
+    expect(missingPicture(asks(stem, [picture('question')]))).toBe(false);
+    expect(missingPicture(asks(stem, [picture('case')]))).toBe(false);
+    expect(missingPicture(asks(stem, [picture('explanation')]))).toBe(true);
+  });
+
+  it('is found by its shared case too', () => {
+    const question = pipelineQuestion('AB', { caseText: 'A child whose ECG is shown below.' });
+    expect(missingPicture(question)).toBe(true);
+  });
+});

@@ -2,6 +2,10 @@ import { localEn } from './catalog-local-en.js';
 import { reviewEn } from './catalog-review-en.js';
 import { duplicatesEn } from './catalog-duplicates-en.js';
 import { studyEn } from './catalog-study-en.js';
+import { goalsEn } from './catalog-goals-en.js';
+import { roundsEn } from './catalog-rounds-en.js';
+import { invitesEn } from './catalog-invites-en.js';
+import { scopeEn } from './catalog-scope-en.js';
 import { examEn } from './catalog-exam-en.js';
 import { planEn } from './catalog-plan-en.js';
 import { analyticsEn } from './catalog-analytics-en.js';
@@ -32,6 +36,10 @@ export const en = {
   ...reviewEn,
   ...duplicatesEn,
   ...studyEn,
+  ...invitesEn,
+  ...goalsEn,
+  ...roundsEn,
+  ...scopeEn,
   ...examEn,
   ...planEn,
   ...analyticsEn,
@@ -259,6 +267,8 @@ export const en = {
   'ai.status.model_missing': 'Your key cannot use this model. Load the models list and pick one.',
   'ai.status.invalid_output':
     'The model replied, but not in the expected format. Try again or choose another model.',
+  'ai.status.too_large':
+    'A request was larger than the AI host accepts, so it was split, never sent as it was.',
   'ai.status.unexpected': 'The server gave an unexpected answer. Check the address.',
   'ai.estimate.approval': 'You will be asked to approve this task first:',
   'ai.reason.over_page_limit': 'more pages than your limit',

@@ -1,6 +1,7 @@
-import type { DetectionIssue } from '../../../../contracts/detection.js';
+import type { AssistFacts, DetectionIssue } from '../../../../contracts/detection.js';
 import type { Detection } from '../detection/contract.js';
 import { decideAnswer } from '../domain/answer-decision.js';
+import { expectsOptions } from '../domain/defects.js';
 import { asksForSeveral } from '../domain/key-lines.js';
 import type { PipelinePicture, PipelineQuestion } from '../domain/pipeline/question.js';
 import { evidenceOf } from '../domain/pipeline/statuses.js';
@@ -9,7 +10,7 @@ import type { KeptLink, MediaPlace } from './keep-media.js';
 
 /** The answer as the shared decision owner settles it from the question's evidence. */
 function decisionOf(question: PipelineQuestion, evidence: ReturnType<typeof evidenceOf>) {
-  const marked = evidence === 'pen_mark' || evidence === 'single_option' ? evidence : null;
+  const marked = evidence === 'answer_key' ? null : evidence;
   return decideAnswer({
     letters: question.options.map((option) => option.letter),
     marked: { answer: marked ? (question.answers[0] ?? null) : null, evidence: marked },
@@ -26,7 +27,8 @@ export function asExtractedQuestion(question: PipelineQuestion): ExtractedQuesti
     number: question.number,
     page: question.page,
     stem: question.stem,
-    kind: question.options.length === 0 ? 'essay' : 'mcq',
+    // An optionless question that should have had options lost them: it is held, never open (M41).
+    kind: question.options.length === 0 && !expectsOptions(question) ? 'essay' : 'mcq',
     options: question.options.map(({ letter, label, text }) => ({ letter, label, text })),
     answer: decision.answers[0] ?? null,
     answers: decision.answers,
@@ -71,10 +73,27 @@ export function asKeptLinks(questions: readonly PipelineQuestion[]): KeptLink[] 
 /** The exact source locations survive question conversion and are visible without an AI. */
 export function asDetectionIssues(detection: Detection): DetectionIssue[] {
   return detection.doubts.map((doubt) => ({
-    ...doubt,
+    check: doubt.check,
+    detail: doubt.detail,
     question:
       doubt.question === null ? null : (detection.questions[doubt.question]?.number ?? null),
-    pages: [...new Set(doubt.lines.flatMap((id) => detection.file.lines[id]?.page ?? []))],
+    pages: doubt.pages ?? [
+      ...new Set(doubt.lines.flatMap((id) => detection.file.lines[id]?.page ?? [])),
+    ],
     lines: doubt.lines.map((id) => id + 1),
+    ...(doubt.harmless ? { harmless: true } : {}),
   }));
+}
+
+/** What became of the AI's regions: the ones set aside, by place and reason, never by words. */
+export function asAssistFacts({ assist, file }: Detection): AssistFacts | null {
+  if (!assist) return null;
+  return {
+    accepted: assist.accepted,
+    rejected: assist.rejected.map(({ lines, reason }) => ({
+      reason,
+      pages: [...new Set(lines.flatMap((id) => file.lines[id]?.page ?? []))],
+      lines: lines.map((id) => id + 1),
+    })),
+  };
 }

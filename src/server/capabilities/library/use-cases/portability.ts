@@ -16,6 +16,12 @@ export interface RestoreMaps {
   tags: Map<string, string>;
 }
 
+/** The id of the account's tag with this name, whatever its case. */
+async function takenId(deps: LibraryDeps, ownerId: string, key: string) {
+  const tags = await deps.tags.list(ownerId);
+  return tags.find((tag) => tag.name.toLocaleLowerCase() === key)?.id ?? null;
+}
+
 /** The account's tags of these names (any case), created when missing: lower-case name → id. */
 export async function restoreTags(deps: LibraryDeps, ownerId: string, names: readonly string[]) {
   const tags = new Map(
@@ -25,8 +31,10 @@ export async function restoreTags(deps: LibraryDeps, ownerId: string, names: rea
     const key = name.toLocaleLowerCase();
     if (tags.has(key)) continue;
     const id = deps.newId();
-    await deps.tags.insert({ id, name, ownerId, createdAt: deps.clock.now() });
-    tags.set(key, id);
+    const made = await deps.tags.insert({ id, name, ownerId, createdAt: deps.clock.now() });
+    // Made meanwhile by another run (the unique name index): that tag, never an unsaved id.
+    const taken = made === 'name_taken' ? await takenId(deps, ownerId, key) : null;
+    if (made === 'created' || taken) tags.set(key, taken ?? id);
   }
   return tags;
 }

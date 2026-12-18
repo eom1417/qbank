@@ -70,7 +70,7 @@ const PAUSE_MS: Partial<Record<AiFailure, number>> = {
   rate_limited: 2 * 60_000,
 };
 /** A failed call that counts as a wrong answer: it is retried and escalated like one. */
-const ANSWER_FAILURES = new Set<AiFailure>(['invalid_output', 'unreachable']);
+const ANSWER_FAILURES = new Set<AiFailure>(['invalid_output', 'unreachable', 'too_large']);
 /** Image tokens per pixel, and characters per text token, when the provider reports no usage. */
 const PIXELS_PER_TOKEN = 750;
 const CHARS_PER_TOKEN = 4;
@@ -110,7 +110,11 @@ function requestFor<I, O>(
   const vision = card.needs === 'vision' || items.some((item) => item.image !== null);
   const texts = card.needs === 'vision' ? null : items.map((item) => item.text ?? '');
   const prompt = buildPrompt(card, { count: items.length, texts }, corrections);
-  const base = { name: `lesson_${card.id.replace(/\W/g, '_')}`, system: prompt.system };
+  const base = {
+    name: `lesson_${card.id.replace(/\W/g, '_')}`,
+    capability: card.capability,
+    system: prompt.system,
+  };
   const schema = replySchema(card);
   const textPart = { type: 'text' as const, text: prompt.text };
   if (!vision) return { request: { ...base, schema, parts: [textPart] }, pixels: 0 };

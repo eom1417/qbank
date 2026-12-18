@@ -1,9 +1,11 @@
+import { z } from 'zod';
 import type { AiTarget } from '../../../contracts/providers.js';
 import { ReportsResponse } from '../../../contracts/review.js';
 import {
   ActiveSessionsResponse,
   AnswerImpactResponse,
   DueResponse,
+  FacetsResponse,
   TopicsResponse,
   type MixShares,
   ExamStateResponse,
@@ -17,6 +19,11 @@ import {
   type StudyKind,
   type StudyScope,
 } from '../../../contracts/study.js';
+import {
+  BooksResponse,
+  InviteCreated,
+  InviteListResponse,
+} from '../../../contracts/study-invites.js';
 import { apiRequest } from '../../platform/api/client.js';
 
 const session = (id: string) => `/api/study/sessions/${id}`;
@@ -27,6 +34,14 @@ export const previewStudy = (scope: StudyScope, kind: StudyKind, shares?: MixSha
     kind,
     ...(shares ? { shares } : {}),
   });
+
+/** The tags the chosen banks and sources hold, with counts (M42). */
+/** The question books of these banks, from whichever library they are (M43). */
+export const fetchBooks = (bankIds: readonly string[]) =>
+  apiRequest('POST', '/api/study/books', BooksResponse, { bankIds });
+
+export const fetchFacets = (scope: StudyScope) =>
+  apiRequest('POST', '/api/study/facets', FacetsResponse, { scope });
 
 export const startStudy = (scope: StudyScope, kind: StudyKind, size: number, shares?: MixShares) =>
   apiRequest('POST', '/api/study/sessions', SessionResponse, {
@@ -53,7 +68,9 @@ export const fetchItem = (id: string, position: number) =>
   apiRequest('GET', `${session(id)}/items/${position}`, ItemResponse);
 
 /** Where a question's picture is shown from (the owner's own media). */
-export const mediaUrl = (id: string) => `/api/media/${id}`;
+/** A picture of a session, served only where that session shows it (M43). */
+export const pictureUrlOf = (sessionId: string) => (id: string) =>
+  `/api/study/sessions/${sessionId}/pictures/${id}`;
 
 export const sendAnswer = (id: string, position: number, chosen: string[], seconds: number) =>
   apiRequest('POST', `${session(id)}/items/${position}/answer`, ItemResponse, { chosen, seconds });
@@ -114,3 +131,13 @@ export const fetchAnswerImpact = (questionId: string, answers: readonly string[]
     `/api/study/answer-impact?questionId=${questionId}&answers=${answers.join(',')}`,
     AnswerImpactResponse,
   );
+
+/** Invitations the account sent and received (M43, DEC-51). */
+export const fetchInvites = () => apiRequest('GET', '/api/study/invites', InviteListResponse);
+
+export const sendInvite = (email: string, bankIds: readonly string[], days: number) =>
+  apiRequest('POST', '/api/study/invites', InviteCreated, { email, bankIds, days });
+
+/** Accepts, declines or (the owner) withdraws an invitation. */
+export const decideInvite = (id: string, decision: 'accept' | 'decline' | 'revoke') =>
+  apiRequest('POST', `/api/study/invites/${id}/${decision}`, z.null());

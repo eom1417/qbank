@@ -1,6 +1,8 @@
 import { DetectionIssue } from './detection.js';
 import { z } from 'zod';
 import { KitInstanceId, KitModel } from './providers.js';
+import { Enhancements, NO_ENHANCEMENTS } from './ai-capabilities.js';
+import { MapSummary } from './document-map.js';
 
 /** The kit's ProviderInstanceId: letters, digits, dashes and underscores. */
 
@@ -80,73 +82,6 @@ export const StartImportFields = z
   });
 export type StartImportFields = z.infer<typeof StartImportFields>;
 
-/**
- * "Improve questions with AI" (DEC-34): each part is chosen on its own. Without any of them the
- * AI only organizes the file (finds, splits, links answers) and keeps every word as printed.
- */
-export const Enhancements = z
-  .object({
-    /** Two blind solvers and a judge settle every answer (DEC-33). */
-    verifyAnswers: z.boolean(),
-    /** Questions with fewer options get plausible wrong ones up to this many; 0 is off. */
-    completeOptions: z.union([z.literal(0), z.literal(3), z.literal(4), z.literal(5)]),
-    /** Spelling, grammar and clarity, never what is asked (guarded). */
-    polishText: z.boolean(),
-    /** A topic review with real sources for incomplete or unclear questions. */
-    topicReview: z.boolean(),
-    /** A short note on why each option is right or wrong, for every question. */
-    explainOptions: z.boolean(),
-    /** A separate note when the book's answer follows an older guideline (DEC-16). */
-    updateNotes: z.boolean(),
-    /** Chapter, topic and difficulty suggestions. */
-    classify: z.boolean(),
-    /** Questions that ask the same thing in other words, across the bank. */
-    duplicates: z.boolean(),
-    /**
-     * M39 (Q135): the AI helps the detection where its checks doubt (roles of those lines, OCR
-     * spelling only). Absent in older jobs: on.
-     */
-    improveCapture: z.boolean().optional(),
-  })
-  .strict();
-export type Enhancements = z.infer<typeof Enhancements>;
-
-/** What the owner chose by default (DEC-34). */
-export const DEFAULT_ENHANCEMENTS: Enhancements = {
-  verifyAnswers: true,
-  completeOptions: 4,
-  polishText: true,
-  topicReview: true,
-  explainOptions: false,
-  updateNotes: false,
-  classify: false,
-  duplicates: false,
-  improveCapture: true,
-};
-
-/** Organizing only: the AI changes no content. */
-export const NO_ENHANCEMENTS: Enhancements = {
-  verifyAnswers: false,
-  completeOptions: 0,
-  polishText: false,
-  topicReview: false,
-  explainOptions: false,
-  updateNotes: false,
-  classify: false,
-  duplicates: false,
-};
-
-/** An upload's enhancements, sent as one JSON form field: none when absent, null when invalid. */
-export function enhancementsOf(field: string | undefined): Enhancements | null {
-  if (field === undefined) return NO_ENHANCEMENTS;
-  try {
-    const parsed = Enhancements.safeParse(JSON.parse(field));
-    return parsed.success ? parsed.data : null;
-  } catch {
-    return null;
-  }
-}
-
 /** The model of each triage role, as an import job keeps it (DEC-33). */
 export const TriageModels = z
   .object({
@@ -194,6 +129,8 @@ export const PipelineReport = z
     unknownPages: z.array(z.number().int()),
     /** Questions waiting in review, by reason. */
     reviewReasons: z.array(z.object({ reason: z.string(), count: z.number().int() }).strict()),
+    /** The document's map (B); absent for an import read before maps. */
+    map: MapSummary.nullish(),
   })
   .strict();
 export type PipelineReport = z.infer<typeof PipelineReport>;
@@ -223,9 +160,27 @@ export const LessonUsage = z
   .strict();
 export type LessonUsage = z.infer<typeof LessonUsage>;
 
-/** One detection step as the import card shows it (M39 §5); mirrors the server's `StepReport`. */
+/**
+ * One detection step, or one AI improvement on the saved questions (M41), as the import card
+ * shows it; mirrors the server's `StepReport`.
+ */
 export const StepReport = z.object({
-  step: z.enum(['inspect', 'read', 'roles', 'link', 'check', 'assist', 'save']),
+  step: z.enum([
+    'inspect',
+    'read',
+    'roles',
+    'link',
+    'check',
+    'assist',
+    'save',
+    'improve',
+    'verify',
+    'topic_review',
+    'explain_options',
+    'update_notes',
+    'classify',
+    'duplicates',
+  ]),
   status: z.enum(['pending', 'running', 'done', 'skipped', 'failed']),
   done: z.number().int(),
   total: z.number().int(),
@@ -251,7 +206,7 @@ export const ImportResponse = z
     aiOutcome: z.string().nullable(),
     /** The provider's own words when it stopped the import (M36). */
     aiDetail: z.string().nullable(),
-    /** The seven detection steps and where each stands (M39 §5); empty before any ran. */
+    /** The detection steps (M39 §5) and the improvement steps (M41) and where each stands; empty before any ran. */
     steps: z.array(StepReport),
     detectionIssues: z.array(DetectionIssue).default([]),
     errorCode: z.string().nullable(),
@@ -314,12 +269,19 @@ const SourceResponse = z
       .strict(),
     /** For an answer-key file: the source whose questions it answers (M6.3). */
     answersFor: z.uuid().nullable(),
+    /** The book's year (M42): proposed from the file name, set by the owner; null when unknown. */
+    editionYear: z.number().int().nullable(),
     latestImport: z.object({ id: z.uuid(), stage: ImportStage }).strict(),
     /** The uploaded original is still kept; the user may delete it (FR-19-001, DEC-13). */
     hasOriginal: z.boolean(),
     /** When the original is erased on its own (DEC-13); null while it is kept. */
     originalExpiresAt: z.iso.datetime().nullable(),
   })
+  .strict();
+
+/** The owner's edition year of a source (M42); null clears it. */
+export const EditionYearRequest = z
+  .object({ editionYear: z.number().int().min(1950).max(2100).nullable() })
   .strict();
 
 export const SourceListResponse = z.object({ sources: z.array(SourceResponse) }).strict();

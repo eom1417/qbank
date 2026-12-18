@@ -3,6 +3,9 @@ import { withoutOption } from '../domain/triage/reshape.js';
 import { solveAll } from './triage-answers.js';
 import { asTriage, shown, type Work } from './triage-work.js';
 
+/** The meaning guard is part of the polishing it guards (A2). */
+const POLISHING = ['spelling', 'polish'] as const;
+
 /** Polished questions whose text changed: their meaning is checked against the original. */
 const polishedOnes = (works: readonly Work[]) =>
   works.filter((work) => {
@@ -35,8 +38,8 @@ export async function guardMeaning(provider: AiProvider, works: readonly Work[])
   const originals = checked.map((work) => work.question);
   const rewritten = checked.map((work) => asTriage(work.question.id, shown(work)));
   const [before, after] = await Promise.all([
-    solveAll(provider, originals, false),
-    solveAll(provider, rewritten, false),
+    solveAll(provider, originals, false, POLISHING),
+    solveAll(provider, rewritten, false, POLISHING),
   ]);
   for (const work of checked) {
     const id = work.question.id;
@@ -57,6 +60,7 @@ export async function checkNewOptions(provider: AiProvider, works: readonly Work
     provider,
     checked.map((work) => asTriage(work.question.id, shown(work))),
     false,
+    'distractors',
   );
   for (const work of checked) {
     const letter = solved.solutions.get(work.question.id)?.letter;

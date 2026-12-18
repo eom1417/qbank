@@ -105,6 +105,14 @@ const QUESTION_REPLIES: Reply[] = [
   ],
 ];
 
+/** The fake classifier's labels (M41): one per subject word in the stem, some in odd case. */
+const LABEL_WORDS: [RegExp, string][] = [
+  [/heart|cardiac/i, 'CARDIOLOGY'],
+  [/anaphylaxis|allergy/i, 'Immunology.'],
+];
+const labelsOf = (stem: string) =>
+  LABEL_WORDS.filter(([word]) => word.test(stem)).map(([, label]) => label);
+
 /** Notes and the other additions. */
 const ADDITION_REPLIES: Reply[] = [
   [
@@ -125,7 +133,13 @@ const ADDITION_REPLIES: Reply[] = [
   [
     'Place each exam question',
     (_, blocks) => ({
-      places: blocks.map((b) => ({ id: b.id, chapter: null, topic: null, difficulty: 3 })),
+      places: blocks.map((b) => ({
+        id: b.id,
+        chapter: null,
+        topic: null,
+        difficulty: 3,
+        labels: labelsOf(b.stem),
+      })),
     }),
   ],
   [

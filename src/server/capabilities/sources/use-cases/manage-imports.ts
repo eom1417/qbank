@@ -1,8 +1,6 @@
 import { z } from 'zod';
 import {
-  Enhancements,
   LessonUsage,
-  NO_ENHANCEMENTS,
   StepReport,
   TriageModels,
   type ImportResponse,
@@ -17,17 +15,8 @@ import type { Actor } from '../../identity/index.js';
 import type { JobRow } from '../adapters/import-repository.js';
 import type { SourcesDeps } from './deps.js';
 import { aiTargetOf } from './verify-with-ai.js';
+import { enhanceOf } from './job-permits.js';
 import { pipelineReport, tierOf, detectionIssues } from './pipeline-report.js';
-
-/**
- * What a job improves (DEC-34); an old job without the column improves nothing. A pipeline job
- * never polishes nor adds options, whatever the client sent (Z2: no word not in the file).
- */
-export function enhanceOf(job: Pick<JobRow, 'ai_enhance' | 'ai_mode'>): Enhancements {
-  const parsed = Enhancements.safeParse(job.ai_enhance);
-  const chosen = parsed.success ? parsed.data : NO_ENHANCEMENTS;
-  return job.ai_mode === 'pipeline' ? { ...chosen, polishText: false, completeOptions: 0 } : chosen;
-}
 
 /** Failures that pause a pipeline import until the subscription renews (Q16). */
 export const PAUSING = new Set(['no_quota', 'rate_limited']);
@@ -159,6 +148,7 @@ export async function retryImport(
     error_code: null,
     finished_at: null,
     locked_until: null,
+    claim_id: null,
     paused_ms: 0,
     pages_done: await deps.imports.countPages(job.id),
     updated_at: deps.clock.now(),
@@ -192,6 +182,7 @@ export async function listSources(
       eligible: counts.get(row.id)?.eligible ?? 0,
     },
     answersFor: row.answers_for_source_id,
+    editionYear: row.edition_year,
     originalExpiresAt: row.blob_key ? (row.original_expires_at?.toISOString() ?? null) : null,
     latestImport: { id: row.job_id, stage: row.job_stage },
     hasOriginal: row.blob_key !== null,
@@ -204,6 +195,18 @@ export async function listSources(
  * request), with the units its imports kept for review (Q23). The source, its page attribution
  * and its questions stay; it cannot be read again.
  */
+/** The owner's correction of a source's edition year (M42); null when it has none. */
+export async function setEditionYear(
+  deps: SourcesDeps,
+  actor: Actor,
+  sourceId: string,
+  year: number | null,
+) {
+  const found =
+    isId(sourceId) && (await deps.imports.setEditionYear(actor.accountId, sourceId, year));
+  if (!found) throw notFound();
+}
+
 export async function deleteOriginal(deps: SourcesDeps, actor: Actor, sourceId: string) {
   const source = isId(sourceId) ? await deps.imports.findSource(actor.accountId, sourceId) : null;
   if (!source) throw notFound();

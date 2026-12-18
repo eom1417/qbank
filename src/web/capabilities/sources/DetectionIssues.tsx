@@ -20,8 +20,13 @@ export function DetectionIssues({ issues }: { issues: readonly DetectionIssue[] 
             <li key={index} className="qb-list__item">
               {key in en ? t(key as MessageKey) : issue.check}
               <MutedText>
-                {t('import.report.page')} <bdi>{span(issue.pages)}</bdi> ·{' '}
-                {t('import.report.lines')} <bdi>{span(issue.lines)}</bdi>
+                {t('import.report.page')} <bdi>{span(issue.pages)}</bdi>
+                {issue.lines.length > 0 && (
+                  <>
+                    {' '}
+                    · {t('import.report.lines')} <bdi>{span(issue.lines)}</bdi>
+                  </>
+                )}
               </MutedText>
               <MutedText>{issue.detail}</MutedText>
             </li>

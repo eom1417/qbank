@@ -3,6 +3,10 @@ import { localAr } from './catalog-local-ar.js';
 import { reviewAr } from './catalog-review-ar.js';
 import { duplicatesAr } from './catalog-duplicates-ar.js';
 import { studyAr } from './catalog-study-ar.js';
+import { goalsAr } from './catalog-goals-ar.js';
+import { roundsAr } from './catalog-rounds-ar.js';
+import { invitesAr } from './catalog-invites-ar.js';
+import { scopeAr } from './catalog-scope-ar.js';
 import { examAr } from './catalog-exam-ar.js';
 import { planAr } from './catalog-plan-ar.js';
 import { analyticsAr } from './catalog-analytics-ar.js';
@@ -32,6 +36,10 @@ export const ar: Record<MessageKey, string> = {
   ...reviewAr,
   ...duplicatesAr,
   ...studyAr,
+  ...invitesAr,
+  ...goalsAr,
+  ...roundsAr,
+  ...scopeAr,
   ...examAr,
   ...planAr,
   ...analyticsAr,
@@ -243,6 +251,7 @@ export const ar: Record<MessageKey, string> = {
   'ai.status.model_missing': 'مفتاحك لا يستطيع استخدام هذا النموذج. حمّل قائمة النماذج واختر منها.',
   'ai.status.invalid_output':
     'ردّ النموذج لكن ليس بالصيغة المطلوبة. أعد المحاولة أو اختر نموذجاً آخر.',
+  'ai.status.too_large': 'طلب أكبر مما يقبله مضيف الذكاء الاصطناعي، فقُسّم ولم يُرسل كما هو.',
   'ai.status.unexpected': 'ردّ الخادم بإجابة غير متوقعة. تحقق من العنوان.',
   'ai.estimate.approval': 'سنطلب موافقتك على هذه المهمة أولاً:',
   'ai.reason.over_page_limit': 'صفحاتها أكثر من حدك',

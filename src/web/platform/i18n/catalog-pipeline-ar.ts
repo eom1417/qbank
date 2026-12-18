@@ -32,6 +32,8 @@ export const pipelineAr: Record<keyof typeof pipelineEn, string> = {
   'review.reason.picture_unreadable': 'تعذّرت قراءة صورة فيها كلام السؤال',
   'review.reason.single_signal': 'الإجابة على دليل واحد فقط، وتحتاج تأكيدًا',
   'review.reason.picture_place_unsure': 'مكان صورة غير مؤكد؛ أُخفيت حتى الكشف',
+  'review.reason.malformed_options':
+    'الخيارات لا تُعرض كما هي: فيها شرح الكتاب أو سطر الإجابة، أو جدول فقد عناوينه',
   'review.reason.unread_question_text':
     'بعد هذا السؤال نص يشبه سؤالًا لم يُقرأ؛ فقد يكون هناك سؤال ناقص',
   'import.step.inspect': 'فحص الملف',
@@ -41,6 +43,13 @@ export const pipelineAr: Record<keyof typeof pipelineEn, string> = {
   'import.step.check': 'الفحص الذاتي',
   'import.step.assist': 'المساعدة بالذكاء الاصطناعي',
   'import.step.save': 'الحفظ',
+  'import.step.improve': 'تنظيم الأسئلة وتحسينها',
+  'import.step.verify': 'التحقق من الإجابات',
+  'import.step.topic_review': 'ملخص الموضوع',
+  'import.step.explain_options': 'شرح الخيارات',
+  'import.step.update_notes': 'ملاحظات التحديث',
+  'import.step.classify': 'التصنيف والوسوم',
+  'import.step.duplicates': 'الأسئلة المتشابهة',
   'review.reason.detection_doubt': 'الالتقاط غير متأكد من هذا السؤال؛ راجع أجزاءه',
   'import.report.detectionIssues': 'مواضع الالتقاط التي تحتاج مراجعة',
   'import.report.lines': 'الأسطر',
@@ -56,4 +65,7 @@ export const pipelineAr: Record<keyof typeof pipelineEn, string> = {
   'import.check.coverage': 'بعض أسطر المصدر تحتاج مراجعة',
   'import.check.numbering': 'يوجد انقطاع في ترقيم الأسئلة',
   'import.check.key_use': 'مطابقة مفاتيح الإجابة تحتاج مراجعة',
+  'import.check.incomplete_read': 'صفحة أو صورة تعذّرت قراءتها كاملة',
+  'import.check.answer_unowned': 'إجابة مطبوعة لم يُعثر على سؤالها',
+  'import.check.list_into_question': 'قد يكون جزء من الشرح داخلًا في نص السؤال',
 };

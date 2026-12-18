@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { sql, type Expression, type SqlBool, type Transaction } from 'kysely';
 import type { Db } from '../../../platform/db/index.js';
 import type { Database, ImportStage } from '../../../platform/db/schema.js';
@@ -71,8 +72,8 @@ async function ownerFree(trx: Trx, ownerId: string, jobId: string, now: Date) {
 }
 
 /**
- * Takes the next job in the fair order for `leaseMs`; another worker skips it (FOR UPDATE SKIP
- * LOCKED), and never takes a second job of the same account while one runs.
+ * Takes the next job in the fair order for `leaseMs` under a new claim id; another worker skips it
+ * (FOR UPDATE SKIP LOCKED), and never takes a second job of the same account while one runs.
  */
 export const claimNext = (db: Db, now: Date, leaseMs: number) =>
   db.transaction().execute(async (trx) => {
@@ -82,12 +83,13 @@ export const claimNext = (db: Db, now: Date, leaseMs: number) =>
       if (!job) return undefined;
       if (await ownerFree(trx, job.owner_id, job.id, now)) {
         const lockedUntil = new Date(now.getTime() + leaseMs);
+        const claimId = randomUUID();
         await trx
           .updateTable('import_job')
-          .set({ locked_until: lockedUntil })
+          .set({ locked_until: lockedUntil, claim_id: claimId })
           .where('id', '=', job.id)
           .execute();
-        return job;
+        return { ...job, locked_until: lockedUntil, claim_id: claimId };
       }
       skipped.push(job.owner_id);
     }
@@ -138,4 +140,20 @@ export async function listQueue(db: Db, now: Date, limit: number) {
       from waiting w join account a on a.id = w.owner_id
     ) q order by q.state, q.turn, q.since, q.id limit ${limit}`.execute(db);
   return result.rows;
+}
+
+/**
+ * Extends a running job's lease to `until` while it still carries `claimId`, never shortening it
+ * (a paused job holds a longer one) and never reviving a job that has left the active stages.
+ * False when the claim is gone: the job was retried, cancelled or taken by another worker.
+ */
+export async function renewLease(db: Db, jobId: string, claimId: string, until: Date) {
+  const renewed = await db
+    .updateTable('import_job')
+    .set({ locked_until: sql<Date>`greatest(locked_until, ${until})` })
+    .where('id', '=', jobId)
+    .where('claim_id', '=', claimId)
+    .where('stage', 'in', ACTIVE_STAGES)
+    .executeTakeFirst();
+  return Number(renewed.numUpdatedRows) > 0;
 }

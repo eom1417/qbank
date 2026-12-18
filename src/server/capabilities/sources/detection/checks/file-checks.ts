@@ -44,6 +44,22 @@ export function numberingCheck(questions: DraftQuestion[]): Doubt[] {
   });
 }
 
+/** A printed answer ("Correct Answer: D") that ended in no question with options (A1). */
+export function answerUnowned(roles: LineRole[], questions: DraftQuestion[]): Doubt[] {
+  const owned = new Set(
+    questions.filter((q) => q.options.length > 0).flatMap((q) => q.answer?.lines ?? []),
+  );
+  return roles
+    .filter((role) => role.role === 'answer' && (role.letters?.length ?? 0) > 0)
+    .filter((role) => !owned.has(role.line))
+    .map((role) => ({
+      check: 'answer_unowned' as const,
+      question: null,
+      lines: [role.line],
+      detail: 'A printed answer belongs to no question read here.',
+    }));
+}
+
 /** One key number printed twice (the same or a different answer). */
 export function keyUseFile(roles: LineRole[]): Doubt[] {
   const seen = new Map<number, number[]>();

@@ -9,6 +9,7 @@ import {
   picturesWithExplanation,
   type Snapshot,
 } from '../../exam-rules/index.js';
+import { audienceOf, solutionShown } from '../domain/session-view.js';
 import type { StudyDeps } from './deps.js';
 import { noteDifficulty } from './difficulty.js';
 import { getSession, ownedSession } from './sessions.js';
@@ -20,13 +21,6 @@ async function itemAt(deps: StudyDeps, actor: Actor, sessionId: string, position
   if (!item) throw notFound();
   return { session, item, total: items.length };
 }
-
-/**
- * When the solution may be seen: in Tutor once this item is answered (FR-12-003), in an exam
- * only after it was submitted (FR-13-006, FR-07-010, UAT-051).
- */
-const solutionShown = (session: SessionRow, item: ItemRow) =>
-  session.mode === 'exam' ? session.status === 'finished' : item.answered_at !== null;
 
 function changeableNow(deps: StudyDeps, session: SessionRow, item: ItemRow) {
   if (session.mode === 'tutor') return item.answered_at === null;
@@ -48,6 +42,10 @@ async function solutionOf(deps: StudyDeps, actor: Actor, item: ItemRow, snapshot
   };
 }
 
+/** Its book and page (M42): an exam names them only once submitted, as they could lead to its key. */
+const provenanceShown = (session: SessionRow, snapshot: Snapshot, shown: boolean) =>
+  session.mode === 'tutor' || shown ? (snapshot.provenance ?? null) : null;
+
 /** One question of the session as it was snapshotted, with only what may be seen now. */
 async function toItem(
   deps: StudyDeps,
@@ -59,7 +57,8 @@ async function toItem(
   const [mark] = item.question_id
     ? await deps.questions.marksOf(actor.accountId, [item.question_id])
     : [];
-  const pictures = picturesBeforeReveal(snapshot, 'owner');
+  const pictures = picturesBeforeReveal(snapshot, audienceOf(session));
+  const shown = solutionShown(session, item);
 
   return {
     position: item.position,
@@ -73,8 +72,9 @@ async function toItem(
     case: pictures.case && { text: pictures.case.text, pictures: pictures.case.pictureIds },
     flagged: mark?.flagged ?? false,
     favorite: mark?.favorite ?? false,
-    solution: solutionShown(session, item) ? await solutionOf(deps, actor, item, snapshot) : null,
+    solution: shown ? await solutionOf(deps, actor, item, snapshot) : null,
     reason: snapshot.reason ?? null,
+    provenance: provenanceShown(session, snapshot, shown),
     saved: item.chosen ?? [],
     examFlag: item.flagged,
     changeable: changeableNow(deps, session, item),

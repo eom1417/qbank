@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { type StepReport } from '../../src/contracts/sources.js';
+import { NO_ENHANCEMENTS } from '../../src/contracts/ai-capabilities.js';
 import { ownerWithBank } from '../support/client.js';
 import { FAKE_INSTANCES } from '../support/fake-ai-host.js';
 import { runImports } from '../support/imports.js';
@@ -35,7 +37,7 @@ const placementsOf = (sourceId: string) =>
   db()
     .selectFrom('media')
     .innerJoin('question', 'question.id', 'media.question_id')
-    .select(['media.id', 'media.placement', 'question.source_number as number'])
+    .select(['media.id', 'media.placement', 'media.sha256', 'question.source_number as number'])
     .where('media.source_id', '=', sourceId)
     .orderBy('question.source_seq')
     .execute();
@@ -56,6 +58,8 @@ describe('a pipeline import (M34 P5)', () => {
       [1, 'explanation'],
       [2, 'explanation'],
     ]);
+    // A2: each kept picture's fingerprint, so an approval never passes to a changed picture.
+    expect(places.every((p) => /^[0-9a-f]{64}$/.test(p.sha256 ?? ''))).toBe(true);
     const [first, second, third] = questions;
     expect(first?.case_id).toBeTruthy();
     expect(second?.case_id).toBe(first?.case_id);
@@ -226,29 +230,33 @@ describe('a long pause (Q16)', () => {
   });
 });
 
-describe('no word that is not in the file (Z2)', () => {
-  it('never polishes a pipeline question nor completes its options, whatever was asked', async () => {
-    const asked = {
-      verifyAnswers: false,
-      completeOptions: 5,
-      polishText: true,
-      topicReview: false,
-      explainOptions: false,
-      updateNotes: false,
-      classify: false,
-      duplicates: false,
-    };
+/** The import card's steps (M39, M41). */
+const stepsOf = (report: { steps: unknown }) => report.steps as StepReport[];
+
+describe('an import honours the improvements chosen (M41, DEC-45 replaces Z2)', () => {
+  it('polishes and completes options when asked, and reports the step', async () => {
+    const asked = { ...NO_ENHANCEMENTS, completeOptions: 5, polishText: true };
     const before = fake().asks.length;
     const { report } = await startPipeline({ aiEnhance: JSON.stringify(asked) });
     await runImports(app());
     const done = await report();
-    expect(done.stage).toBe('needs_review');
-    expect(done.ai.enhance).toMatchObject({ polishText: false, completeOptions: 0 });
+    expect(done.ai.enhance).toMatchObject({ polishText: true, completeOptions: 5 });
     const prompts = fake()
       .asks.slice(before)
       .map((ask) => ask.body.prompt ?? '');
-    expect(prompts.length).toBeGreaterThan(0);
-    expect(prompts.filter((prompt) => prompt.includes('You organize exam questions'))).toEqual([]);
+    const organizing = prompts.filter((prompt) => prompt.includes('You organize exam questions'));
+    expect(organizing.some((prompt) => prompt.includes('written clearly'))).toBe(true);
+    expect(organizing.some((prompt) => prompt.includes('so it has 5'))).toBe(true);
+    expect(stepsOf(done).find((step) => step.step === 'improve')).toMatchObject({ status: 'done' });
+  });
+
+  it('asks the AI nothing at all when nothing is chosen (A2)', async () => {
+    const before = fake().asks.length;
+    const { report } = await startPipeline({ aiEnhance: JSON.stringify(NO_ENHANCEMENTS) });
+    await runImports(app());
+    const done = await report();
+    expect(fake().asks.slice(before)).toEqual([]);
+    expect(done.questionsFound).toBe(3);
   });
 });
 

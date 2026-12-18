@@ -98,7 +98,8 @@ function answerOf(question: DraftQuestion) {
 /** Why the question goes to review, in today's reason strings (domain/pipeline/build-questions). */
 function reviewReasons(detection: Detection, question: DraftQuestion, index: number): string[] {
   const reasons: string[] = [];
-  if (detection.doubts.some((doubt) => doubt.question === index)) reasons.push(DETECTION_DOUBT);
+  const held = detection.doubts.some((doubt) => doubt.question === index && !doubt.harmless);
+  if (held) reasons.push(DETECTION_DOUBT);
   if (question.options.length < 2) reasons.push('incomplete_options');
   if (!question.answer || question.answer.letters.length === 0) reasons.push('no_answer');
   if (question.conflicts.length > 0) reasons.push('answer_conflict');

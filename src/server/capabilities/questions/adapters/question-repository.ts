@@ -5,11 +5,14 @@ import type { ChapterNames } from '../domain/classify.js';
 import { withAnswerFile } from '../domain/answer-file.js';
 import { occurrencesOf, type ImportedQuestion } from '../domain/imported.js';
 import { suggestTags } from '../domain/classify.js';
+import { approvedReading } from './approved-reading.js';
 import {
   existingAt,
   freshText,
   importedValues,
   writeSuggestedTags,
+  addSuggestedTags,
+  wroteReading,
   type Place,
 } from './question-writes.js';
 
@@ -83,8 +86,9 @@ async function saveImported(
   for (const [seq, question] of questions.entries()) {
     const occurrence = occurrences[seq] ?? 1;
     const existing = await existingAt(db, place, question, occurrence);
+    const approved = await approvedReading(db, existing);
     const values = {
-      ...importedValues(question, existing, names.chapters),
+      ...importedValues(question, existing, names.chapters, approved),
       source_seq: seq,
       updated_at: now,
     };
@@ -109,7 +113,7 @@ async function saveImported(
         .execute();
     const text = `${question.stem} ${question.explanation ?? ''}`;
     await writeSuggestedTags(db, place.ownerId, id, suggestTags(text, names.tags));
-    await recordVersion(db, id, 'import', now);
+    await recordVersion(db, id, wroteReading(values) ? 'import' : 'import_kept', now);
   }
   return inserted;
 }
@@ -297,6 +301,8 @@ export function createQuestionRepository(db: Db, newId: () => string, lookups: N
     },
     findQuestion: (ownerId: string, id: string) => findQuestion(db, ownerId, id),
     tagsOfQuestion: (ownerId: string, id: string) => tagsOfQuestion(db, ownerId, id),
+    addSuggestedTags: (ownerId: string, id: string, tagIds: readonly string[]) =>
+      addSuggestedTags(db, ownerId, id, tagIds),
     updateQuestion: (
       ownerId: string,
       id: string,

@@ -1,3 +1,4 @@
+import { copyKeyOf } from '../../questions/index.js';
 import { sql } from 'kysely';
 import type { z } from 'zod';
 import {
@@ -54,7 +55,7 @@ async function checkScope(
       (q.chapterId !== null && chapters.has(q.chapterId)) ||
       content.fixedQuestionIds.includes(q.id),
   );
-  if (new Set(inScope.map((q) => q.exactKey)).size < attemptSize(content))
+  if (new Set(inScope.map(copyKeyOf)).size < attemptSize(content))
     throw new AppError('not_enough_questions');
 }
 

@@ -3,66 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { createImportRepository } from '../../src/server/capabilities/sources/adapters/import-repository.js';
 import { listQueue } from '../../src/server/capabilities/sources/use-cases/import-queue.js';
 import { QueueItem } from '../../src/contracts/operator.js';
-import { ownerWithBank } from '../support/client.js';
+import { queueFixtures, type QueueAccount } from '../support/import-queue.js';
 import { useTestApp } from '../support/test-app.js';
 
 const app = useTestApp();
 const LEASE_MS = 60_000;
-let tick = 0;
-
-/** An account with a bank, as the queue sees it: its id, e-mail and a way to queue files. */
-async function account() {
-  const { owner, bankId } = await ownerWithBank(app());
-  const bank = await app
-    .db()
-    .selectFrom('bank')
-    .select('owner_id')
-    .where('id', '=', bankId)
-    .executeTakeFirstOrThrow();
-  const { email } = await app
-    .db()
-    .selectFrom('account')
-    .select('email')
-    .where('id', '=', bank.owner_id)
-    .executeTakeFirstOrThrow();
-  return { owner, bankId, ownerId: bank.owner_id, email };
-}
-
-type Account = Awaited<ReturnType<typeof account>>;
-
-/** Queues one file for the account, each a moment after the last, and returns its job id. */
-async function queue(who: Account, pages = 10) {
-  const db = app.db();
-  const at = new Date(Date.UTC(2026, 0, 1, 0, 0, tick++));
-  const sourceId = randomUUID();
-  const jobId = randomUUID();
-  await db
-    .insertInto('source')
-    .values({
-      id: sourceId,
-      owner_id: who.ownerId,
-      bank_id: who.bankId,
-      file_name: `f${tick}.pdf`,
-      byte_size: 1,
-      sha256: randomUUID(),
-      blob_key: null,
-      page_count: pages,
-      page_from: 1,
-      page_to: pages,
-      language: 'en',
-      source_type: 'questions',
-      created_at: at,
-    })
-    .execute();
-  await db
-    .insertInto('import_job')
-    .values({
-      ...{ id: jobId, owner_id: who.ownerId, source_id: sourceId, stage: 'queued' },
-      ...{ pages_total: pages, ai_provider_id: null, created_at: at, updated_at: at },
-    })
-    .execute();
-  return jobId;
-}
+const { account, queue } = queueFixtures(app);
+type Account = QueueAccount;
 
 const repo = () => createImportRepository(app.db());
 const claim = (now = new Date()) => repo().claimNext(now, LEASE_MS);
@@ -110,6 +57,41 @@ describe('a fair import queue across accounts (M31, B2)', () => {
     const later = new Date(start.getTime() + LEASE_MS + 1000);
     expect((await claim(later))?.id).toBe(a1);
     expect(a2).toBeTruthy();
+  });
+});
+
+describe('a renewed lease (M41 acceptance: a long stage is not taken again)', () => {
+  const lockOf = async (jobId: string) =>
+    (
+      await app
+        .db()
+        .selectFrom('import_job')
+        .select('locked_until')
+        .where('id', '=', jobId)
+        .executeTakeFirstOrThrow()
+    ).locked_until;
+
+  it('keeps a running job from being claimed after its first lease ends', async () => {
+    await clearQueue();
+    const a1 = await queue(await account());
+    const start = new Date();
+    const claimed = await claim(start);
+    expect(claimed?.id).toBe(a1);
+    await repo().renewLease(a1, claimed?.claim_id ?? '', new Date(start.getTime() + 2 * LEASE_MS));
+    expect(await claim(new Date(start.getTime() + LEASE_MS + 1000))).toBeUndefined();
+  });
+
+  it('never shortens a longer lease and never revives a finished job', async () => {
+    await clearQueue();
+    const a1 = await queue(await account());
+    const far = new Date(Date.now() + 100 * LEASE_MS);
+    const claimId = randomUUID();
+    await repo().update(a1, { stage: 'extracting', locked_until: far, claim_id: claimId });
+    expect(await repo().renewLease(a1, claimId, new Date(Date.now() + LEASE_MS))).toBe(true);
+    expect((await lockOf(a1))?.getTime()).toBe(far.getTime());
+    await finish(a1);
+    expect(await repo().renewLease(a1, claimId, new Date(Date.now() + LEASE_MS))).toBe(false);
+    expect(await lockOf(a1)).toBeNull();
   });
 });
 

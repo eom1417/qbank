@@ -1,5 +1,6 @@
 // M39 step 6: the AI's help on the doubts. Each doubt's region is asked of lesson D3.roles (text
-// only: line ids and their words); the accepted roles replace the rules' roles for those lines.
+// only: line ids and their words); a region's roles replace the rules' roles only when the file
+// keeps its printed evidence with them (./accept-candidate.ts).
 // A lesson failure stops the step: what was done so far is returned with the failure.
 import { createHash } from 'node:crypto';
 import type { AiFailure } from '../../../providers/index.js';
@@ -12,13 +13,19 @@ import {
   type LessonUsage as CallUsage,
 } from '../../use-cases/run-lesson.js';
 import type { Doubt, FileLines, LineRole } from '../contract.js';
-import { acceptAnswer, type Accepted } from './accept.js';
-import { doubtWindows, regionOf } from './regions.js';
+import { proposalOf, type Proposal } from './accept.js';
+import {
+  acceptCandidate,
+  type AssistUses,
+  type Candidate,
+  type Reread,
+} from './accept-candidate.js';
+import { ocrRegions, regionsOf } from './regions.js';
 import { regionImage } from './region-image.js';
 
 export interface Assisted {
-  roles: LineRole[];
-  corrections: Map<number, string>;
+  /** The file with every region that did no harm, and the regions left out. */
+  candidate: Candidate;
   /** Every call, as made: the job sums them with its earlier runs (`sumUsage`). */
   usage: CallUsage[];
   failure: AiFailure | null;
@@ -42,63 +49,55 @@ async function itemOf(
   return { input: { lines: region }, fingerprint, image: crop?.image ?? null, text };
 }
 
-/** The distinct regions of the doubts, in doubt order. */
-function regionsOf(file: FileLines, roles: readonly LineRole[], doubts: readonly Doubt[]) {
-  const seen = new Set<string>();
-  return doubts
-    .flatMap(doubtWindows)
-    .map((doubt) => regionOf(doubt, roles, file.lines.length))
-    .filter((region) => {
-      const key = region.join(',');
-      const fresh = region.length > 0 && !seen.has(key);
-      seen.add(key);
-      return fresh;
-    });
-}
-
-function merge(roles: readonly LineRole[], found: Accepted): LineRole[] {
-  const byLine = new Map(found.roles.map((role) => [role.line, role]));
-  return roles.map((role) => byLine.get(role.line) ?? role);
+/** The distinct regions worth asking about: the doubts' (detection help), the OCR's (fixes). */
+export function regionsToAsk(
+  file: FileLines,
+  source: { roles: readonly LineRole[]; doubts: readonly Doubt[] },
+  uses: AssistUses,
+) {
+  const doubted = uses.detect
+    ? source.doubts
+        .filter((doubt) => !doubt.harmless)
+        .flatMap((doubt) => regionsOf(doubt, source.roles, file.lines.length))
+    : [];
+  // An OCR line already shown with a doubt's region is not asked about twice.
+  const shown = new Set(doubted.flat());
+  const ocr = uses.ocr ? ocrRegions(file).filter((run) => run.some((id) => !shown.has(id))) : [];
+  const regions = [...doubted, ...ocr];
+  return [...new Map(regions.map((region) => [region.join(), region])).values()];
 }
 
 /**
  * Asks the lesson about every doubt's region, a sheet at a time, reporting progress after each.
- * Roles it gives replace the rules' roles (byModel); OCR spelling fixes become corrections.
+ * What it proposes is then taken region by region; an OCR spelling fix goes with its region.
  */
 export async function assistDoubts(
   deps: LessonDeps,
   fileName: string,
-  file: FileLines,
-  roles: LineRole[],
-  doubts: Doubt[],
+  source: { file: FileLines; roles: LineRole[]; doubts: Doubt[] },
+  reread: Reread,
   onProgress: (done: number, total: number) => Promise<void>,
+  uses: AssistUses = { detect: true, ocr: true },
 ): Promise<Assisted> {
-  const regions = regionsOf(file, roles, doubts);
-  const found: Accepted = { roles: [], corrections: new Map() };
-  const calls: CallUsage[] = [];
-  const result = (failure: AiFailure | null, resumeAfter: Date | null): Assisted => ({
-    roles: merge(roles, found),
-    corrections: found.corrections,
-    usage: calls,
-    failure,
-    resumeAfter,
-  });
-  for (let at = 0; at < regions.length; at += SHEET_LIMIT) {
+  const { file, roles } = source;
+  const regions = regionsToAsk(file, source, uses);
+  const local = new Map(roles.map((role) => [role.line, role]));
+  const proposals: Proposal[] = [];
+  const usage: CallUsage[] = [];
+  let failure: AiFailure | null = null;
+  let resumeAfter: Date | null = null;
+  for (let at = 0; at < regions.length && !failure; at += SHEET_LIMIT) {
     const sheet = regions.slice(at, at + SHEET_LIMIT);
-    const run = await runLesson(
-      deps,
-      rolesLesson,
-      await Promise.all(sheet.map((r) => itemOf(fileName, file, r))),
-    );
-    calls.push(...run.usage);
+    const items = await Promise.all(sheet.map((region) => itemOf(fileName, file, region)));
+    const run = await runLesson(deps, rolesLesson, items);
+    usage.push(...run.usage);
     run.results.forEach((done, index) => {
-      if (done?.status !== 'answered') return;
-      const accepted = acceptAnswer(file, sheet[index] ?? [], done.output);
-      found.roles.push(...accepted.roles);
-      accepted.corrections.forEach((text, id) => found.corrections.set(id, text));
+      if (done?.status === 'answered')
+        proposals.push(proposalOf(file, sheet[index] ?? [], local, done.output));
     });
-    if (run.failure) return result(run.failure, run.resumeAfter);
-    await onProgress(Math.min(regions.length, at + SHEET_LIMIT), regions.length);
+    ({ failure, resumeAfter } = run);
+    if (!failure) await onProgress(Math.min(regions.length, at + SHEET_LIMIT), regions.length);
   }
-  return result(null, null);
+  const candidate = await acceptCandidate(file, await reread(roles), proposals, reread, uses);
+  return { candidate, usage, failure, resumeAfter };
 }

@@ -1,12 +1,17 @@
-import type { Enhancements } from '../../../contracts/sources.js';
+import type { Enhancements } from '../../../contracts/ai-capabilities.js';
 import { Checkbox, MutedText, SelectField, Stack, Subtitle } from '../../design-system/index.js';
 import { useI18n, type MessageKey } from '../../platform/i18n/i18n.js';
 
-type Switch = Exclude<keyof Enhancements, 'completeOptions'>;
+type Switch = Exclude<keyof Enhancements, 'completeOptions' | 'mapping'>;
 
-/** Each improvement the owner may switch on or off, in the order they run. */
+/** Each AI feature the owner may switch on or off, in the order they run (A2). */
 const SWITCHES: readonly Switch[] = [
   'improveCapture',
+  'ocrCorrection',
+  'readMarks',
+  'recoverSource',
+  'organize',
+  'spelling',
   'polishText',
   'verifyAnswers',
   'topicReview',
@@ -20,11 +25,9 @@ const COUNTS = [0, 3, 4, 5] as const;
 interface Props {
   value: Enhancements;
   onChange(next: Enhancements): void;
-  /** A pipeline import (Z2): no polishing and no new options are offered; the server refuses both. */
-  sourceOnly?: boolean;
 }
 
-/** The option count, unless the import keeps only the file's own words. */
+/** The option count up to which new options are added (0: none). */
 function CompleteOptions({ value, onChange }: Props) {
   const { t } = useI18n();
   return (
@@ -48,22 +51,45 @@ function CompleteOptions({ value, onChange }: Props) {
   );
 }
 
-/**
- * "Improve questions with AI" (DEC-34): beyond organizing the file, which changes no content,
- * each improvement is the owner's choice, and options are completed up to a chosen number.
- */
-export function EnhanceFields({ value, onChange, sourceOnly = false }: Props) {
+const STRATEGIES = ['local', 'hybrid', 'ai'] as const;
+
+/** How the document is mapped (B): locally, the AI where unsure, or the AI first. */
+function Mapping({ value, onChange }: Props) {
   const { t } = useI18n();
-  const switches = sourceOnly ? SWITCHES.filter((key) => key !== 'polishText') : SWITCHES;
+  return (
+    <div>
+      <SelectField
+        label={t('enhance.mapping')}
+        options={STRATEGIES.map((strategy) => ({
+          value: strategy,
+          label: t(`enhance.mapping.${strategy}`),
+        }))}
+        value={value.mapping ?? 'local'}
+        onChange={(event) =>
+          onChange({ ...value, mapping: event.target.value as (typeof STRATEGIES)[number] })
+        }
+      />
+      <MutedText>{t('enhance.mapping.hint')}</MutedText>
+    </div>
+  );
+}
+
+/**
+ * "Improve questions with AI" (DEC-34, A2): each AI feature is the owner's choice on its own, and
+ * one left unset is off; options are completed up to a chosen number.
+ */
+export function EnhanceFields({ value, onChange }: Props) {
+  const { t } = useI18n();
   return (
     <Stack>
       <Subtitle>{t('enhance.title')}</Subtitle>
       <MutedText>{t('enhance.lead')}</MutedText>
-      {!sourceOnly && <CompleteOptions value={value} onChange={onChange} />}
-      {switches.map((key) => (
+      <Mapping value={value} onChange={onChange} />
+      <CompleteOptions value={value} onChange={onChange} />
+      {SWITCHES.map((key) => (
         <div key={key}>
           <Checkbox
-            checked={value[key] !== false}
+            checked={value[key] === true}
             onChange={(event) => onChange({ ...value, [key]: event.target.checked })}
             label={t(`enhance.${key}` as MessageKey)}
           />

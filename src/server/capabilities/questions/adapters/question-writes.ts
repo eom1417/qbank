@@ -1,6 +1,14 @@
 import type { Db } from '../../../platform/db/index.js';
 import { suggestPlace, type ChapterNames } from '../domain/classify.js';
-import { eligibilityOf, type ImportedQuestion } from '../domain/imported.js';
+import {
+  carryApproval,
+  newlyDisputed,
+  reasonsCarried,
+  reasonsRead,
+  sameCase,
+  type Approved,
+} from '../domain/approved-answer.js';
+import { eligibilityOf, type AnswerProvenance, type ImportedQuestion } from '../domain/imported.js';
 
 export interface Place {
   ownerId: string;
@@ -23,36 +31,33 @@ const existingAt = (db: Db, place: Place, question: ImportedQuestion, occurrence
     .where('copied_from', 'is', null)
     .executeTakeFirst();
 
-/** The answer the user set by hand (M7) survives a re-import unchanged. */
-const manualAnswer = (question: ImportedQuestion, existing: NonNullable<Existing>) => ({
+interface Answer {
+  answer_letter: string | null;
+  answer_letters: string[];
+  answer_provenance: AnswerProvenance;
+  answer_evidence: string | null;
+  file_answer: string | null;
+  ai_answer_accepted_at: Date | null;
+}
+
+const freshAnswer = (question: ImportedQuestion): Answer => ({
+  answer_letter: question.answers[0] ?? null,
+  answer_letters: question.answers,
+  answer_provenance: question.provenance,
+  answer_evidence: question.evidence,
+  file_answer: null,
+  ai_answer_accepted_at: null,
+});
+
+/** The approved answer as it is saved. */
+const savedAnswer = (existing: NonNullable<Existing>) => ({
   answer_letter: existing.answer_letter,
   answer_letters: existing.answer_letters,
   answer_provenance: existing.answer_provenance,
   answer_evidence: existing.answer_evidence,
-  reasons: question.reasons.filter((r) => r !== 'no_answer' && r !== 'ai_suggested'),
-  accepted: null,
+  file_answer: existing.file_answer,
+  ai_answer_accepted_at: existing.ai_answer_accepted_at,
 });
-
-/** When the AI answer the user accepted is suggested again, its acceptance stays (DEC-03). */
-function stillAccepted(question: ImportedQuestion, existing: Existing): Date | null {
-  const acceptedAt = existing?.ai_answer_accepted_at ?? null;
-  if (question.provenance !== 'ai_suggested' || !existing || !acceptedAt) return null;
-  return existing.answer_letters.join() === question.answers.join() ? acceptedAt : null;
-}
-
-/** The user's own answer and an accepted AI answer survive a re-import (M6.6, M7). */
-function answerFields(question: ImportedQuestion, existing: Existing) {
-  if (existing?.answer_provenance === 'manual') return manualAnswer(question, existing);
-  const accepted = stillAccepted(question, existing);
-  return {
-    answer_letter: question.answers[0] ?? null,
-    answer_letters: question.answers,
-    answer_provenance: question.provenance,
-    answer_evidence: question.evidence,
-    reasons: accepted ? question.reasons.filter((r) => r !== 'ai_suggested') : question.reasons,
-    accepted,
-  };
-}
 
 /** Taxonomy the user chose stays; otherwise a fresh suggestion from the bank's names. */
 function placeFields(
@@ -99,49 +104,132 @@ export const freshText = (question: ImportedQuestion) => ({
   reimport_text: null,
 });
 
-/**
- * The text an import writes (FR-10-006): the fresh reading, unless the owner edited the
- * question. Then their text stays, and a different fresh reading is kept aside to compare.
- */
-function textFields(question: ImportedQuestion, existing: Existing) {
-  if (!existing?.owner_edited_at) return { fields: freshText(question), differs: false };
-  const differs = readingDiffers(question, existing);
-  const aside = {
-    stem: question.stem,
-    options: question.options,
-    explanation: question.explanation,
-  };
-  return { fields: { reimport_text: differs ? JSON.stringify(aside) : null }, differs };
+/** What an import writes of a question's text and answer, and the reasons it leaves. */
+interface Content {
+  fields: ReturnType<typeof freshText> | { reimport_text: string | null };
+  answer: Answer;
+  reasons: readonly string[];
 }
 
-/** The values an import writes for one question, keeping what the user decided. */
+/** The approved answer as it is saved, beside the file's when it now prints another. */
+const approvedAnswer = (
+  question: ImportedQuestion,
+  existing: NonNullable<Existing>,
+  approved: Approved,
+): Answer => ({
+  ...savedAnswer(existing),
+  file_answer: newlyDisputed(approved, question)
+    ? (question.answers[0] ?? null)
+    : existing.file_answer,
+});
+
+/**
+ * The owner edited the text (FR-10-006): it stays, with the answer they approved on it, and a
+ * different fresh reading is kept aside to compare.
+ */
+function besideEdited(
+  question: ImportedQuestion,
+  existing: NonNullable<Existing>,
+  approved: Approved | null,
+): Content {
+  const { stem, options, explanation } = question;
+  const differs = readingDiffers(question, existing);
+  const aside = JSON.stringify({ stem, options, explanation });
+  const flagged = differs || (approved !== null && !sameCase(approved, question));
+  // Letters of a different reading name other options, so only the same one can dispute.
+  const answer = differs || !approved ? null : approvedAnswer(question, existing, approved);
+  const reasons = approved ? reasonsRead(approved, question) : question.reasons;
+  return {
+    fields: { reimport_text: differs ? aside : null },
+    answer: answer ?? (approved ? savedAnswer(existing) : freshAnswer(question)),
+    reasons: flagged ? [...reasons, 'reimport_differs'] : reasons,
+  };
+}
+
+/** An answer the user approved, on a question whose text they left as the import or AI wrote it. */
+function withApproved(
+  question: ImportedQuestion,
+  existing: NonNullable<Existing>,
+  approved: Approved,
+): Content {
+  const carried = carryApproval(approved, question);
+  if (carried.kind === 'changed')
+    return {
+      fields: freshText(question),
+      answer: freshAnswer(question),
+      reasons: [...question.reasons, 'reimport_differs'],
+    };
+  const answer = approvedAnswer(question, existing, approved);
+  if (carried.kind === 'kept')
+    return {
+      fields: { reimport_text: null },
+      answer,
+      reasons: reasonsCarried(approved, question),
+    };
+  const { answers, moved } = carried;
+  const file = newlyDisputed(approved, question)
+    ? answer.file_answer
+    : (moved.get(existing.file_answer ?? '') ?? null);
+  return {
+    fields: freshText(question),
+    answer: {
+      ...answer,
+      answer_letter: answers[0] ?? null,
+      answer_letters: answers,
+      file_answer: file,
+    },
+    reasons: reasonsRead(approved, question),
+  };
+}
+
+function contentOf(
+  question: ImportedQuestion,
+  existing: Existing,
+  approved: Approved | null,
+): Content {
+  if (existing?.owner_edited_at) return besideEdited(question, existing, approved);
+  if (existing && approved) return withApproved(question, existing, approved);
+  // A question flagged as changed under an approval stays flagged until the user looks at it.
+  const flagged = existing?.review_reasons.includes('reimport_differs') === true;
+  return {
+    fields: freshText(question),
+    answer: freshAnswer(question),
+    reasons: flagged ? [...question.reasons, 'reimport_differs'] : question.reasons,
+  };
+}
+
+/**
+ * The values an import writes for one question, keeping what the user decided: `approved` is the
+ * answer they set or accepted, with the reading it was approved on.
+ */
 export function importedValues(
   question: ImportedQuestion,
   existing: Existing,
   chapters: readonly ChapterNames[],
+  approved: Approved | null = null,
 ) {
-  const { reasons: answerReasons, accepted, ...answer } = answerFields(question, existing);
-  const text = textFields(question, existing);
-  const reasons = text.differs ? [...answerReasons, 'reimport_differs'] : answerReasons;
+  const { fields, answer, reasons } = contentOf(question, existing, approved);
   const status =
     existing?.status === 'excluded'
       ? 'excluded'
       : eligibilityOf({
-          kind: question.kind,
+          kind: 'kind' in fields || !existing ? question.kind : existing.kind,
           answers: answer.answer_letters,
           provenance: answer.answer_provenance,
           reasons,
-          aiAccepted: accepted !== null,
+          aiAccepted: answer.ai_answer_accepted_at !== null,
         });
   return {
-    ...text.fields,
+    ...fields,
     ...answer,
     ...placeFields(question, existing, chapters),
-    ai_answer_accepted_at: accepted,
-    review_reasons: reasons,
+    review_reasons: [...reasons],
     status,
   };
 }
+
+/** Whether the import wrote the file's own text: only then is the version the file's reading. */
+export const wroteReading = (values: object) => 'stem' in values;
 
 /** Replaces the suggested tags of a question; tags the user set by hand stay (FR-11-004). */
 export async function writeSuggestedTags(
@@ -155,6 +243,19 @@ export async function writeSuggestedTags(
     .where('question_id', '=', questionId)
     .where('origin', '=', 'suggested')
     .execute();
+  await addSuggestedTags(db, ownerId, questionId, tagIds);
+}
+
+/**
+ * Adds suggested tags to a question (the AI's labels, M41): a tag it already has, by any origin
+ * (the owner's own, the file's), stays as it is.
+ */
+export async function addSuggestedTags(
+  db: Db,
+  ownerId: string,
+  questionId: string,
+  tagIds: readonly string[],
+) {
   if (tagIds.length === 0) return;
   await db
     .insertInto('question_tag')

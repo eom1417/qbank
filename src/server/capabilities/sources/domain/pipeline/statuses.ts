@@ -4,6 +4,7 @@
 import type { ReviewReason } from '../../../questions/index.js';
 import type { AnswerEvidence } from '../answer-decision.js';
 import { KEY_DOUBT, MARK_UNCLEAR, SINGLE_SIGNAL } from './evidence.js';
+import { missingPicture } from './missing-picture.js';
 import { PLACE_UNSURE } from './placement.js';
 import type { PipelineEvidence, PipelineQuestion } from './question.js';
 
@@ -53,8 +54,9 @@ const PASSED_ON: readonly [string, ReviewReason][] = [
 
 /**
  * The pipeline's own review reasons: one option (Q32), conflicting signals (Q31), a doubtful
- * key, an unreadable mark or picture, or an answer outside the options (Q54). No options at
- * all is an essay question, and no answer waits for the solvers; the screening names both.
+ * key, an unreadable mark or picture, an answer outside the options (Q54), or a picture the
+ * question points at and does not have (A1). No options at all is an essay question, and no
+ * answer waits for the solvers; the screening names both.
  */
 export function pipelineReasons(question: PipelineQuestion): ReviewReason[] {
   const reasons: ReviewReason[] = [];
@@ -63,5 +65,6 @@ export function pipelineReasons(question: PipelineQuestion): ReviewReason[] {
   if (question.conflicts.length > 0 || named('answer_conflict')) reasons.push('answer_conflict');
   reasons.push(...PASSED_ON.filter(([step]) => named(step)).map(([, reason]) => reason));
   if (noneOfOptions(question)) reasons.push('none_of_options');
+  if (missingPicture(question)) reasons.push('media_not_kept');
   return reasons;
 }

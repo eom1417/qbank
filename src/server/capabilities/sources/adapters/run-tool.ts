@@ -6,10 +6,15 @@ import { promisify } from 'node:util';
 
 const run = promisify(execFile);
 
-/** Runs a local command-line tool (poppler, MuPDF, Tesseract) with a time limit; no shell. */
+/**
+ * Runs a local command-line tool (poppler, MuPDF; Tesseract through ./ocr-tool.ts) with a time
+ * limit; no shell. A run over its limit is killed outright: one that ignored a polite signal
+ * would keep its core and its caller waiting.
+ */
 export async function runTool(command: string, args: readonly string[], timeoutMs = 120_000) {
   const { stdout } = await run(command, [...args], {
     timeout: timeoutMs,
+    killSignal: 'SIGKILL',
     maxBuffer: 256 * 1024 * 1024,
     encoding: 'buffer',
   });

@@ -55,7 +55,13 @@ describe('AI mark suggestions through the providers kit', () => {
       'account:test',
       { instanceId: FAKE_INSTANCES.vision },
     );
-    const request = { name: 'probe', system: 's', parts: [], schema: z.object({}) };
+    const request = {
+      name: 'probe',
+      capability: 'verify' as const,
+      system: 's',
+      parts: [],
+      schema: z.object({}),
+    };
     await expect(offline.generate(request)).rejects.toMatchObject({ code: 'ai_host_unavailable' });
   });
 });

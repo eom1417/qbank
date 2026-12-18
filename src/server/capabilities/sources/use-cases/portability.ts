@@ -1,3 +1,4 @@
+import { editionYearOf } from '../domain/edition-year.js';
 import type { SourcesDeps } from './deps.js';
 
 /** A source as an export carries it: what it was, never the original file (FR-18-001). */
@@ -7,6 +8,8 @@ export interface PortableSource {
   pageCount: number;
   language: 'auto' | 'ar' | 'en' | 'mixed';
   sourceType: string;
+  /** Absent in exports made before M42. */
+  editionYear?: number | null | undefined;
 }
 
 /** The bank's sources for an export, without their stored originals. */
@@ -22,6 +25,7 @@ export async function sourcesOfBank(
     pageCount: row.page_count,
     language: row.language,
     sourceType: row.source_type,
+    editionYear: row.edition_year,
   }));
 }
 
@@ -59,6 +63,8 @@ export async function restoreSources(
         page_to: Math.max(1, source.pageCount),
         language: source.language,
         source_type: source.sourceType,
+        edition_year:
+          source.editionYear === undefined ? editionYearOf(source.fileName) : source.editionYear,
         created_at: now,
         answers_for_source_id: null,
         original_expires_at: null,

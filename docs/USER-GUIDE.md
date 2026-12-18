@@ -57,7 +57,8 @@ out, the old link stops working, and a new link is made.
    - **Improve questions with AI:** choose any of:
      - **Complete the options** to 3, 4 or 5 with plausible wrong ones.
      - **Check and verify the answers:** two models answer each question on their own, a stronger
-       one settles disagreements; a corrected file answer stays shown as "The file said: …".
+       one settles disagreements. An answer that only AI gave, or that differs from the file's,
+       waits for you to accept it; the file's answer stays shown as "The file said: …".
      - **Polish the wording:** spelling, grammar and clarity; every number and negation stays,
        and a rewrite that changes the answer is undone.
      - **Topic review for incomplete questions:** a short review from authoritative sources found

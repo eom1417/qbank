@@ -125,10 +125,13 @@ describe('re-asking a sheet the light model may have misread (M34 P4b)', () => {
     });
     const world = lessonWorld({ [LIGHT]: [shifted], [STRONG]: [right] });
     const run = await withEvidence(depsOf(world), 'synthetic.pdf', [q(1), inked]);
-    // No second reading (M35): Q1 rests on the vision mark alone and is held for review.
+    // One mark seen by the rules and by the AI is one signal (A1), as is the AI's alone (M35).
     expect(world.calls.map((call) => call.model)).toEqual([LIGHT, STRONG]);
     expect(run.questions.map((x) => x.answers)).toEqual([['C'], ['A']]);
-    expect(run.questions.map((x) => x.reviewReasons)).toEqual([['single_signal'], []]);
+    expect(run.questions.map((x) => x.reviewReasons)).toEqual([
+      ['single_signal'],
+      ['single_signal'],
+    ]);
     expect(run.questions[1]?.conflicts).toEqual([]);
     expect(run.usage).toHaveLength(2);
   });
