@@ -16,6 +16,8 @@ import type { RequireActor } from '../../identity/index.js';
 import { explainWithAi } from '../use-cases/ai-explanation.js';
 import { dueToday, questionMastery, topicPriorities } from '../use-cases/plan.js';
 import { registerAnalyticsRoutes } from './analytics-routes.js';
+import { registerInviteRoutes } from './invite-routes.js';
+import { registerRoundRoutes } from './round-routes.js';
 import {
   answerImpact,
   examState,
@@ -183,4 +185,6 @@ export function registerStudyRoutes(
   registerExamRoutes(app, deps, requireActor);
   registerPlanRoutes(app, deps, requireActor);
   registerAnalyticsRoutes(app, deps, requireActor);
+  registerInviteRoutes(app, deps, requireActor);
+  registerRoundRoutes(app, deps, requireActor);
 }

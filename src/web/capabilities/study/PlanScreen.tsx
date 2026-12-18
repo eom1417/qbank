@@ -15,6 +15,7 @@ import { useQuery } from '../../platform/api/use-query.js';
 import { useAction } from '../../platform/forms/use-submit.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
 import { fetchBanks } from '../library/api.js';
+import { GoalCard } from '../reminders/GoalCard.js';
 import { fetchDue, startStudy } from './api.js';
 import { TopicsCard } from './TopicsCard.js';
 
@@ -74,6 +75,7 @@ export function PlanScreen() {
     <Stack>
       <Heading>{t('plan.title')}</Heading>
       <MutedText>{t('plan.free')}</MutedText>
+      <GoalCard />
       <Card>
         <Stack>
           <MutedText>{t('plan.banks')}</MutedText>

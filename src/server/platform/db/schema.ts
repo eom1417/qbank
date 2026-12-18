@@ -1,4 +1,5 @@
 import type { ChannelTables } from './schema-channels.js';
+import type { StudyTables } from './schema-study.js';
 import type { ImportTables } from './schema-import.js';
 import type { ColumnType, Generated } from 'kysely';
 
@@ -327,6 +328,8 @@ interface StudySessionTable {
   /** A total-time exam ends here, by the server's clock (FR-13-011). */
   deadline_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
   ended_by: ColumnType<'owner' | 'time' | null, string | null | undefined, string | null>;
+  /** Whose library the session studied when it is not the learner's own (M43). */
+  library_owner_id: ColumnType<string | null, string | null | undefined, string | null>;
 }
 
 interface StudyItemTable {
@@ -354,7 +357,7 @@ interface QuestionMarkTable {
   updated_at: Date;
 }
 
-export interface Database extends ChannelTables, ImportTables {
+export interface Database extends ChannelTables, ImportTables, StudyTables {
   account: AccountTable;
   auth_session: AuthSessionTable;
   bank: BankTable;

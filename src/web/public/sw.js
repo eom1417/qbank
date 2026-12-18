@@ -46,3 +46,37 @@ worker.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') event.respondWith(worker.fetch(request).catch(offlinePage));
   else if (url.pathname.startsWith('/assets/')) event.respondWith(fromCacheFirst(request));
 });
+
+// Weekly goal reminders (M44, DEC-52). The push itself is empty: the reminder's words come from
+// the account's own goal, read here from this server, so nothing of it passes the push service.
+const REMINDER = {
+  ar: { title: 'هدفك الأسبوعي في QBank', body: 'أجبت {done} من {goal} سؤالًا هذا الأسبوع.' },
+  en: { title: 'Your QBank weekly goal', body: '{done} of {goal} questions answered this week.' },
+};
+
+async function showReminder() {
+  const words = worker.navigator.language.startsWith('ar') ? REMINDER.ar : REMINDER.en;
+  let body = '';
+  try {
+    const response = await worker.fetch('/api/goals/weekly', { credentials: 'same-origin' });
+    const goal = response.ok ? await response.json() : null;
+    if (goal && goal.questions > 0)
+      body = words.body.replace('{done}', goal.done).replace('{goal}', goal.questions);
+  } catch {
+    // Offline: the reminder still shows, without the numbers.
+  }
+  await worker.registration.showNotification(words.title, {
+    body,
+    icon: '/icon-192.png',
+    tag: 'qbank-weekly-goal',
+    data: { url: '/study/plan' },
+  });
+}
+
+worker.addEventListener('push', (event) => event.waitUntil(showReminder()));
+
+worker.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = new worker.URL(event.notification.data?.url ?? '/', worker.location.origin);
+  event.waitUntil(worker.clients.openWindow(url.href));
+});

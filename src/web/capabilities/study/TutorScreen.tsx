@@ -6,20 +6,26 @@ import { useI18n } from '../../platform/i18n/i18n.js';
 import { markedChoices } from '../exam-ui/choices.js';
 import { QuestionCard } from '../exam-ui/QuestionCard.js';
 import { AiExplainCard } from './AiExplainCard.js';
-import { finishStudy, mediaUrl } from './api.js';
+import { finishStudy, pictureUrlOf } from './api.js';
 import { MarksBar } from './MarksBar.js';
 import { ProvenanceLine } from './ProvenanceLine.js';
 import { SolutionView } from './SolutionView.js';
 import { useTutor } from './use-tutor.js';
 
 /** The question as asked, its options marked only once answered. */
-function QuestionView({ tutor }: { tutor: ReturnType<typeof useTutor> }) {
+function QuestionView({
+  tutor,
+  sessionId,
+}: {
+  tutor: ReturnType<typeof useTutor>;
+  sessionId: string;
+}) {
   const { t } = useI18n();
   const item = tutor.item as ItemResponse;
   return (
     <QuestionCard
       question={item}
-      pictureUrl={mediaUrl}
+      pictureUrl={pictureUrlOf(sessionId)}
       choices={markedChoices(item.options, item.solution, t)}
       selected={tutor.selected}
       disabled={item.solution !== null}
@@ -90,7 +96,7 @@ export function TutorScreen() {
           {t('plan.reason')} {t(`plan.reason.${item.reason}`)}
         </MutedText>
       )}
-      <QuestionView tutor={tutor} />
+      <QuestionView tutor={tutor} sessionId={sessionId} />
       {item.solution === null ? (
         <Button
           busy={submit.busy}
@@ -101,7 +107,7 @@ export function TutorScreen() {
         </Button>
       ) : (
         <>
-          <SolutionView solution={item.solution} />
+          <SolutionView solution={item.solution} pictureUrl={pictureUrlOf(sessionId)} />
           <AiExplainCard sessionId={sessionId} position={item.position} />
         </>
       )}

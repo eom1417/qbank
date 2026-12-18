@@ -2,6 +2,7 @@ import type { Db } from '../../../platform/db/index.js';
 import { isMetadataTag } from '../../../../contracts/medical-systems.js';
 import type { PlacedPictures } from '../../exam-rules/index.js';
 import { exactKey, sameAnsweredKey } from '../domain/similarity.js';
+import { tagNamesOf } from './library-choices.js';
 import { placedPicturesOf } from './placed-pictures.js';
 
 /** Where a study session draws from (FR-12-001, FR-03-006); empty lists mean "any". */
@@ -223,8 +224,9 @@ export async function facetsOf(db: Db, ownerId: string, filter: PoolFilter) {
   const counts = new Map<string, number>();
   for (const row of rows) counts.set(row.tag_id, (counts.get(row.tag_id) ?? 0) + 1);
   const tagged = new Set(rows.map((row) => row.question_id));
+  const names = await tagNamesOf(db, ownerId, [...counts.keys()]);
   return {
-    tags: [...counts].map(([id, questions]) => ({ id, questions })),
+    tags: [...counts].map(([id, questions]) => ({ id, name: names.get(id) ?? '', questions })),
     untagged: ids.length - tagged.size,
   };
 }

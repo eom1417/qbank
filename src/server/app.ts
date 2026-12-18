@@ -15,6 +15,8 @@ import { createProviders, ledgerBudget } from './capabilities/providers/index.js
 import { createQuestions } from './capabilities/questions/index.js';
 import { createSources } from './capabilities/sources/index.js';
 import { createStudy } from './capabilities/study/index.js';
+import { createReminders, type SendPush, type VapidKeys } from './capabilities/reminders/index.js';
+import type { ImportAi } from './capabilities/providers/index.js';
 import type { Clock } from './platform/clock.js';
 import { createAiHosts } from './platform/ai-host/index.js';
 import type { AppConfig } from './platform/config/index.js';
@@ -38,6 +40,10 @@ export interface AppDeps {
   log?: RotatingLog;
   /** Whether a study note's source link opens; the real web when absent (tests replace it). */
   checkLink?: (url: string) => Promise<boolean>;
+  /** The Web Push identity (reminders `loadVapidKeys`); reminders are off when absent (M44). */
+  vapid?: VapidKeys;
+  /** Tests replace the push send. */
+  sendPush?: SendPush;
 }
 
 type ContentDeps = Omit<AppDeps, 'pairingToken'>;
@@ -148,12 +154,20 @@ function registerImports(
   return { providers, sources, aiConfigured: aiHosts.configured };
 }
 
-/** Study, then export, restore and deletion across everything (M9–M13). */
-function registerContent(app: FastifyInstance, deps: ContentDeps, identity: IdentityModule) {
-  const parts = registerLibrary(app, deps, identity.requireActor);
-  const imports = registerImports(app, deps, identity, parts);
-  const { providers, sources } = imports;
-  const { library, questions, blobs } = parts;
+/** Who runs this server, for the push services: the operator, else the project's page. */
+const pushSubjectOf = (config: AppConfig) =>
+  config.operator.email ? `mailto:${config.operator.email}` : 'https://github.com/eom1417/qbank';
+
+type BankNameOf = (ownerId: string, bankId: string) => Promise<string | null>;
+
+/** Study (M9–M13), with the libraries others invited the account to (M43). */
+function registerStudy(
+  app: FastifyInstance,
+  deps: ContentDeps,
+  identity: IdentityModule,
+  from: { parts: ReturnType<typeof registerLibrary>; bankNameOf: BankNameOf; ai: ImportAi },
+) {
+  const { library, questions, blobs } = from.parts;
   const study = createStudy({
     db: deps.db,
     clock: deps.clock,
@@ -161,9 +175,35 @@ function registerContent(app: FastifyInstance, deps: ContentDeps, identity: Iden
     questions,
     ownsBank: library.ownsBank,
     bankIdsOf: library.bankIdsOf,
-    ai: providers.importAi,
+    bankNameOf: from.bankNameOf,
+    contactsOf: identity.contactsOf,
+    pathOf: blobs.pathOf,
+    ai: from.ai,
   });
   study.register(app);
+  const reminders = createReminders({
+    db: deps.db,
+    clock: deps.clock,
+    requireActor: identity.requireActor,
+    answeredBetween: study.answeredBetween,
+    vapid: deps.vapid ?? null,
+    subject: pushSubjectOf(deps.config),
+    ...(deps.sendPush ? { send: deps.sendPush } : {}),
+  });
+  reminders.register(app);
+  app.decorate('reminders', { remindDue: reminders.remindDue });
+  return study;
+}
+
+/** Study, then export, restore and deletion across everything (M9–M13). */
+function registerContent(app: FastifyInstance, deps: ContentDeps, identity: IdentityModule) {
+  const parts = registerLibrary(app, deps, identity.requireActor);
+  const imports = registerImports(app, deps, identity, parts);
+  const { providers, sources } = imports;
+  const { library, questions, blobs } = parts;
+  const bankNameOf = async (ownerId: string, bankId: string) =>
+    (await library.findBank(ownerId, bankId))?.name ?? null;
+  const study = registerStudy(app, deps, identity, { parts, bankNameOf, ai: providers.importAi });
   const channels = createChannels({
     db: deps.db,
     clock: deps.clock,
@@ -171,8 +211,7 @@ function registerContent(app: FastifyInstance, deps: ContentDeps, identity: Iden
     requireActor: identity.requireActor,
     questions,
     ownsBank: library.ownsBank,
-    bankNameOf: async (ownerId: string, bankId: string) =>
-      (await library.findBank(ownerId, bankId))?.name ?? null,
+    bankNameOf,
     pathOf: blobs.pathOf,
     linksEnabled: deps.config.mode !== 'local',
   });
@@ -234,8 +273,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     google: config.google,
   });
   identity.register(app);
-  const checks = deps.checkLink ? { checkLink: deps.checkLink } : {};
-  const content = registerContent(app, { config, db, clock, ...checks }, identity);
+  const content = registerContent(app, deps, identity);
   if (config.devOutbox) registerOutboxRoute(app, db);
   registerOperations(app, deps, identity, content);
   if (config.mode === 'accounts') registerOperator(app, deps, identity, content);
@@ -277,6 +315,8 @@ declare module 'fastify' {
     sharing: { purge(now: Date): Promise<number> };
     /** The weekly model measurement (Q15): main.ts checks hourly, it runs once a week. */
     measurement: { runDue(): Promise<string> };
+    /** Weekly goal reminders (M44): main.ts checks hourly; each account at most once a week. */
+    reminders: { remindDue(): Promise<number> };
   }
 }
 

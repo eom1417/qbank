@@ -7,6 +7,10 @@ export function errorMessageKey(error: unknown): MessageKey {
 }
 
 const FIELD_MESSAGES: Record<string, MessageKey> = {
+  // Shared study libraries (M43) and weekly goal reminders (M44).
+  own_email: 'invites.own_email',
+  push_service: 'goal.push_service',
+  push_unavailable: 'goal.push_unavailable',
   // Backup copy folder (M16.5).
   not_absolute: 'backup.copy.problem.not_absolute',
   not_a_folder: 'backup.copy.problem.not_a_folder',

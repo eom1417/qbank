@@ -77,6 +77,7 @@ export function useStudySetup(initialBank: string | null) {
   return {
     bankIds,
     toggleBank,
+    clearBanks: () => setBankIds([]),
     kind,
     setKind,
     size,
