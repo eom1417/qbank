@@ -1,16 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { BooksResponse } from '../../../contracts/study-invites.js';
 import type { FacetsResponse, StudyScope } from '../../../contracts/study.js';
-import { isSystemTag } from '../../../contracts/medical-systems.js';
 import { fetchBooks, fetchFacets } from './api.js';
 
 type Book = BooksResponse['books'][number];
 /** A tag the chosen scope holds, with how many of its questions it is on. */
-interface TagChoice {
-  id: string;
-  name: string;
-  questions: number;
-}
+type TagChoice = FacetsResponse['tags'][number];
 /** "none" stands for the books whose year is not known. */
 export type YearChoice = number | 'none';
 
@@ -44,7 +39,7 @@ export function chosenSources(
   return both.length > 0 ? both.map((b) => b.id) : null;
 }
 
-/** The tags the chosen banks and books hold, split into systems and topics (M42). */
+/** The tags the chosen banks and books hold: systems, main categories, subtopics, topics (M50). */
 function useTagChoices(scope: StudyScope | null) {
   const [facets, setFacets] = useState<FacetsResponse>({ tags: [], untagged: 0 });
   useEffect(() => {
@@ -64,11 +59,21 @@ function useTagChoices(scope: StudyScope | null) {
       .filter((t) => t.name !== '')
       .sort((a, b) => a.name.localeCompare(b.name));
     return {
-      systems: all.filter((t) => isSystemTag(t.name)),
-      topics: all.filter((t) => !isSystemTag(t.name)),
+      systems: all.filter((t) => t.kind === 'system'),
+      categories: all.filter((t) => t.kind === 'category'),
+      subtopics: all.filter((t) => t.kind === 'subtopic'),
+      topics: all.filter((t) => t.kind === null),
       untagged: facets.untagged,
     };
   }, [facets]);
+}
+
+/** The chosen main categories as branches (M50), each with its own chosen subtopics. */
+export function branchesOf(categoryIds: readonly string[], subtopicIds: Record<string, string[]>) {
+  return categoryIds.map((categoryId) => {
+    const subs = subtopicIds[categoryId] ?? [];
+    return subs.length > 0 ? { categoryId, subtopicIds: subs } : { categoryId };
+  });
 }
 
 /** The chosen ids still held; the same array when none is dropped, so no render loops. */
@@ -88,6 +93,8 @@ export function useScopeChoices(bankIds: readonly string[]) {
   const [years, setYears] = useState<YearChoice[]>([]);
   const [systemTagIds, setSystemTagIds] = useState<string[]>([]);
   const [tagIds, setTagIds] = useState<string[]>([]);
+  const [categoryIds, setCategoryIds] = useState<string[]>([]);
+  const [subtopicIds, setSubtopicIds] = useState<Record<string, string[]>>({});
   const [untaggedOnly, setUntaggedOnly] = useState(false);
   useEffect(() => {
     setSourceIds((ids) => stillHeld(ids, (id) => books.some((b) => b.id === id)));
@@ -106,10 +113,13 @@ export function useScopeChoices(bankIds: readonly string[]) {
       stillHeld(ids, (id) => [...tags.systems, ...tags.topics].some((t) => t.id === id));
     setSystemTagIds(held);
     setTagIds(held);
-  }, [tags.systems, tags.topics]);
+    setCategoryIds((ids) => stillHeld(ids, (id) => tags.categories.some((t) => t.id === id)));
+  }, [tags.systems, tags.topics, tags.categories]);
   const choice = { books, sourceIds, setSourceIds, years, setYears, tags };
+  const branches = { categoryIds, setCategoryIds, subtopicIds, setSubtopicIds };
   return {
     ...choice,
+    ...branches,
     systemTagIds,
     setSystemTagIds,
     tagIds,

@@ -43,11 +43,46 @@ function BookFields({ choices }: { choices: Choices }) {
   );
 }
 
-/** Systems and topics the chosen books hold, and the unclassified questions (M42). */
+type Tags = Choices['tags']['topics'];
+
+const asChoices = (tags: Tags) =>
+  tags.map((tag) => ({ value: tag.id, label: `${tag.name} (${tag.questions})` }));
+
+/** Main categories, and under each chosen one its subtopics: each narrows only its branch (M50). */
+function CategoryFields({ choices }: { choices: Choices }) {
+  const { t } = useI18n();
+  const chosen = choices.tags.categories.filter((c) => choices.categoryIds.includes(c.id));
+  const setSubs = (categoryId: string) => (ids: string[]) =>
+    choices.setSubtopicIds((all) => ({ ...all, [categoryId]: ids }));
+  return (
+    <Stack>
+      <FilterList
+        legend={t('study.scope.categories')}
+        choices={asChoices(choices.tags.categories)}
+        selected={choices.categoryIds}
+        onChange={choices.setCategoryIds}
+      />
+      {chosen.map((category) => {
+        const subs = choices.tags.subtopics.filter((s) => s.parentIds.includes(category.id));
+        return (
+          subs.length > 0 && (
+            <FilterList
+              key={category.id}
+              legend={`${t('study.scope.subtopics')} ${category.name}`}
+              choices={asChoices(subs)}
+              selected={choices.subtopicIds[category.id] ?? []}
+              onChange={setSubs(category.id)}
+            />
+          )
+        );
+      })}
+    </Stack>
+  );
+}
+
+/** Systems, main categories and topics the chosen books hold, and the unclassified (M42, M50). */
 export function ScopeFields({ choices }: { choices: Choices }) {
   const { t } = useI18n();
-  const asChoices = (tags: Choices['tags']['topics']) =>
-    tags.map((tag) => ({ value: tag.id, label: `${tag.name} (${tag.questions})` }));
   return (
     <Stack>
       <BookFields choices={choices} />
@@ -57,6 +92,7 @@ export function ScopeFields({ choices }: { choices: Choices }) {
         selected={choices.systemTagIds}
         onChange={choices.setSystemTagIds}
       />
+      <CategoryFields choices={choices} />
       <FilterList
         legend={t('study.scope.topics')}
         choices={asChoices(choices.tags.topics)}

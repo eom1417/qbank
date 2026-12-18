@@ -7,7 +7,7 @@ import type {
 } from '../../../contracts/study.js';
 
 import { previewStudy } from './api.js';
-import { useScopeChoices } from './use-scope-choices.js';
+import { branchesOf, useScopeChoices } from './use-scope-choices.js';
 import type { TimingKind } from './ExamOptions.js';
 import { useSession } from '../identity/session.js';
 
@@ -37,10 +37,14 @@ function usePreview(scope: StudyScope | null, kind: StudyKind) {
   return { available: scope === null || scope.bankIds.length > 0 ? available : null, groups };
 }
 
-/** The scope from the chosen banks, books, years, systems, topics and favourites (M42). */
+/** The scope from the chosen banks, books, years, systems, categories, topics, favourites. */
 function useStudyScope(bankIds: readonly string[], favoritesOnly: boolean) {
   const choices = useScopeChoices(bankIds);
-  const { place, systemTagIds, tagIds, untaggedOnly } = choices;
+  const { place, systemTagIds, tagIds, untaggedOnly, categoryIds, subtopicIds } = choices;
+  const categories = useMemo(
+    () => branchesOf(categoryIds, subtopicIds),
+    [categoryIds, subtopicIds],
+  );
   // No place: the chosen years match no chosen book, so nothing is studied (never all books).
   const scope = useMemo<StudyScope | null>(
     () =>
@@ -48,10 +52,11 @@ function useStudyScope(bankIds: readonly string[], favoritesOnly: boolean) {
         ...place,
         ...(systemTagIds.length > 0 ? { systemTagIds } : {}),
         ...(tagIds.length > 0 ? { tagIds } : {}),
+        ...(categories.length > 0 ? { categories } : {}),
         ...(untaggedOnly ? { untaggedOnly } : {}),
         ...(favoritesOnly ? { favoritesOnly } : {}),
       },
-    [place, systemTagIds, tagIds, untaggedOnly, favoritesOnly],
+    [place, systemTagIds, tagIds, categories, untaggedOnly, favoritesOnly],
   );
   return { choices, scope };
 }

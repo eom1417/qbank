@@ -17,11 +17,11 @@ import { placedPicturesById } from './adapters/placed-pictures.js';
 import { booksOf } from './adapters/library-choices.js';
 import {
   createMarkRepository,
-  facetsOf,
   sameAsOf,
   studyPool,
   type PoolFilter,
 } from './adapters/study-pool.js';
+import { facetsOf } from './adapters/study-facets.js';
 import { detectDuplicates } from './use-cases/duplicates.js';
 import type { ImportedQuestion } from './domain/imported.js';
 export { copyKeyOf } from './domain/similarity.js';
