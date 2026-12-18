@@ -58,12 +58,13 @@ export function guideOf(map: DocumentMap | null | undefined): GuideAt {
 }
 
 /**
- * Whether a page's pictures are read for words (DEC-54 §5): not on a page of text in a settled
- * section whose numbering has no gap (they are figures, kept as pictures); always elsewhere.
+ * Whether a page's pictures are read for words (DEC-54 §4–5): not on a page read from its text
+ * layer alone in a settled section whose numbering has no gap (they are figures, kept as
+ * pictures); always on a scanned or mixed page, where a picture may hold the book's own text.
  */
 export const readsPictures =
   (guide: GuideAt) =>
   (page: number): boolean => {
     const at = guide(page);
-    return !(at?.pattern && at.complete && at.reading !== 'ocr');
+    return !(at?.pattern && at.complete && at.reading === 'text');
   };

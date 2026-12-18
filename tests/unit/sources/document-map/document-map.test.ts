@@ -176,6 +176,19 @@ describe('the guide the map gives the reading and the detection', () => {
     expect(readsPictures(guideOf(null))(1)).toBe(true);
   });
 
+  it('reads the pictures of a mixed page: words in a picture may be the book’s own text', () => {
+    const survey = surveyOf([
+      textPage(1, [...prepQuestion(1), ...prepQuestion(2)]),
+      textPage(2, [...prepQuestion(3), ...prepQuestion(4)]),
+    ]);
+    const picture = { x0: 40, y0: 400, x1: 572, y1: 700 };
+    const map = localMap({ ...survey, pictures: new Map([[2, [picture]]]) });
+    const guide = guideOf(map);
+    expect(guide(2)).toMatchObject({ complete: true, reading: 'mixed' });
+    expect(readsPictures(guide)(2)).toBe(true);
+    expect(readsPictures(guide)(1)).toBe(false);
+  });
+
   it('reads the pictures of a section whose numbers skip (a question may hide in one)', () => {
     const map = localMap(
       surveyOf([
