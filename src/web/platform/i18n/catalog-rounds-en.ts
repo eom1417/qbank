@@ -20,7 +20,7 @@ export const roundsEn = {
   'rounds.weekly.again': 'Open this week’s review',
   'rounds.weekly.finish_first': 'Finish your review to see how the group did.',
   'rounds.weekly.too_few':
-    "Results show once at least three people have answered, so no one's answers can be told apart.",
+    "Results show once at least three people have answered, or two who both agreed to compare, so no one's answers can be told apart.",
   'rounds.weekly.members': '{n} taking part this week. No names are shown.',
   'rounds.weekly.counts': '{correct} of {answered} right',
   'rounds.mine.right': 'you were right',
@@ -32,4 +32,8 @@ export const roundsEn = {
   'rounds.monthly.none': 'No assessment yet. Only you see your results.',
   'rounds.monthly.open': 'not submitted yet',
   'rounds.monthly.score': '{correct} of {total} right',
+  'rounds.choices.shareFlags': "Share my flagged questions with this round's weekly review",
+  'rounds.choices.compare': 'Compare my results with members who also agree',
+  'rounds.compare.mine': 'This month you got {correct} of {total} right.',
+  'rounds.compare.other': 'Another member who agreed: {correct} of {total} right',
 };

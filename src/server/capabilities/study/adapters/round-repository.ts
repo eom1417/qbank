@@ -1,6 +1,19 @@
 import { sql } from 'kysely';
 import type { Db } from '../../../platform/db/index.js';
 import type { RoundKind } from '../../../platform/db/schema-study.js';
+import {
+  answerersConsent,
+  choicesOf,
+  type MemberChoices,
+  periodScores,
+  type RoundPeriod,
+  seenCounts,
+  setChoices,
+  sharedFlags,
+  weeklyQuestionIds,
+} from './round-queries.js';
+
+export type { MemberChoices, RoundPeriod } from './round-queries.js';
 
 export interface NewRound {
   id: string;
@@ -11,13 +24,6 @@ export interface NewRound {
   monthlySize: number;
   monthlyMinutes: number;
   now: Date;
-}
-
-/** Which round, kind and period a member's session belongs to. */
-export interface RoundPeriod {
-  roundId: string;
-  kind: RoundKind;
-  period: string;
 }
 
 const rounds = (db: Db) =>
@@ -83,6 +89,18 @@ async function createRound(db: Db, round: NewRound) {
 
 const inPeriod = (at: RoundPeriod) => ({ round_id: at.roundId, kind: at.kind, period: at.period });
 
+/** The period's kept set, if drawn. */
+async function setOf(db: Db, at: RoundPeriod) {
+  const kept = await db
+    .selectFrom('study_round_set')
+    .select('question_ids')
+    .where('round_id', '=', at.roundId)
+    .where('kind', '=', at.kind)
+    .where('period', '=', at.period)
+    .executeTakeFirst();
+  return kept?.question_ids;
+}
+
 /** The period's set; the first draw is kept, a later one is ignored. */
 async function keepSet(db: Db, at: RoundPeriod, questionIds: string[], now: Date) {
   await db
@@ -90,14 +108,7 @@ async function keepSet(db: Db, at: RoundPeriod, questionIds: string[], now: Date
     .values({ ...inPeriod(at), question_ids: questionIds, created_at: now })
     .onConflict((oc) => oc.columns(['round_id', 'kind', 'period']).doNothing())
     .execute();
-  const kept = await db
-    .selectFrom('study_round_set')
-    .select('question_ids')
-    .where('round_id', '=', at.roundId)
-    .where('kind', '=', at.kind)
-    .where('period', '=', at.period)
-    .executeTakeFirstOrThrow();
-  return kept.question_ids;
+  return (await setOf(db, at)) ?? questionIds;
 }
 
 const sessionOf = (db: Db, at: RoundPeriod, accountId: string) =>
@@ -122,7 +133,7 @@ async function participants(db: Db, at: RoundPeriod) {
   return Number(row.n);
 }
 
-/** Study rounds (M45–M46, DEC-53): the round, its kept sets, and its members' sessions. */
+/** Study rounds (M45–M46, M51, DEC-53): the round, its sets, members' sessions and choices. */
 export function createRoundRepository(db: Db) {
   return {
     create: (round: NewRound) => createRound(db, round),
@@ -141,6 +152,7 @@ export function createRoundRepository(db: Db) {
         .executeTakeFirst();
       return result.numUpdatedRows > 0n;
     },
+    setOf: (at: RoundPeriod) => setOf(db, at),
     keepSet: (at: RoundPeriod, questionIds: string[], now: Date) =>
       keepSet(db, at, questionIds, now),
     sessionOf: (at: RoundPeriod, accountId: string) => sessionOf(db, at, accountId),
@@ -154,6 +166,15 @@ export function createRoundRepository(db: Db) {
     periodResults: (at: RoundPeriod) => periodResults(db, at),
     memberScores: (roundId: string, accountId: string, kind: RoundKind) =>
       memberScores(db, roundId, accountId, kind),
+    choicesOf: (roundId: string, accountId: string) => choicesOf(db, roundId, accountId),
+    setChoices: (key: { roundId: string; accountId: string }, choices: MemberChoices, now: Date) =>
+      setChoices(db, key, choices, now),
+    sharedFlags: (roundId: string, accountIds: readonly string[]) =>
+      sharedFlags(db, roundId, accountIds),
+    seenCounts: (accountIds: readonly string[]) => seenCounts(db, accountIds),
+    weeklyQuestionIds: (roundId: string) => weeklyQuestionIds(db, roundId),
+    answerersConsent: (at: RoundPeriod) => answerersConsent(db, at),
+    periodScores: (at: RoundPeriod) => periodScores(db, at),
   };
 }
 

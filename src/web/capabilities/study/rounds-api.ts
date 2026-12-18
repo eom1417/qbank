@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import { SessionResponse } from '../../../contracts/study.js';
 import {
+  MonthlyCompareResponse,
   MonthlyHistoryResponse,
+  RoundChoices,
   RoundListResponse,
   type RoundKind,
   WeeklyReviewResponse,
@@ -33,3 +35,13 @@ export const fetchWeeklyReview = (id: string) =>
 
 export const fetchMonthlyHistory = (id: string) =>
   apiRequest('GET', `/api/study/rounds/${id}/monthly`, MonthlyHistoryResponse);
+
+/** The member's own choices in a round, and this month's comparison when shared (M51). */
+export const fetchRoundChoices = (id: string) =>
+  apiRequest('GET', `/api/study/rounds/${id}/me`, RoundChoices);
+
+export const updateRoundChoices = (id: string, choices: Partial<RoundChoices>) =>
+  apiRequest('PUT', `/api/study/rounds/${id}/me`, RoundChoices, choices);
+
+export const fetchMonthlyCompare = (id: string) =>
+  apiRequest('GET', `/api/study/rounds/${id}/monthly/compare`, MonthlyCompareResponse);

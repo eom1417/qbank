@@ -80,10 +80,20 @@ interface StudyRoundSessionTable {
   session_id: string;
 }
 
+/** A member's own choices in a round (M51): share their flagged questions, compare results. */
+interface StudyRoundMemberTable {
+  round_id: string;
+  account_id: string;
+  share_flags: ColumnType<boolean, boolean | undefined, boolean>;
+  compare: ColumnType<boolean, boolean | undefined, boolean>;
+  updated_at: Date;
+}
+
 export interface StudyTables {
   study_round: StudyRoundTable;
   study_round_set: StudyRoundSetTable;
   study_round_session: StudyRoundSessionTable;
+  study_round_member: StudyRoundMemberTable;
   study_invite: StudyInviteTable;
   weekly_goal: WeeklyGoalTable;
   push_subscription: PushSubscriptionTable;
