@@ -1,3 +1,4 @@
+import { sql } from 'kysely';
 import type { Db } from '../../../platform/db/index.js';
 import type { FoundPair } from '../domain/duplicates.js';
 
@@ -5,7 +6,12 @@ import type { FoundPair } from '../domain/duplicates.js';
 const bankTexts = (db: Db, ownerId: string, bankId: string) =>
   db
     .selectFrom('question')
-    .select(['id', 'stem', 'options'])
+    .select(['id', 'stem', 'options', 'answer_letters', 'case_id'])
+    .select(
+      sql<boolean>`exists (select 1 from media where media.question_id = question.id)`.as(
+        'pictured',
+      ),
+    )
     .where('owner_id', '=', ownerId)
     .where('bank_id', '=', bankId)
     .where('status', '!=', 'archived')

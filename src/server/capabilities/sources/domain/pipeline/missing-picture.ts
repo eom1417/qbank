@@ -19,8 +19,11 @@ const POINTS_AT: readonly RegExp[] = [
     'i',
   ),
   /\b(?:in|on|see|from) (?:the|this) (?:image|picture|photo|photograph|figure)\b/i,
-  // A book's own reference in brackets: "(Figure)", "( Figure 2)", "(see Figures 1 and 2)" (M50).
-  /\(\s*(?:see\s+)?(?:figures?|images?|pictures?)(?:\s+\d+[a-z]?(?:\s*(?:,|and|&)\s*\d+[a-z]?)*)?\s*\)/i,
+  // A book's own reference in brackets: "(Figure)", "( Figure 2)", "(see Figures 1 and 2)",
+  // "(Figure 1, Figure 2)" (M50).
+  /\(\s*(?:see\s+)?(?:figures?|images?|pictures?)(?:\s+\d+[a-z]?)?(?:\s*(?:,|and|&)\s*(?:(?:figures?|images?|pictures?)\s+)?\d+[a-z]?)*\s*\)/i,
+  // "shown in Figure 1", "seen in the Figure": a picture the book prints for the question.
+  /\b(?:shown|depicted|presented|illustrated|seen) in (?:the )?(?:figures?|images?|pictures?)\b/i,
   /(?:الصورة|الصور|الشكل|التخطيط|الأشعة) (?:التالية|التالي|أدناه|المرفقة|المرفق|الموضحة|الموضح)/,
   /في (?:هذه )?(?:الصورة|الشكل)/,
 ];

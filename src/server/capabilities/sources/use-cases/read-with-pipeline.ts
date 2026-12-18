@@ -12,7 +12,8 @@ import type { AiFailure, AiPermits, AiProvider, ImportAi } from '../../providers
 import type { AssistUses } from '../detection/assist/accept-candidate.js';
 import type { ImportExtras, ImportedQuestion } from '../../questions/index.js';
 import { buildUnits, type FileUnits } from '../adapters/pipeline-units.js';
-import { guideOf, readsPictures, type GuideAt } from '../domain/document-map/guide.js';
+import { guideOf, readsPictures } from '../domain/document-map/guide.js';
+import { withRecovery } from '../detection/recover-chapters.js';
 import type { PageText } from '../domain/page.js';
 import type { LinesReader } from '../detection/lines/read-lines.js';
 import type { StoredBlock } from '../adapters/import-blocks.js';
@@ -256,12 +257,12 @@ interface DetectedFile extends Pick<PipelineReading, 'stopped'> {
  * The kept readings as the detection's lines: the survey's and the reading stage's words, never
  * read again, with figures on settled text pages kept as pictures (DEC-54 §5).
  */
-function keptReader(input: PipelineInput, guide: GuideAt): LinesReader {
+function keptReader(input: PipelineInput, readPicture: (page: number) => boolean): LinesReader {
   const pages = input.sourcePages ?? [];
   const scanned = new Set(
     [...input.readings].filter(([, read]) => read.reading === 'ocr').map(([page]) => page),
   );
-  const options = { pages, scanned, readPicture: readsPictures(guide) };
+  const options = { pages, scanned, readPicture };
   return { units: (file) => buildUnits(file, options), pages: async () => pages };
 }
 
@@ -273,16 +274,21 @@ async function detectFile(deps: PipelineDeps, input: PipelineInput): Promise<Det
   }
   const lessons = input.captureAi ? deps : null;
   const guide = guideOf(input.map);
-  const found = await detect(input.file, {
-    lessons,
-    guide,
-    ...(input.assistUses ? { uses: input.assistUses } : {}),
-    ...(input.sourcePages ? { reader: keptReader(input, guide) } : {}),
-    ...(input.onStep ? { onStep: input.onStep } : {}),
-  });
-  const read: FileRead = { questions: found.questions, units: found.detection.file.units };
+  const figures = readsPictures(guide);
+  const read = (alsoRead: ReadonlySet<number>) =>
+    detect(input.file, {
+      lessons,
+      guide,
+      ...(input.assistUses ? { uses: input.assistUses } : {}),
+      ...(input.sourcePages
+        ? { reader: keptReader(input, (page) => alsoRead.has(page) || figures(page)) }
+        : {}),
+      ...(input.onStep ? { onStep: input.onStep } : {}),
+    });
+  // A short chapter is read once more only when its pages were read from kept pages.
+  const found = input.sourcePages ? await withRecovery(read, figures) : await read(new Set());
   return {
-    read,
+    read: { questions: found.questions, units: found.detection.file.units },
     map: input.map ?? null,
     usage: found.usage,
     stopped: found.stopped,

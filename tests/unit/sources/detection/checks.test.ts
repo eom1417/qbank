@@ -102,6 +102,14 @@ describe('runChecks, options holding other parts', () => {
     const texts = [...TEXTS.slice(0, 3), `B. ${long}`, 'Q2.', 'n', 'A. x', 'B. y', 'C. z'];
     const q2 = question({ options: [opt('A', [6]), opt('B', [7]), opt('C', [8])] });
     expect(has('option_holds_other', [question(), q2], texts)).toBe(true);
+    // Only long, its letters in order, no answer words: said, holding nothing (DEC-54 §7).
+    const said = runChecks(fileOf(texts), [], [question(), q2]);
+    expect(said.find((d) => d.check === 'option_holds_other')?.harmless).toBe(true);
+    // The same long option where a letter is skipped holds.
+    const skipped = question({ options: [opt('A', [2]), opt('C', [3])] });
+    const lettered = texts.map((text, i) => (i === 3 ? text.replace('B.', 'C.') : text));
+    const held = runChecks(fileOf(lettered), [], [skipped, q2]);
+    expect(held.find((d) => d.check === 'option_holds_other')?.harmless).toBe(false);
   });
   it('option_holds_other: no doubt when its own options are as long (M50)', () => {
     const sentence = (n: number) => 'long words '.repeat(n).trim();

@@ -44,7 +44,7 @@ async function aiOf(deps: SourcesDeps, job: JobRow): Promise<ImportResponse['ai'
     usage: usage.success ? usage.data : [],
     resumesAt: resumesAt(job, deps.clock.now()),
     tier: tierOf(job),
-    pipeline: await pipelineReport(deps, job),
+    pipeline: pipelineReport(job),
   };
 }
 

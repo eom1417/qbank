@@ -17,12 +17,17 @@ const holdsWords = (text: string) =>
 const doubtfulLetter = (lines: number[], { roles }: CheckContext) =>
   (roles.get(lines[0] ?? -1)?.confidence ?? 1) < 0.5;
 
-export const optionSequence: QuestionCheck = (q, index, ctx) => {
+/** The options are lettered A, B, C… with none skipped, repeated or read in doubt. */
+function labelsInOrder(q: DraftQuestion, ctx: CheckContext): boolean {
   const indexes = q.options.map(
     (o) => optionLabel(textOf(ctx.file, o.lines.slice(0, 1)))?.index ?? o.letter.charCodeAt(0) - 65,
   );
   const inOrder = indexes.every((value, at) => value === at);
-  if (inOrder && !q.options.some((o) => doubtfulLetter(o.lines, ctx))) return [];
+  return inOrder && !q.options.some((o) => doubtfulLetter(o.lines, ctx));
+}
+
+export const optionSequence: QuestionCheck = (q, index, ctx) => {
+  if (labelsInOrder(q, ctx)) return [];
   const lines = q.options.flatMap((o) => o.lines.slice(0, 1));
   return [
     { check: 'option_sequence', question: index, lines, detail: 'Option labels skip or repeat.' },
@@ -68,9 +73,14 @@ export const optionHoldsOther: QuestionCheck = (q, index, ctx) =>
     const { file } = ctx;
     const words = option.lines.some((id) => holdsWords(bare(textOf(file, [id]))));
     const long = outgrows(q, option, ctx);
-    if (!words && !long && !doubtedLine(option.lines, ctx)) return [];
+    const doubted = doubtedLine(option.lines, ctx);
+    if (!words && !long && !doubted) return [];
     const detail = holdsDetail(words, long);
-    return [{ check: 'option_holds_other', question: index, lines: option.lines, detail }];
+    // Only long, in a complete sequence, with no answer words: said, it holds nothing (DEC-54 §7).
+    const harmless = !words && !doubted && labelsInOrder(q, ctx);
+    return [
+      { check: 'option_holds_other', question: index, lines: option.lines, detail, harmless },
+    ];
   });
 
 export const answerInOptions: QuestionCheck = (q, index) => {

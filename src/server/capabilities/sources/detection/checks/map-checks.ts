@@ -23,6 +23,12 @@ const guideOfLine = (file: FileLines, guide: GuideAt, line: number) => {
   return page === undefined ? null : guide(page);
 };
 
+/** The pages of a settled chapter's questions: where a missing one may be read again. */
+const questionPages = (file: FileLines, settled: GuideAt, chapter: number) =>
+  file.pages
+    .map((page) => page.page)
+    .filter((page) => settled(page)?.kind === 'questions' && settled(page)?.chapter === chapter);
+
 /** Printed answers and read questions per settled chapter. */
 function countsOf(file: FileLines, roles: LineRole[], questions: DraftQuestion[], guide: GuideAt) {
   const counts: Counts = new Map();
@@ -68,6 +74,7 @@ export function chapterChecks(
     check: 'expected_question',
     question: null,
     lines: c.answers,
+    pages: questionPages(file, settled, chapter),
     detail: `Chapter ${chapter} prints ${c.answers.length} answers for ${c.questions} questions.`,
   }));
   return [...said, ...expected];

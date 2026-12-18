@@ -127,8 +127,6 @@ export const PipelineReport = z
     measured: z.boolean(),
     /** Pages whose content became part of no question. */
     unknownPages: z.array(z.number().int()),
-    /** Questions waiting in review, by reason. */
-    reviewReasons: z.array(z.object({ reason: z.string(), count: z.number().int() }).strict()),
     /** The document's map (B); absent for an import read before maps. */
     map: MapSummary.nullish(),
   })

@@ -83,19 +83,16 @@ export function reasonCounts(rows: readonly { status: string; review_reasons: st
 }
 
 /** The pipeline part of a job's report; null for the other modes. */
-export async function pipelineReport(
-  deps: SourcesDeps,
-  job: Pick<JobRow, 'owner_id' | 'source_id' | 'ai_mode' | 'pipeline_facts'>,
-): Promise<PipelineReport | null> {
+export function pipelineReport(
+  job: Pick<JobRow, 'ai_mode' | 'pipeline_facts'>,
+): PipelineReport | null {
   if (job.ai_mode !== 'pipeline') return null;
   const facts = Facts.safeParse(job.pipeline_facts);
   const family = facts.success ? facts.data.family : null;
-  const saved = await deps.questions.questionsOfSource(job.owner_id, job.source_id);
   return {
     family,
     measured: family !== null && MEASURED_FAMILIES.has(family),
     unknownPages: facts.success ? facts.data.unknownPages : [],
-    reviewReasons: reasonCounts(saved),
     map: facts.success && facts.data.map ? summaryOf(facts.data.map) : null,
   };
 }
