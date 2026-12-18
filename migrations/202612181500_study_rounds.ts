@@ -3,7 +3,7 @@
 // drawn once and kept, so every member answers the same questions in a session of their own.
 // A member has at most one session per round, kind and period. Additive only. Immutable once
 // applied: add a new migration instead of editing this one.
-import { sql, type Kysely } from 'kysely';
+import { sql, type CreateTableBuilder, type Kysely } from 'kysely';
 
 async function createRounds(db: Kysely<unknown>) {
   await db.schema
@@ -31,14 +31,17 @@ async function createRounds(db: Kysely<unknown>) {
     .execute();
 }
 
-async function createSets(db: Kysely<unknown>) {
-  await db.schema
-    .createTable('study_round_set')
+/** The round, kind (week or month) and period a row belongs to. */
+const inRoundPeriod = (table: CreateTableBuilder<string, never>) =>
+  table
     .addColumn('round_id', 'uuid', (c) =>
       c.notNull().references('study_round.id').onDelete('cascade'),
     )
     .addColumn('kind', 'text', (c) => c.notNull().check(sql`kind in ('weekly', 'monthly')`))
-    .addColumn('period', 'text', (c) => c.notNull())
+    .addColumn('period', 'text', (c) => c.notNull());
+
+async function createSets(db: Kysely<unknown>) {
+  await inRoundPeriod(db.schema.createTable('study_round_set'))
     .addColumn('question_ids', sql`uuid[]`, (c) => c.notNull())
     .addColumn('created_at', 'timestamptz', (c) => c.notNull())
     .addPrimaryKeyConstraint('study_round_set_pk', ['round_id', 'kind', 'period'])
@@ -46,13 +49,7 @@ async function createSets(db: Kysely<unknown>) {
 }
 
 async function createRoundSessions(db: Kysely<unknown>) {
-  await db.schema
-    .createTable('study_round_session')
-    .addColumn('round_id', 'uuid', (c) =>
-      c.notNull().references('study_round.id').onDelete('cascade'),
-    )
-    .addColumn('kind', 'text', (c) => c.notNull().check(sql`kind in ('weekly', 'monthly')`))
-    .addColumn('period', 'text', (c) => c.notNull())
+  await inRoundPeriod(db.schema.createTable('study_round_session'))
     .addColumn('account_id', 'uuid', (c) =>
       c.notNull().references('account.id').onDelete('cascade'),
     )

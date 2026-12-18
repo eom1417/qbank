@@ -3,7 +3,7 @@ import { registeredBrowser, type createClient } from '../support/client.js';
 import { bankWith } from '../support/channels.js';
 import { invitedLearner } from '../support/invites.js';
 import { useReviewSuite } from '../support/questions.js';
-import { answer, itemAt, startTutor } from '../support/study.js';
+import { answer, itemAt, previewStatus, startTutor } from '../support/study.js';
 
 // M43 (DEC-51): an owner invites one registered person to study chosen banks, read only. Only
 // the invited account may accept, only after accepting may it study, and the owner's withdrawal
@@ -44,10 +44,7 @@ describe('inviting a person to study (M43)', () => {
     expect((await owner.get(`/api/study/sessions/${sessionId}`)).statusCode).toBe(404);
     const ownerSessions = (await owner.get('/api/study/sessions')).json();
     expect(JSON.stringify(ownerSessions)).not.toContain(sessionId);
-    expect(
-      (await stranger.post('/api/study/preview', { scope: { bankIds: [bankId] }, kind: 'random' }))
-        .statusCode,
-    ).toBe(404);
+    expect(await previewStatus(stranger, bankId)).toBe(404);
   });
 
   it('keeps the library read only: no question, edit, source or export for the learner', async () => {
