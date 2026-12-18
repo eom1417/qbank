@@ -8,7 +8,7 @@ import {
 } from '../domain/mark-suggestion.js';
 import type { ExtractedQuestion } from './extract-questions.js';
 
-export type MarkReply =
+type MarkReply =
   | { ok: true; letter: string | null }
   | { ok: false; failure: Exclude<AiFailure, 'invalid_output' | 'too_large'> };
 
@@ -17,7 +17,7 @@ export type MarkReply =
  * is untrusted: only a confident, visible mark on a real option counts; an invalid reply is
  * simply no answer.
  */
-export async function askMark(
+async function askMark(
   question: Pick<ExtractedQuestion, 'number' | 'stem' | 'options'>,
   provider: AiProvider,
   image: string,
@@ -48,7 +48,7 @@ export async function askMark(
 }
 
 /** Page images rendered once per page for the AI step. */
-export function pageImages(file: string) {
+function pageImages(file: string) {
   const images = new Map<number, Promise<string>>();
   return (page: number) => {
     if (!images.has(page)) images.set(page, renderPng(file, page));

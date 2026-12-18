@@ -9,7 +9,7 @@ import type {
 // DEC-54 §4: what the map says of one page, for the stages it directs (reading, roles, linking,
 // checks). No map, or a section with no settled pattern, guides nothing: the generic rules read it.
 
-export interface Guide {
+interface Guide {
   kind: PageKind;
   /** The section's settled pattern; null leaves the page to the generic rules. */
   pattern: SectionPattern | null;

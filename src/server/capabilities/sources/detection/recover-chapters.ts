@@ -6,7 +6,7 @@ import type { DetectResult } from './detect.js';
 // is kept only when it reads more questions and holds no more of them; never a third.
 
 /** Pages read again: a short chapter's pages whose pictures were kept unread. */
-export function recoveryPages(found: DetectResult, readPicture: (page: number) => boolean) {
+function recoveryPages(found: DetectResult, readPicture: (page: number) => boolean) {
   const pages = found.detection.doubts
     .filter((doubt) => doubt.check === 'expected_question')
     .flatMap((doubt) => doubt.pages ?? []);

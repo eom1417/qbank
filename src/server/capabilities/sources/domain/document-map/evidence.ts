@@ -1,4 +1,4 @@
-import type { MappedPage, SectionPattern } from '../../../../../contracts/document-map.js';
+import type { SectionPattern } from '../../../../../contracts/document-map.js';
 import { bornOut, patternOf, sumSignals } from './patterns.js';
 import type { BareSection, SectionEvidence } from './sections.js';
 import type { PageSignals } from './survey-signals.js';
@@ -63,7 +63,3 @@ export function proposedEvidence(
     restartsWithin: (section) => restartsWithin(signals, section),
   };
 }
-
-/** The pages a section of a map covers (for the reader and the checks). */
-export const pagesOf = (pages: readonly MappedPage[], section: BareSection) =>
-  pages.filter(within(section)).map((page) => page.page);

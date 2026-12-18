@@ -27,14 +27,14 @@ async function readPages(file: string, mode: ReadingMode): Promise<PageText[]> {
   return pages;
 }
 
-export interface SourceReading {
+interface SourceReading {
   questions: ExtractedQuestion[];
   /** Figures and tables with the question each belongs to (M5.2). */
   media: MediaLink[];
 }
 
 /** Questions and their figures from pages already read; tables are kept as images. */
-export async function readSource(file: string, pages: readonly PageText[]): Promise<SourceReading> {
+async function readSource(file: string, pages: readonly PageText[]): Promise<SourceReading> {
   const result = await detect(file, {
     lessons: null,
     reader: {

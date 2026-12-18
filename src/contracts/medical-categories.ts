@@ -35,7 +35,7 @@ export const MEDICAL_CATEGORIES: readonly Category[] = [
 ];
 
 /** Other names for a listed category or subtopic ("Disorders of Sex Development" is DSD). */
-export const CATEGORY_ALIASES: Readonly<Record<string, string>> = {
+const CATEGORY_ALIASES: Readonly<Record<string, string>> = {
   'disorders of sex development': 'DSD',
   'disorders of sexual development': 'DSD',
   'congenital adrenal hyperplasia': 'CAH',

@@ -15,7 +15,7 @@ import { isId } from '../../../platform/ids.js';
 import type { Actor } from '../../identity/index.js';
 import type { JobRow } from '../adapters/import-repository.js';
 import type { SourcesDeps } from './deps.js';
-import { aiTargetOf } from './verify-with-ai.js';
+import { aiTargetOf } from './ai-target.js';
 import { enhanceOf } from './job-permits.js';
 import { pipelineReport, tierOf, detectionIssues } from './pipeline-report.js';
 

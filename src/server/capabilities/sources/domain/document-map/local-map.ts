@@ -60,7 +60,7 @@ function lend(pages: MappedPage[], survey: Survey): MappedPage[] {
 }
 
 /** The first page of the run of consecutive scanned pages `page` is in. */
-export function runOf(survey: Survey, page: number): number {
+function runOf(survey: Survey, page: number): number {
   let first = page;
   while (survey.scanned.has(first - 1)) first -= 1;
   return first;
