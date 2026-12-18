@@ -7,8 +7,15 @@ import type { PushRepository } from '../adapters/push-repository.js';
 export interface ReminderDeps {
   goals: GoalRepository;
   pushes: PushRepository;
-  /** How many questions the account answered in [from, to) (from study). */
-  answeredBetween(ownerId: string, from: Date, to: Date): Promise<number>;
+  /** How many questions the account answered in [from, to), in these banks when any (study). */
+  answeredBetween(
+    ownerId: string,
+    from: Date,
+    to: Date,
+    bankIds?: readonly string[],
+  ): Promise<number>;
+  /** Whether the bank is the account's own (library). */
+  ownsBank(ownerId: string, bankId: string): Promise<boolean>;
   /** The server's public push key; null when it cannot send reminders. */
   publicKey: string | null;
   send: SendPush;

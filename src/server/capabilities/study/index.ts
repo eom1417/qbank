@@ -51,8 +51,8 @@ export function createStudy(settings: StudySettings) {
     /** The sessions that asked these questions, before deleting them (FR-19-005). */
     sessionsTouching: deps.sessions.sessionsTouching,
     /** How many questions the account answered in [from, to) (M44 weekly goal). */
-    answeredBetween: (ownerId: string, from: Date, to: Date) =>
-      answeredBetween(settings.db, ownerId, from, to),
+    answeredBetween: (ownerId: string, from: Date, to: Date, bankIds?: readonly string[]) =>
+      answeredBetween(settings.db, ownerId, { from, to, bankIds }),
     /** Removes these questions' answers from every session (DEC-20 assumed). */
     forgetQuestions: deps.sessions.forgetQuestions,
     /** A readable results report for personal use (FR-18-002, FR-16-011). */

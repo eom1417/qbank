@@ -187,6 +187,7 @@ function registerStudy(
     clock: deps.clock,
     requireActor: identity.requireActor,
     answeredBetween: study.answeredBetween,
+    ownsBank: library.ownsBank,
     vapid: deps.vapid ?? null,
     subject: pushSubjectOf(deps.config),
     ...(deps.sendPush ? { send: deps.sendPush } : {}),

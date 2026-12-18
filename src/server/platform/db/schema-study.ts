@@ -25,6 +25,15 @@ interface WeeklyGoalTable {
   updated_at: Date;
   /** The week (its Monday, YYYY-MM-DD) the account was last reminded of the goal. */
   reminded_week: ColumnType<string | null, string | null | undefined, string | null>;
+  /** M51: the banks the goal counts; empty is every bank of the account. */
+  bank_ids: ColumnType<string[], string[] | undefined, string[]>;
+  /** ISO weekdays (1 Monday … 7 Sunday) the learner means to study; empty is any day. */
+  days: ColumnType<number[], number[] | undefined, number[]>;
+  /** One or two local reminder times, "HH:MM"; empty keeps the weekly Thursday reminder. */
+  times: ColumnType<string[], string[] | undefined, string[]>;
+  time_zone: ColumnType<string, string | undefined, string>;
+  /** The last daily reminder sent, by its local date and time ("2026-12-18T07:30"). */
+  reminded_slot: ColumnType<string | null, string | null | undefined, string | null>;
 }
 
 /** A browser that asked to be reminded by Web Push (M44): its endpoint and keys. */
