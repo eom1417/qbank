@@ -19,7 +19,7 @@ export const roundsAr = {
   'rounds.weekly.resume': 'تابع مراجعة هذا الأسبوع',
   'rounds.weekly.again': 'افتح مراجعة هذا الأسبوع',
   'rounds.weekly.finish_first': 'أنهِ مراجعتك لترى أداء المجموعة.',
-  'rounds.weekly.too_few': 'تظهر النتائج بعد أن يجيب شخصان على الأقل.',
+  'rounds.weekly.too_few': 'تظهر النتائج بعد أن يجيب ثلاثة أشخاص على الأقل، حتى لا تُعرف إجابة أحد.',
   'rounds.weekly.members': 'يشارك هذا الأسبوع {n}. لا تظهر أي أسماء.',
   'rounds.weekly.counts': '{correct} من {answered} أصابوا',
   'rounds.mine.right': 'أصبت',

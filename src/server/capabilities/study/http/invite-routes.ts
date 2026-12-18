@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import {
+  AcceptInviteRequest,
   BooksRequest,
   type BooksResponse,
   CreateInviteRequest,
@@ -26,15 +27,19 @@ export function registerInviteRoutes(
   );
   app.post('/api/study/invites', async (request, reply) => {
     const actor = await requireActor(request);
-    const id = await createInvite(deps, actor, parseInput(CreateInviteRequest, request.body));
-    return reply.code(201).send({ id });
+    const created = await createInvite(deps, actor, parseInput(CreateInviteRequest, request.body));
+    return reply.code(201).send(created);
   });
   app.post<IdParams>('/api/study/invites/:id/accept', async (request, reply) => {
-    await answerInvite(deps, await requireActor(request), request.params.id, true);
+    const { code } = parseInput(AcceptInviteRequest, request.body);
+    await answerInvite(deps, await requireActor(request), request.params.id, {
+      accept: true,
+      code,
+    });
     return reply.code(204).send();
   });
   app.post<IdParams>('/api/study/invites/:id/decline', async (request, reply) => {
-    await answerInvite(deps, await requireActor(request), request.params.id, false);
+    await answerInvite(deps, await requireActor(request), request.params.id, { accept: false });
     return reply.code(204).send();
   });
   app.post<IdParams>('/api/study/invites/:id/revoke', async (request, reply) => {

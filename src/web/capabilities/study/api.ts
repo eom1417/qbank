@@ -138,6 +138,10 @@ export const fetchInvites = () => apiRequest('GET', '/api/study/invites', Invite
 export const sendInvite = (email: string, bankIds: readonly string[], days: number) =>
   apiRequest('POST', '/api/study/invites', InviteCreated, { email, bankIds, days });
 
-/** Accepts, declines or (the owner) withdraws an invitation. */
-export const decideInvite = (id: string, decision: 'accept' | 'decline' | 'revoke') =>
+/** Declines or (the owner) withdraws an invitation. */
+export const decideInvite = (id: string, decision: 'decline' | 'revoke') =>
   apiRequest('POST', `/api/study/invites/${id}/${decision}`, z.null());
+
+/** Accepts an invitation with the one-time code its owner handed over (M49). */
+export const acceptInvite = (id: string, code: string) =>
+  apiRequest('POST', `/api/study/invites/${id}/accept`, z.null(), { code });

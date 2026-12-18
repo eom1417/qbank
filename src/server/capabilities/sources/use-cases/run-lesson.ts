@@ -1,7 +1,13 @@
 // M34 P3: runs one lesson over many items, a contact sheet of ≤ 10 at a time: the step cache
 // first, then the light model, one retry with the errors, the strong model, and review.
 import { mapWithLimit } from '../../../platform/concurrency.js';
-import type { AiFailure, AiProvider, StructuredRequest } from '../../providers/index.js';
+import {
+  assertPermitted,
+  type AiFailure,
+  type AiProvider,
+  type StructuredRequest,
+} from '../../providers/index.js';
+import type { AiCapability } from '../../../../contracts/ai-capabilities.js';
 import { modelFor, type ModelTier, type ProviderKind } from '../domain/pipeline/approved-models.js';
 import {
   judgeSheet,
@@ -58,6 +64,8 @@ export interface LessonDeps {
   startTier?: ModelTier;
   /** False when the weekly measurement unapproved the model for the lesson (Q15). */
   approved?(lesson: string, model: string): boolean;
+  /** The features the job allows (A2): a lesson outside them is refused, its cache included. */
+  allows?: ReadonlySet<AiCapability>;
 }
 
 export interface LessonOptions {
@@ -279,6 +287,7 @@ export async function runLesson<I, O>(
   items: readonly LessonItem<I>[],
   options: LessonOptions = {},
 ): Promise<LessonRun<O>> {
+  if (deps.allows) assertPermitted(deps.allows, card.capability);
   const run: Run<I, O> = { deps, card, usage: [], halt: null };
   const sheets = sheetsOf(items);
   const done = await mapWithLimit(sheets, options.concurrency ?? 2, (sheet) =>

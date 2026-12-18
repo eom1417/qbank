@@ -5,6 +5,7 @@ import {
   Badge,
   Button,
   Card,
+  CodeText,
   ConfirmButton,
   Heading,
   MutedText,
@@ -18,7 +19,7 @@ import { useQuery } from '../../platform/api/use-query.js';
 import { useAction } from '../../platform/forms/use-submit.js';
 import { fill } from '../../platform/i18n/fill.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
-import { decideInvite, fetchInvites, sendInvite } from './api.js';
+import { acceptInvite, decideInvite, fetchInvites, sendInvite } from './api.js';
 import { OwnBankChecks } from './BankChecks.js';
 
 type Lists = InviteListResponse;
@@ -49,12 +50,43 @@ function InviteRow(props: {
   );
 }
 
-function Received({ lists, reload }: { lists: Lists; reload(): void }) {
+/** A pending invitation: accepted with the owner's one-time code (M49), or declined. */
+function PendingActions({ id, reload }: { id: string; reload(): void }) {
   const { t } = useI18n();
-  const decide = useAction(async (id: string, decision: 'accept' | 'decline') => {
-    await decideInvite(id, decision);
+  const [code, setCode] = useState('');
+  const accept = useAction(async () => {
+    await acceptInvite(id, code);
     reload();
   });
+  const decline = useAction(async () => {
+    await decideInvite(id, 'decline');
+    reload();
+  });
+  return (
+    <Stack>
+      <TextField
+        label={t('invites.code')}
+        hint={t('invites.code.hint')}
+        value={code}
+        autoComplete="off"
+        onChange={(event) => setCode(event.target.value)}
+      />
+      <Row>
+        <Button busy={accept.busy} disabled={code.trim() === ''} onClick={() => void accept.run()}>
+          {t('invites.accept')}
+        </Button>
+        <Button variant="secondary" busy={decline.busy} onClick={() => void decline.run()}>
+          {t('invites.decline')}
+        </Button>
+      </Row>
+      {accept.error && <Alert tone="error">{t('invites.code.wrong')}</Alert>}
+      {decline.error && <Alert tone="error">{t(decline.error)}</Alert>}
+    </Stack>
+  );
+}
+
+function Received({ lists, reload }: { lists: Lists; reload(): void }) {
+  const { t } = useI18n();
   if (lists.received.length === 0) return <MutedText>{t('invites.none')}</MutedText>;
   return (
     <Stack>
@@ -65,25 +97,9 @@ function Received({ lists, reload }: { lists: Lists; reload(): void }) {
           banks={invite.banks}
           status={invite.status}
           expiresAt={invite.expiresAt}
-          actions={
-            invite.status === 'pending' && (
-              <Row>
-                <Button busy={decide.busy} onClick={() => void decide.run(invite.id, 'accept')}>
-                  {t('invites.accept')}
-                </Button>
-                <Button
-                  variant="secondary"
-                  busy={decide.busy}
-                  onClick={() => void decide.run(invite.id, 'decline')}
-                >
-                  {t('invites.decline')}
-                </Button>
-              </Row>
-            )
-          }
+          actions={invite.status === 'pending' && <PendingActions id={invite.id} reload={reload} />}
         />
       ))}
-      {decide.error && <Alert tone="error">{t(decide.error)}</Alert>}
     </Stack>
   );
 }
@@ -126,8 +142,9 @@ function InviteForm({ onSent }: { onSent(): void }) {
   const [email, setEmail] = useState('');
   const [bankIds, setBankIds] = useState<string[]>([]);
   const [days, setDays] = useState(30);
+  const [code, setCode] = useState<string | null>(null);
   const send = useAction(async () => {
-    await sendInvite(email, bankIds, days);
+    setCode((await sendInvite(email, bankIds, days)).code);
     setEmail('');
     setBankIds([]);
     onSent();
@@ -156,6 +173,11 @@ function InviteForm({ onSent }: { onSent(): void }) {
         onChange={(event) => setDays(Number(event.target.value))}
       />
       {send.error && <Alert tone="error">{t(send.error)}</Alert>}
+      {code && (
+        <Alert tone="info">
+          {t('invites.code.give')} <CodeText>{code}</CodeText>
+        </Alert>
+      )}
       <Button type="submit" busy={send.busy} disabled={email === '' || bankIds.length === 0}>
         {t('invites.send')}
       </Button>

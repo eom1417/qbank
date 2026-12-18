@@ -11,6 +11,7 @@ export interface InviteRow {
   accepted_at: Date | null;
   declined_at: Date | null;
   revoked_at: Date | null;
+  code_hash: string | null;
 }
 
 export interface NewInvite {
@@ -20,6 +21,7 @@ export interface NewInvite {
   bankIds: readonly string[];
   now: Date;
   expiresAt: Date;
+  codeHash: string;
 }
 
 type Decision = 'accepted_at' | 'declined_at';
@@ -68,6 +70,7 @@ export function createInviteRepository(db: Db) {
           bank_ids: [...invite.bankIds],
           created_at: invite.now,
           expires_at: invite.expiresAt,
+          code_hash: invite.codeHash,
         })
         .execute();
     },

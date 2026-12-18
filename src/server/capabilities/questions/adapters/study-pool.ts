@@ -18,6 +18,8 @@ export interface PoolFilter {
   untaggedOnly?: boolean | undefined;
   flaggedOnly?: boolean | undefined;
   favoritesOnly?: boolean | undefined;
+  /** Whose flags and favourites filter (M43): the person studying, the owner when omitted. */
+  markOwnerId?: string | undefined;
 }
 
 type Option = { letter: string; label: string; text: string };
@@ -101,12 +103,12 @@ function byTags(query: PoolQuery, filter: PoolFilter, metadata: readonly string[
   return found;
 }
 
-function baseQuery(db: Db, ownerId: string) {
+function baseQuery(db: Db, ownerId: string, markOwnerId = ownerId) {
   return db
     .selectFrom('question as q')
     .innerJoin('source as s', 's.id', 'q.source_id')
     .leftJoin('question_mark as m', (j) =>
-      j.onRef('m.question_id', '=', 'q.id').on('m.owner_id', '=', ownerId),
+      j.onRef('m.question_id', '=', 'q.id').on('m.owner_id', '=', markOwnerId),
     )
     .select([
       'q.id',
@@ -130,7 +132,7 @@ function baseQuery(db: Db, ownerId: string) {
 }
 
 function poolQuery(db: Db, ownerId: string, filter: PoolFilter, metadata: readonly string[] = []) {
-  let query = baseQuery(db, ownerId).where('q.bank_id', 'in', filter.bankIds);
+  let query = baseQuery(db, ownerId, filter.markOwnerId).where('q.bank_id', 'in', filter.bankIds);
   if (some(filter.chapterIds)) query = query.where('q.chapter_id', 'in', filter.chapterIds);
   if (some(filter.topicIds)) query = query.where('q.topic_id', 'in', filter.topicIds);
   if (some(filter.sourceIds)) query = query.where('q.source_id', 'in', filter.sourceIds);

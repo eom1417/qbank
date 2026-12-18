@@ -14,6 +14,8 @@ interface StudyInviteTable {
   accepted_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
   declined_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
   revoked_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
+  /** The hash of the one-time code the owner hands over (M49); null on older invitations. */
+  code_hash: ColumnType<string | null, string | null | undefined, string | null>;
 }
 
 /** An account's weekly goal of answered questions (M44, DEC-52). */

@@ -1,7 +1,13 @@
 import { expect } from 'vitest';
 import { bankWith } from './channels.js';
-import { registeredBrowser } from './client.js';
+import { registeredBrowser, type createClient } from './client.js';
 import type { useReviewSuite } from './questions.js';
+
+type Browser = ReturnType<typeof createClient>;
+
+/** The invited account accepts with the owner's one-time code (M49). */
+export const acceptInvite = (browser: Browser, inviteId: string, code: string) =>
+  browser.post(`/api/study/invites/${inviteId}/accept`, { code });
 
 /** An owner's bank of `count` questions, and a registered learner invited to study it (M43). */
 export async function invitedLearner(
@@ -16,5 +22,6 @@ export async function invitedLearner(
     days: options.days ?? 30,
   });
   expect(sent.statusCode).toBe(201);
-  return { owner, bankId, ids, learner, inviteId: sent.json().id as string };
+  const { id: inviteId, code } = sent.json() as { id: string; code: string };
+  return { owner, bankId, ids, learner, inviteId, code };
 }

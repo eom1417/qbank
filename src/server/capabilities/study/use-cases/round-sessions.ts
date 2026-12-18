@@ -12,7 +12,7 @@ import { memberRound, periodsOf } from './rounds.js';
 import { getSession, openSession } from './sessions.js';
 
 /** Weekly answers' results show only when this many members answered: no one is singled out. */
-const MIN_PARTICIPANTS = 2;
+const MIN_PARTICIPANTS = 3;
 const EXCERPT = 160;
 
 const periodOf = (round: RoundRow, kind: RoundKind, now: Date): RoundPeriod => {
@@ -69,7 +69,7 @@ export async function weeklyReview(deps: StudyDeps, actor: Actor, id: string) {
   const items = await deps.sessions.itemsOf(actor.accountId, mine.session_id);
   const questions = items.flatMap((item) => {
     const row = results.find((r) => r.question_id === item.question_id);
-    if (!row || !item.question_id) return [];
+    if (!row || !item.question_id || Number(row.answered) < MIN_PARTICIPANTS) return [];
     return [
       {
         questionId: item.question_id,

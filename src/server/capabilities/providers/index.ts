@@ -18,7 +18,7 @@ export type {
   StructuredResult,
 } from './domain/ai-provider.js';
 export { countedBudget, ledgerBudget } from './adapters/dispatch-ledger.js';
-export { type AiPermits } from './domain/permitted-ai.js';
+export { AiNotPermitted, assertPermitted, type AiPermits } from './domain/permitted-ai.js';
 
 interface ProvidersSettings {
   aiHosts: AiHosts;

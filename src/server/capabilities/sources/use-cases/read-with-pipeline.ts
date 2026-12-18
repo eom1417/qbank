@@ -140,6 +140,7 @@ export async function openLessons(
       ownerId,
       providerKind: kind,
       providerFor: (m) => providers.get(m) ?? unavailable,
+      allows: permits.allows,
       ...rest,
     };
   }
