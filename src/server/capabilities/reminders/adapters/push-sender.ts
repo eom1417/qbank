@@ -3,7 +3,7 @@ import { isPushService } from '../domain/push-services.js';
 import type { VapidKeys } from './vapid-keys.js';
 
 /** What became of one reminder: delivered to the push service, the browser gone, or not now. */
-export type PushOutcome = 'sent' | 'gone' | 'failed';
+type PushOutcome = 'sent' | 'gone' | 'failed';
 
 export type SendPush = (endpoint: string) => Promise<PushOutcome>;
 
