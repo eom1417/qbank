@@ -21,6 +21,13 @@ describe('a question that points at a picture it does not have (A1)', () => {
     'What is the lesion in this image?',
     'Based on the following chest X-ray, what is the diagnosis?',
     'ما التشخيص حسب الصورة التالية؟',
+    'Magnetic resonance imaging of the brain (Figure) reveals a sellar mass.',
+    'A DXA scan is performed to monitor bone health ( Figure 2).',
+    'Her rash (see Figures 1 and 2) has spread.',
+    // PREP 2022 pp. 167 and 173: a numbered figure the file does not hold (DEC-54 §7).
+    'Her growth chart is shown in Figure 1. Laboratory test results are shown:',
+    'The concern resolved by 18 months of age (Figure 1, Figure 2). Her mother reports odor.',
+    'An imaging study (Figure 2) is ordered.',
   ])('is held: %s', (stem) => {
     expect(pipelineReasons(asks(stem))).toContain('media_not_kept');
   });
@@ -31,6 +38,9 @@ describe('a question that points at a picture it does not have (A1)', () => {
     'The following MRI findings suggest which disease?',
     'Which finding is seen on ultrasound?',
     'The laboratory results are shown below. What is the diagnosis?',
+    'Growth hormone (figure skating) and calcium (table salt) are discussed.',
+    'She will figure 1 way out of it.',
+    'Figure out which value is low: sodium 131 mEq/L.',
   ])('is not one that only names an examination: %s', (stem) => {
     expect(missingPicture(asks(stem))).toBe(false);
   });

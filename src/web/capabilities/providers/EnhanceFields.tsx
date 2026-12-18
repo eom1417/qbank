@@ -14,6 +14,7 @@ const SWITCHES: readonly Switch[] = [
   'spelling',
   'polishText',
   'verifyAnswers',
+  'findAnswer',
   'topicReview',
   'explainOptions',
   'updateNotes',

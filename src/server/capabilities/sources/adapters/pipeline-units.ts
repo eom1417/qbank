@@ -22,7 +22,7 @@ import { readRegion, renderRegion } from './region-image.js';
  * page is a scan, read by OCR as today. A page built of pasted pictures is not: its pictures
  * become image units, each read by its own OCR.
  */
-const MIN_LAYER_WORDS = 3;
+export const MIN_LAYER_WORDS = 3;
 /** Fingerprints are taken from a small rendering: cheap, and stable across renders. */
 const PRINT_DPI = 48;
 /** Images prepared side by side; their Tesseract runs share the process's slots (./ocr-tool.ts). */
@@ -44,6 +44,16 @@ export interface PageUnits {
 export interface FileUnits {
   pages: PageUnits[];
   family: FamilyVerdict;
+}
+
+/** What the map (DEC-54) tells the units: the pages already read, and the pictures to read. */
+export interface UnitOptions {
+  /** The pages' kept readings (the survey's text, the reading stage's OCR): never read twice. */
+  pages?: readonly PageText[];
+  /** Pages of `pages` that are scans (their words came from OCR). */
+  scanned?: ReadonlySet<number>;
+  /** False on a page whose pictures are figures: kept as pictures, their words left unread. */
+  readPicture?: (page: number) => boolean;
 }
 
 interface PageSource {
@@ -225,7 +235,31 @@ async function pageImages(file: string, sources: readonly PageSource[]): Promise
   return listed;
 }
 
-async function imageDrafts(file: string, sources: readonly PageSource[]): Promise<UnitDraft[]> {
+/** A figure on a mapped page of text (DEC-54 §5): kept as a picture, its words left unread. */
+async function figureDraft(file: string, image: PageImage): Promise<UnitDraft> {
+  const rgb = await renderRegion(file, image.page, image.box, PAGE_DPI).catch(() => null);
+  const measured = rgb ? measureImage(rgb) : null;
+  const stats = { words: 0, confidence: 0, textAreaRatio: 0 };
+  return {
+    ...fillerDraft(image, null),
+    kind: 'image',
+    text: '',
+    ocr: { words: 0, confidence: 0, unreadable: false },
+    words: [],
+    imageClass: measured ? classifyImage(stats, measured, measured) : 'unsure',
+  };
+}
+
+const contentOf = (file: string, image: PageImage, options: UnitOptions) =>
+  options.readPicture?.(image.page) === false
+    ? figureDraft(file, image)
+    : contentDraft(file, image);
+
+async function imageDrafts(
+  file: string,
+  sources: readonly PageSource[],
+  options: UnitOptions,
+): Promise<UnitDraft[]> {
   const images = await pageImages(file, sources);
   const content = images.filter((image) => image.placement === 'content');
   const repeated = repeatedImages(content, sources.length);
@@ -234,11 +268,11 @@ async function imageDrafts(file: string, sources: readonly PageSource[]): Promis
     if (placement === 'ink_overlay' || placement === 'decor')
       return Promise.resolve(fillerDraft(image, placement));
     if (repeated.has(image)) return Promise.resolve(fillerDraft(image, 'repeated'));
-    return placement === 'content' ? contentDraft(file, image) : pageSizedDraft(file, image);
+    return placement === 'content' ? contentOf(file, image, options) : pageSizedDraft(file, image);
   });
 }
 
-function isScanPage(page: PageText, images: readonly PlacedImage[]): boolean {
+export function isScanPage(page: PageText, images: readonly PlacedImage[]): boolean {
   const placements = [...placeImages(page, images).values()];
   return placements.includes('page_sized') || !placements.includes('content');
 }
@@ -256,14 +290,16 @@ export async function scanText(file: string, page: PageText): Promise<PageText> 
   return { ...read, width: page.width, height: page.height };
 }
 
-async function readSources(file: string): Promise<PageSource[]> {
-  const layer = await readTextLayer(file);
+async function readSources(file: string, options: UnitOptions): Promise<PageSource[]> {
+  const given = options.pages;
+  const layer = given ? [...given].sort((a, b) => a.page - b.page) : await readTextLayer(file);
   const placed = await placedImages(
     file,
     layer.map((page) => page.page),
   );
   return inParallel(layer, async (page) => {
     const images = placed.get(page.page) ?? [];
+    if (given) return { text: page, scanned: options.scanned?.has(page.page) ?? false, images };
     const scanned = page.words.length < MIN_LAYER_WORDS && isScanPage(page, images);
     return { text: scanned ? await scanText(file, page) : page, scanned, images };
   });
@@ -273,9 +309,9 @@ async function readSources(file: string): Promise<PageSource[]> {
  * Turns every page of a PDF into ordered units (M34 P2): text lines, pasted images with their
  * OCR, class and fingerprint, and filler; plus the document's family (D0.1). No AI.
  */
-export async function buildUnits(file: string): Promise<FileUnits> {
-  const sources = await readSources(file);
-  const drafts = [...textDrafts(sources), ...(await imageDrafts(file, sources))];
+export async function buildUnits(file: string, options: UnitOptions = {}): Promise<FileUnits> {
+  const sources = await readSources(file, options);
+  const drafts = [...textDrafts(sources), ...(await imageDrafts(file, sources, options))];
   const pages = sources.map((source) => {
     const size = { page: source.text.page, width: source.text.width, height: source.text.height };
     const own = drafts.filter((draft) => draft.page === size.page);

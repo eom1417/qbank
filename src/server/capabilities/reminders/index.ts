@@ -8,6 +8,7 @@ import { createPushSender, type SendPush } from './adapters/push-sender.js';
 import { createPushRepository } from './adapters/push-repository.js';
 import type { VapidKeys } from './adapters/vapid-keys.js';
 import { registerReminderRoutes } from './http/routes.js';
+import type { ReminderDeps } from './use-cases/deps.js';
 import { remindDue } from './use-cases/goals.js';
 
 export { loadVapidKeys, type VapidKeys } from './adapters/vapid-keys.js';
@@ -17,7 +18,8 @@ interface ReminderSettings {
   db: Db;
   clock: Clock;
   requireActor: RequireActor;
-  answeredBetween(ownerId: string, from: Date, to: Date): Promise<number>;
+  answeredBetween: ReminderDeps['answeredBetween'];
+  ownsBank: ReminderDeps['ownsBank'];
   /** The server's push identity; null turns reminders off (goals still work). */
   vapid: VapidKeys | null;
   /** Who runs this server, for the push services (mailto: or https:). */
@@ -38,13 +40,14 @@ export function createReminders(settings: ReminderSettings) {
     goals: createGoalRepository(settings.db),
     pushes: createPushRepository(settings.db),
     answeredBetween: settings.answeredBetween,
+    ownsBank: settings.ownsBank,
     publicKey: vapid?.publicKey ?? null,
     send,
     clock,
     newId,
   };
   return {
-    /** The hourly reminder check (main.ts). */
+    /** The reminder check (main.ts, every few minutes). */
     remindDue: () => remindDue(deps),
     register: (app: FastifyInstance) => registerReminderRoutes(app, deps, settings.requireActor),
   };

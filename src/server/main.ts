@@ -48,9 +48,9 @@ setInterval(purgeShares, 60 * 60_000).unref();
 // The approved models are measured weekly on the built-in reference set (Q15): checked hourly.
 const measure = () => void app.measurement.runDue().catch((error: unknown) => app.log.error(error));
 setInterval(measure, 60 * 60_000).unref();
-// Weekly goal reminders (M44): checked hourly, each account reminded at most once a week.
+// Goal reminders (M44, M51): checked every 5 minutes; each reminder is claimed once.
 const remind = () => void app.reminders.remindDue().catch((error: unknown) => app.log.error(error));
-setInterval(remind, 60 * 60_000).unref();
+setInterval(remind, 5 * 60_000).unref();
 if (pairingToken) {
   app.log.info(
     `QBank is running for you only. To pair another browser (a phone), open #pair=<code> with the code in ${config.imports.dataDir}/pairing-token`,

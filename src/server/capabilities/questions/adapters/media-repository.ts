@@ -90,6 +90,7 @@ const mediaOfSource = (db: Db, ownerId: string, sourceId: string) =>
       'media.width',
       'media.height',
       'media.low_quality',
+      'media.question_id',
       'question.source_number as question_number',
     ])
     .where('media.owner_id', '=', ownerId)

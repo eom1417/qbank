@@ -67,6 +67,15 @@ export function regionsToAsk(
   return [...new Map(regions.map((region) => [region.join(), region])).values()];
 }
 
+/** The lesson as this job may send it (A2): it serves only the features the user allowed. */
+export function rolesLessonFor(uses: AssistUses) {
+  const capability = [
+    ...(uses.detect ? ['detect' as const] : []),
+    ...(uses.ocr ? ['ocr' as const] : []),
+  ];
+  return { ...rolesLesson, capability };
+}
+
 /**
  * Asks the lesson about every doubt's region, a sheet at a time, reporting progress after each.
  * What it proposes is then taken region by region; an OCR spelling fix goes with its region.
@@ -81,6 +90,7 @@ export async function assistDoubts(
 ): Promise<Assisted> {
   const { file, roles } = source;
   const regions = regionsToAsk(file, source, uses);
+  const lesson = rolesLessonFor(uses);
   const local = new Map(roles.map((role) => [role.line, role]));
   const proposals: Proposal[] = [];
   const usage: CallUsage[] = [];
@@ -89,7 +99,7 @@ export async function assistDoubts(
   for (let at = 0; at < regions.length && !failure; at += SHEET_LIMIT) {
     const sheet = regions.slice(at, at + SHEET_LIMIT);
     const items = await Promise.all(sheet.map((region) => itemOf(fileName, file, region)));
-    const run = await runLesson(deps, rolesLesson, items);
+    const run = await runLesson(deps, lesson, items);
     usage.push(...run.usage);
     run.results.forEach((done, index) => {
       if (done?.status === 'answered')

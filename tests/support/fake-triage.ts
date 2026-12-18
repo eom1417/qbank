@@ -105,13 +105,21 @@ const QUESTION_REPLIES: Reply[] = [
   ],
 ];
 
-/** The fake classifier's labels (M41): one per subject word in the stem, some in odd case. */
-const LABEL_WORDS: [RegExp, string][] = [
-  [/heart|cardiac/i, 'CARDIOLOGY'],
-  [/anaphylaxis|allergy/i, 'Immunology.'],
+/**
+ * The fake classifier (M51): classes from words in the stem, in several unrelated fields, some
+ * names in odd case; a subtopic only where the words make it clear.
+ */
+const CLASS_WORDS: [RegExp, { subject: string; category: string; subtopic: string | null }][] = [
+  [/heart|cardiac/i, { subject: 'CARDIOLOGY', category: 'Heart disease', subtopic: null }],
+  [
+    /anaphylaxis/i,
+    { subject: 'Immunology.', category: 'Allergic reactions', subtopic: 'Anaphylaxis' },
+  ],
+  [/tort|negligence/i, { subject: 'Civil Law', category: 'Torts', subtopic: 'Negligence' }],
+  [/beam|bending/i, { subject: 'Structural Engineering', category: 'Beams', subtopic: null }],
 ];
-const labelsOf = (stem: string) =>
-  LABEL_WORDS.filter(([word]) => word.test(stem)).map(([, label]) => label);
+const classesOf = (stem: string) =>
+  CLASS_WORDS.filter(([word]) => word.test(stem)).map(([, found]) => found);
 
 /** Notes and the other additions. */
 const ADDITION_REPLIES: Reply[] = [
@@ -131,14 +139,14 @@ const ADDITION_REPLIES: Reply[] = [
     }),
   ],
   [
-    'Place each exam question',
+    'Organize each exam question',
     (_, blocks) => ({
       places: blocks.map((b) => ({
         id: b.id,
         chapter: null,
         topic: null,
         difficulty: 3,
-        labels: labelsOf(b.stem),
+        classes: classesOf(b.stem),
       })),
     }),
   ],

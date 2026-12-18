@@ -6,8 +6,8 @@ import type { SeedQuestion } from '../support/questions.js';
 import { lettered as options, useAiSuite } from '../support/ai-suite.js';
 
 const { app, rowOf, seeded, recheckNow } = useAiSuite();
-/** The answers checked, nothing else improved. */
-const VERIFY = { ...NO_ENHANCEMENTS, verifyAnswers: true };
+/** The answers checked and the missing ones looked for (M50), nothing else improved. */
+const VERIFY = { ...NO_ENHANCEMENTS, verifyAnswers: true, findAnswer: true };
 
 /** Five questions, one per outcome; the fake models pick the longest option (fake-triage.ts). */
 const SEEDS: SeedQuestion[] = [
@@ -174,5 +174,32 @@ describe('a re-check that cannot run', () => {
     });
     expect(job).toMatchObject({ stage: 'needs_review', aiOutcome: 'invalid_key' });
     expect(await rowOf(ids[0] ?? '')).toMatchObject({ answer_provenance: 'missing', version: 1 });
+  });
+});
+
+describe('finding a missing answer apart from checking a printed one (M50, plan §9)', () => {
+  const recheckWith = async (enhance: Record<string, unknown>) => {
+    const { owner, bankId } = await ownerWithBank(app());
+    const { ids, sourceId } = await seeded(owner, bankId, [SEEDS[1] ?? {}, SEEDS[2] ?? {}]);
+    const body = { aiProviderId: FAKE_INSTANCES.vision, enhance, models: { judge: 'fake-large' } };
+    expect((await recheckNow(owner, sourceId, body)).started.statusCode).toBe(200);
+    return Promise.all(ids.map(rowOf));
+  };
+  const keyOf = (row: Awaited<ReturnType<typeof rowOf>> | undefined) => [
+    row?.answer_letter,
+    row?.answer_provenance,
+    row?.version,
+  ];
+
+  it('checks only the printed answers when verification alone is chosen', async () => {
+    const [unanswered, printed] = await recheckWith({ ...NO_ENHANCEMENTS, verifyAnswers: true });
+    expect(keyOf(unanswered)).toEqual([null, 'missing', 1]);
+    expect(printed).toMatchObject({ answer_letter: 'A', file_answer: 'B' });
+  });
+
+  it('looks only for the missing answers when finding alone is chosen', async () => {
+    const [unanswered, printed] = await recheckWith({ ...NO_ENHANCEMENTS, findAnswer: true });
+    expect(unanswered).toMatchObject({ answer_letter: 'B', answer_provenance: 'ai_suggested' });
+    expect(keyOf(printed)).toEqual(['B', 'source', 1]);
   });
 });

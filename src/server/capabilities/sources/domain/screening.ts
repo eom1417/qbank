@@ -77,25 +77,3 @@ export function screenQuestions(
     ],
   }));
 }
-
-/** Share of rule-decided answers the user's AI double-checks (and at least this many). */
-const AUDIT_SHARE = 0.05;
-const AUDIT_MIN = 10;
-
-/**
- * Which rule-decided questions the AI audits: a fixed, spread-out sample, so free tools that
- * fail silently are caught (step 4). The same file always gets the same sample.
- */
-export function auditSample(questions: readonly ImportedQuestion[]): Set<number> {
-  const decided = questions.filter(
-    (q) => q.kind === 'mcq' && !q.multiSelect && q.answer !== null && q.provenance === 'source',
-  );
-  const size = Math.min(
-    decided.length,
-    Math.max(AUDIT_MIN, Math.ceil(decided.length * AUDIT_SHARE)),
-  );
-  const step = decided.length / Math.max(size, 1);
-  return new Set(
-    Array.from({ length: size }, (_, i) => decided[Math.floor(i * step)]?.number ?? -1),
-  );
-}

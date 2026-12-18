@@ -22,9 +22,15 @@ import { takeEn } from './catalog-take-en.js';
 import { operatorEn } from './catalog-operator-en.js';
 import { pipelineEn } from './catalog-pipeline-en.js';
 import { pageReadingEn } from './catalog-page-reading-en.js';
+import { outcomeEn } from './catalog-outcome-en.js';
+import { classesEn } from './catalog-classes-en.js';
+import { progressEn } from './catalog-progress-en.js';
 
 /** English UI strings. catalog-ar.ts must define exactly the same keys (enforced by its type). */
 export const en = {
+  ...outcomeEn,
+  ...classesEn,
+  ...progressEn,
   ...providersEn,
   ...triageEn,
   ...channelsEn,
@@ -201,8 +207,9 @@ export const en = {
   'settings.password.new': 'New password',
   'settings.password.submit': 'Change password',
   'settings.password.done': 'Password changed. Other devices were signed out.',
-  'tags.title': 'Tags',
-  'tags.intro': 'Tags work across all your banks, for topics, difficulty or study notes.',
+  'tags.title': 'Classifications and tags',
+  'tags.intro':
+    'Your classifications work across all your banks. Give each a level and what it sits under; names are yours or your AI’s.',
   'tags.add': 'Add tag',
   'tags.name': 'Tag name',
   'tags.empty': 'No tags yet.',
@@ -301,7 +308,7 @@ export const en = {
   'import.ai.without': 'Questions the free reading cannot decide wait for your review.',
   'import.ai.approve': 'I approve this AI use for these files.',
   'import.ai.done':
-    'Your AI checked every question and settled its answer; only real disputes wait for you.',
+    'Your AI finished the steps you chose; each step above says what it did. What the file holds is counted below.',
   'import.ai.notReady': 'The chosen AI connection is not available; only the free reading ran.',
   'import.ai.openProviders': 'Open AI providers',
   'import.ai.stopped':
@@ -382,6 +389,7 @@ export const en = {
   'source.eligible': 'Ready to study',
   'source.originalExpires': 'The original is deleted on',
   'error.original_deleted': 'The original file was deleted, so it cannot be read again.',
+  'error.different_file': 'This is not the same file the book was imported from. Choose that PDF.',
   'import.cancel': 'Remove before it starts',
 };
 

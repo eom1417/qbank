@@ -68,6 +68,7 @@ function registerLibrary(
       chaptersOf: shelf.chaptersOf,
       tagsOf: shelf.tagsOf,
       ensureTags: shelf.ensureTags,
+      ensureClassification: shelf.ensureClassification,
       ownsBank: shelf.ownsBank,
       deleteBlob: (key) => blobs.remove(key),
     });
@@ -186,6 +187,7 @@ function registerStudy(
     clock: deps.clock,
     requireActor: identity.requireActor,
     answeredBetween: study.answeredBetween,
+    ownsBank: library.ownsBank,
     vapid: deps.vapid ?? null,
     subject: pushSubjectOf(deps.config),
     ...(deps.sendPush ? { send: deps.sendPush } : {}),

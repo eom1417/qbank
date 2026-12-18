@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import type {
-  StructuredRequest,
-  StructuredResult,
+import {
+  AiNotPermitted,
+  type StructuredRequest,
+  type StructuredResult,
 } from '../../../src/server/capabilities/providers/index.js';
 import type { LessonCard } from '../../../src/server/capabilities/sources/domain/pipeline/lesson.js';
 import type {
@@ -204,5 +205,17 @@ describe('pausing and stopping a lesson (M34 P3)', () => {
     expect(textOf(world.calls, 0)).toContain('<<<item 2>>>\nline 1');
     expect(run.usage[0]).toMatchObject({ estimated: true });
     expect(run.usage[0]?.inputTokens).toBeGreaterThan(50);
+  });
+});
+
+describe('a lesson the job does not allow (A2)', () => {
+  it('refuses a lesson the job does not allow, even when its reply is cached (A2)', async () => {
+    const world = fakeWorld({ [LIGHT]: [ok(good(2))] });
+    await runLesson(world.deps, card, items(2));
+    const refused = { ...world.deps, allows: new Set(['ocr'] as const) };
+    await expect(runLesson(refused, card, items(2))).rejects.toBeInstanceOf(AiNotPermitted);
+    const allowed = { ...world.deps, allows: new Set(['marks'] as const) };
+    expect((await runLesson(allowed, card, items(2))).results[0]?.status).toBe('answered');
+    expect(world.calls).toHaveLength(1);
   });
 });

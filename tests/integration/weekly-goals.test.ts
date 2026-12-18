@@ -36,6 +36,7 @@ describe('a weekly goal (M44)', () => {
       questions: 0,
       done: 0,
       weekStart: '2026-12-14T00:00:00.000Z',
+      ...{ bankIds: [], days: [], times: [], timeZone: 'UTC' },
     });
     expect((await owner.put('/api/goals/weekly', { questions: 5 })).json().questions).toBe(5);
     const sessionId = await startTutor(owner, bankId, 2);

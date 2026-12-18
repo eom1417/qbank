@@ -7,7 +7,7 @@ export const goalsEn = {
   'goal.progress': 'Progress this week',
   'goal.done': '{done} of {goal} questions answered this week',
   'goal.push.about':
-    'A reminder on this browser once a week, Thursday afternoon (UTC), only while you are behind. It carries no question or answer.',
+    'A reminder on this browser at your times on your days (or once a week, Thursday afternoon UTC), only while you are behind. It carries no question or answer.',
   'goal.push.on': 'Remind me on this browser',
   'goal.push.off': 'Stop reminders on this browser',
   'goal.push.test': 'Send a test reminder',
@@ -17,4 +17,19 @@ export const goalsEn = {
   'goal.push.unavailable': 'Reminders are not available on this browser or server.',
   'goal.push_service': 'That is not a browser push service.',
   'goal.push_unavailable': 'This server cannot send reminders.',
+  'goal.banks': 'Count only these banks (none chosen: all)',
+  'goal.days': 'Days I mean to study (none chosen: any day)',
+  'goal.day.1': 'Mon',
+  'goal.day.2': 'Tue',
+  'goal.day.3': 'Wed',
+  'goal.day.4': 'Thu',
+  'goal.day.5': 'Fri',
+  'goal.day.6': 'Sat',
+  'goal.day.7': 'Sun',
+  'goal.time1': 'First reminder time (optional)',
+  'goal.time2': 'Second reminder time (optional)',
+  'goal.timeZone': 'Time zone',
+  'goal.timeZone.hint':
+    'Times are in this zone. With no time set, one reminder comes Thursday afternoon (UTC).',
+  'goal.schedule': 'Banks, days and reminder times',
 };

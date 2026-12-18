@@ -15,10 +15,12 @@ import {
 import { useQuery } from '../../platform/api/use-query.js';
 import { useI18n, type MessageKey } from '../../platform/i18n/i18n.js';
 import { fetchImport, FINISHED_STAGES } from './api.js';
+import { ImportBar } from './ImportBar.js';
 import { ImportErrorNote, QueueNote, RetryImport, usePolledImport } from './ImportProgress.js';
 import { ImportSteps } from './ImportSteps.js';
 import { MediaCard } from './MediaCard.js';
 import { AiUsed } from './AiUsed.js';
+import { ImportOutcomeFacts } from './ImportOutcomeFacts.js';
 import { PausedNote, PipelineUse } from './PipelineUse.js';
 
 /** What the AI step did, in words the user can act on. */
@@ -47,7 +49,7 @@ function AiOutcome({ outcome }: { outcome: string | null }) {
   const why =
     key === 'import.ai.stopped' ? ` (${t(`ai.status.${outcome}` as 'ai.status.invalid_key')})` : '';
   return (
-    <Alert tone={outcome === 'done' ? 'success' : 'info'}>
+    <Alert tone="info">
       {`${t(key)}${why}`}
       {FIXED_IN_PROVIDERS.has(outcome ?? '') && (
         <>
@@ -77,7 +79,8 @@ function PageIssues({ job }: { job: ImportResponse }) {
 
 function Report({ initial }: { initial: ImportResponse }) {
   const { t } = useI18n();
-  const [job, setJob] = usePolledImport(initial);
+  const [job, setJob, offline] = usePolledImport(initial);
+  const running = !FINISHED_STAGES.has(job.stage);
   return (
     <Stack>
       <Link to={`/banks/${job.bankId}`}>{t('import.back')}</Link>
@@ -95,15 +98,11 @@ function Report({ initial }: { initial: ImportResponse }) {
             {t('import.pagesRead')}: {job.pagesDone} / {job.pagesTotal}
           </MutedText>
         )}
+        {running && <ImportBar job={job} offline={offline} />}
         <QueueNote job={job} />
         <ImportSteps steps={job.steps} />
         <DetectionIssues issues={job.detectionIssues} />
-        {FINISHED_STAGES.has(job.stage) && (
-          <MutedText>
-            {t('source.questions')}: {job.questionsFound} · {t('source.review')}:{' '}
-            {job.questionsReview}
-          </MutedText>
-        )}
+        <ImportOutcomeFacts outcome={job.outcome} />
         {/* A pipeline job never falls back to the rules: its stops are said by its error or pause. */}
         {job.ai?.mode !== 'pipeline' && <AiOutcome outcome={job.aiOutcome} />}
         <PausedNote job={job} />

@@ -10,6 +10,7 @@ import { withoutRendering, type MediaRender } from './link/media-ink.js';
 import { toDetectedQuestions } from './link/to-detected.js';
 import { readLines, type LinesReader } from './lines/read-lines.js';
 import { classifyLines } from './roles/classify-lines.js';
+import { noGuide, type GuideAt } from '../domain/document-map/guide.js';
 
 // M39: the one detection path (plan §3). Seven steps, each reported to the import card; the
 // rules draft, the generic checks decide, the AI helps only where a check failed, review last.
@@ -23,6 +24,8 @@ export interface DetectOptions {
   /** The bench may pass cached lines; the import reads the file. */
   reader?: LinesReader;
   mediaRender?: MediaRender;
+  /** The document map's guide (DEC-54): what each page's section says; none guides nothing. */
+  guide?: GuideAt;
 }
 
 export interface DetectResult {
@@ -42,25 +45,26 @@ async function draft(
   fileName: string,
   file: FileLines,
   onStep: OnStep,
+  options: Pick<DetectOptions, 'mediaRender' | 'guide'>,
   given?: LineRole[],
-  render?: MediaRender,
 ) {
+  const guide = options.guide ?? noGuide;
   const roles = await step(
     onStep,
     'roles',
-    async () => given ?? classifyLines(file),
+    async () => given ?? classifyLines(file, guide),
     (r) => `${r.filter((one) => one.role === 'label').length} numbered`,
   );
   const questions = await step(
     onStep,
     'link',
-    () => linkQuestions(fileName, file, roles, render),
+    () => linkQuestions(fileName, file, roles, options.mediaRender, guide),
     (q) => `${q.length} questions`,
   );
   const doubts = await step(
     onStep,
     'check',
-    async () => runChecks(file, roles, questions),
+    async () => runChecks(file, roles, questions, guide),
     (d) => `${d.length} doubts`,
   );
   return { roles, questions, doubts };
@@ -88,9 +92,10 @@ async function assisted(
   options: DetectOptions,
 ): Promise<Helped> {
   const onStep = options.onStep ?? noStep;
+  const guide = options.guide ?? noGuide;
   const reread = async (roles: LineRole[]) => {
-    const questions = await linkQuestions(fileName, file, roles, withoutRendering);
-    return { roles, questions, doubts: runChecks(file, roles, questions) };
+    const questions = await linkQuestions(fileName, file, roles, withoutRendering, guide);
+    return { roles, questions, doubts: runChecks(file, roles, questions, guide) };
   };
   const { candidate, usage, failure, resumeAfter } = await assistDoubts(
     lessons,
@@ -101,8 +106,7 @@ async function assisted(
     usesOf(options),
   );
   const { roles, accepted, rejected, corrections } = candidate;
-  const current =
-    accepted > 0 ? await draft(fileName, file, noStep, roles, options.mediaRender) : first;
+  const current = accepted > 0 ? await draft(fileName, file, noStep, options, roles) : first;
   await onStep({
     step: 'assist',
     status: failure ? 'failed' : 'done',
@@ -123,7 +127,7 @@ export async function detect(fileName: string, options: DetectOptions): Promise<
     () => readLines(fileName, options.reader),
     (read) => `${read.pages.length} pages, ${read.lines.length} lines`,
   );
-  const first = await draft(fileName, file, onStep, undefined, options.mediaRender);
+  const first = await draft(fileName, file, onStep, options);
   const worthAsking = regionsToAsk(file, first, usesOf(options)).length > 0;
   const { current, corrections, assist, usage, stopped } =
     options.lessons && worthAsking

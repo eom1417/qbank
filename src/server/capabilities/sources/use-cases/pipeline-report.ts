@@ -22,7 +22,8 @@ const Facts = z.object({
   issues: z.array(DetectionIssue).default([]),
   assist: AssistFacts.nullish(),
   /** The document's map (B). */
-  map: DocumentMap.nullish(),
+  // A map stored before DEC-54 lacks its sections' patterns: the report says no map, not no facts.
+  map: DocumentMap.nullish().catch(null),
   /** The OCR the file was read with, so two readings can be compared. */
   ocr: z.object({ version: z.number(), threads: z.number() }).optional(),
 });
@@ -50,6 +51,7 @@ export async function keepBlocks(
 function summaryOf(map: DocumentMap): MapSummary {
   const kinds = new Map<MapSummary['kinds'][number]['kind'], number>();
   for (const page of map.pages) kinds.set(page.kind, (kinds.get(page.kind) ?? 0) + 1);
+  const questions = map.sections.filter((section) => section.kind === 'questions');
   return {
     strategy: map.strategy,
     kinds: [...kinds].map(([kind, pages]) => ({ kind, pages })),
@@ -57,6 +59,8 @@ function summaryOf(map: DocumentMap): MapSummary {
     restarts: map.sections.filter((section) => section.restarts).length,
     unmapped: map.unmapped,
     sampled: map.sampled.length,
+    patterned: questions.filter((section) => section.pattern !== null).length,
+    unresolved: questions.filter((section) => section.pattern === null).length,
   };
 }
 
@@ -66,7 +70,8 @@ export function tierOf(job: Pick<JobRow, 'ai_tier'>): ModelTier | null {
   return parsed.success ? parsed.data : null;
 }
 
-function reasonCounts(rows: readonly { status: string; review_reasons: string[] }[]) {
+/** Questions waiting for review, counted by reason, the most frequent first. */
+export function reasonCounts(rows: readonly { status: string; review_reasons: string[] }[]) {
   const counts = new Map<string, number>();
   for (const row of rows) {
     if (row.status !== 'needs_review') continue;
@@ -78,19 +83,16 @@ function reasonCounts(rows: readonly { status: string; review_reasons: string[] 
 }
 
 /** The pipeline part of a job's report; null for the other modes. */
-export async function pipelineReport(
-  deps: SourcesDeps,
-  job: Pick<JobRow, 'owner_id' | 'source_id' | 'ai_mode' | 'pipeline_facts'>,
-): Promise<PipelineReport | null> {
+export function pipelineReport(
+  job: Pick<JobRow, 'ai_mode' | 'pipeline_facts'>,
+): PipelineReport | null {
   if (job.ai_mode !== 'pipeline') return null;
   const facts = Facts.safeParse(job.pipeline_facts);
   const family = facts.success ? facts.data.family : null;
-  const saved = await deps.questions.questionsOfSource(job.owner_id, job.source_id);
   return {
     family,
     measured: family !== null && MEASURED_FAMILIES.has(family),
     unknownPages: facts.success ? facts.data.unknownPages : [],
-    reviewReasons: reasonCounts(saved),
     map: facts.success && facts.data.map ? summaryOf(facts.data.map) : null,
   };
 }

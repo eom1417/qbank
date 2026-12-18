@@ -23,8 +23,7 @@ export function registerReminderRoutes(
   );
   app.put('/api/goals/weekly', async (request): Promise<WeeklyGoalResponse> => {
     const actor = await requireActor(request);
-    const { questions } = parseInput(WeeklyGoalRequest, request.body);
-    return setWeeklyGoal(deps, actor, questions);
+    return setWeeklyGoal(deps, actor, parseInput(WeeklyGoalRequest, request.body));
   });
   app.get('/api/push/key', async (request): Promise<PushKeyResponse> => {
     await requireActor(request);

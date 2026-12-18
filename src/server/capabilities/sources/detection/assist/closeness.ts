@@ -30,14 +30,45 @@ const NEGATION =
   /^(?:not|no|never|none|nor|except|without|least|cannot|unlikely|لا|ليس|ليست|غير|إلا|بدون|ليسَ)$/;
 const UNIT =
   /^(?:mg|mcg|µg|μg|ug|g|kg|ng|pg|ml|l|dl|mmol|mol|meq|iu|u|units?|mm|cm|m|mmhg|bpm|%|°c|°f|hrs?|h|min|mins|days?|weeks?|months?|years?)$/;
-/** A number standing as a word, with or without its unit ("5", "2.5mg", "10%"). */
-const NUMBER = /^[<>≤≥~±]?\d+(?:[.,]\d+)?(?:[a-zµμ%°/]+)?$/;
+/** Signs that carry meaning: inequalities, ion charges, ranges, ratios, per, percent. */
+const SIGNS = /[<>≤≥±+\-−–%/:=]/g;
+/** An option's own letter at the start of its line: "A.", "b)", "(c)". */
+const OPTION_LETTER = /^\s*\(?([a-z])[.)]\s/i;
 
-/** The line's numbers, units and negations in order: what no spelling fix may change. */
+/**
+ * Whether a run of digits is a value (kept exactly) rather than a misread letter ("Wh1ch",
+ * "1s"): more than one digit, or standing on its own or before a unit ("5", "5.", "2.5mg").
+ */
+function isValue(text: string, at: number, digits: string): boolean {
+  if (digits.length > 1) return true;
+  if (/\p{L}/u.test(text[at - 1] ?? ' ')) return false;
+  const after = /^\p{L}+/u.exec(text.slice(at + digits.length))?.[0];
+  return after === undefined || UNIT.test(after.toLowerCase());
+}
+
+const valuesOf = (text: string) =>
+  [...text.matchAll(/\d+(?:[.,]\d+)*/g)]
+    .filter((match) => isValue(text, match.index, match[0]))
+    .map((match) => match[0]);
+
+/** Negations and units, as whole words (a slash splits "g/dL"). */
+const keptWords = (text: string) =>
+  text
+    .toLowerCase()
+    .split(/[^\p{L}%°µμ]+/u)
+    .filter((word) => NEGATION.test(word) || UNIT.test(word));
+
+/**
+ * What no spelling fix may change, in order: the option letter, every value, every meaningful
+ * sign, every negation and unit.
+ */
 const facts = (text: string) =>
-  wordsOf(text.replace(/[(),;:]/g, ' '))
-    .filter((word) => NUMBER.test(word) || NEGATION.test(word) || UNIT.test(word))
-    .join('|');
+  [
+    OPTION_LETTER.exec(text)?.[1]?.toLowerCase() ?? '',
+    valuesOf(text).join(','),
+    (text.match(SIGNS) ?? []).join(''),
+    keptWords(text).join(','),
+  ].join('|');
 
 /** True when `corrected` fixes only the spelling (and case) of `original`. */
 export function isSpellingFix(original: string, corrected: string): boolean {

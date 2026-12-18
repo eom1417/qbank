@@ -16,6 +16,14 @@ export const StudyScope = z
     tagIds: Ids.optional(),
     /** Systems (M42): any of these tags, and also one of `tagIds` when both are chosen. */
     systemTagIds: Ids.optional(),
+    /**
+     * Main categories (M50): a question in any branch, alongside `tagIds`; a branch's subtopics
+     * narrow only that branch (a question with the category and any of them).
+     */
+    categories: z
+      .array(z.object({ categoryId: z.uuid(), subtopicIds: Ids.optional() }).strict())
+      .max(200)
+      .optional(),
     /** Only questions with no tag at all: the unclassified ones (M42). */
     untaggedOnly: z.boolean().optional(),
     flaggedOnly: z.boolean().optional(),
@@ -59,7 +67,17 @@ export const FacetsRequest = z.object({ scope: StudyScope }).strict();
 export const FacetsResponse = z
   .object({
     tags: z.array(
-      z.object({ id: z.uuid(), name: z.string(), questions: z.number().int() }).strict(),
+      z
+        .object({
+          id: z.uuid(),
+          name: z.string(),
+          questions: z.number().int(),
+          /** M50: system, main category or subtopic; null outside the hierarchy (a topic). */
+          kind: z.enum(['system', 'category', 'subtopic']).nullable(),
+          /** M50: the tags it sits under (a subtopic may sit under several categories). */
+          parentIds: z.array(z.uuid()),
+        })
+        .strict(),
     ),
     untagged: z.number().int(),
   })

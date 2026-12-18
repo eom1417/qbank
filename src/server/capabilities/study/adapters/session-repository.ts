@@ -283,14 +283,25 @@ async function forgetQuestions(db: Db, ownerId: string, questionIds: readonly st
 
 /** Owner-scoped store of study sessions and their answered items (M9). */
 /** How many questions the account answered in [from, to) (M44 weekly goal). */
-export async function answeredBetween(db: Db, ownerId: string, from: Date, to: Date) {
-  const row = await db
+export async function answeredBetween(
+  db: Db,
+  ownerId: string,
+  { from, to, bankIds = [] }: { from: Date; to: Date; bankIds?: readonly string[] | undefined },
+) {
+  let query = db
     .selectFrom('study_item')
     .select((eb) => eb.fn.countAll<string>().as('n'))
     .where('owner_id', '=', ownerId)
     .where('answered_at', '>=', from)
-    .where('answered_at', '<', to)
-    .executeTakeFirstOrThrow();
+    .where('answered_at', '<', to);
+  if (bankIds.length > 0)
+    query = query.where('question_id', 'in', (eb) =>
+      eb
+        .selectFrom('question')
+        .select('id')
+        .where('bank_id', 'in', [...bankIds]),
+    );
+  const row = await query.executeTakeFirstOrThrow();
   return Number(row.n);
 }
 

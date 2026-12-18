@@ -19,6 +19,12 @@ export const VERIFY_ONLY = {
   enhance: { ...NO_ENHANCEMENTS, verifyAnswers: true },
 };
 
+/** A re-check that checks the printed answers and looks for the missing ones (M50, plan §9). */
+export const SETTLE_ANSWERS = {
+  aiProviderId: FAKE_INSTANCES.vision,
+  enhance: { ...NO_ENHANCEMENTS, verifyAnswers: true, findAnswer: true },
+};
+
 /**
  * A suite whose app runs the user's AI on the fake host (DEC-33, DEC-34): seeding, a question's
  * row, and the fake's requests. Call it at the top of the file.

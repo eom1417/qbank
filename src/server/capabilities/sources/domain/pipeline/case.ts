@@ -19,6 +19,9 @@ const CASE_CUE =
 /** "questions 3–5" or "(735-738)": the numbers a case covers. */
 const RANGE =
   /questions?\s*(\d{1,4})\s*(?:-|–|to|and)\s*(\d{1,4})|\(\s*(\d{1,4})\s*[-–]\s*(\d{1,4})\s*\)/i;
+/** The text names the questions it covers ("questions 3–5", "(556-559)"): a case for sure. */
+export const namesQuestions = (text: string) => RANGE.test(text);
+
 /** A stem that leans on text before it ("this patient", "the same child"). */
 const BACK_REFERENCE =
   /\b(?:this|the\s+same|the\s+above|the\s+previous|the\s+aforementioned)\s+(?:patient|child|infant|baby|boy|girl|woman|man|case|scenario|newborn|neonate)\b/i;

@@ -45,10 +45,27 @@ async function setDuplicateReason(
   );
 }
 
+interface Copy {
+  answer_letters: string[];
+  case_id: string | null;
+  pictured: boolean;
+}
+
+/**
+ * An identical copy study asks only once (`sameAs`: the same answer, no picture or case): it is
+ * listed for the owner but holds nothing (DEC-54 §7). A copy with another answer still holds.
+ */
+const askedOnce = (a: Copy | undefined, b: Copy | undefined) =>
+  !!a &&
+  !!b &&
+  a.answer_letters.join() === b.answer_letters.join() &&
+  [a, b].every((copy) => copy.case_id === null && !copy.pictured);
+
 /**
  * After new questions arrive in a bank (an import, a move, a copy): records the pairs it has
  * with earlier ones. An exact copy waits for the owner, so the same book twice never doubles
- * what is studied (FR-10-001, UAT-037); a similar one is listed, never merged (FR-10-002).
+ * what is studied (FR-10-001, UAT-037; study asks an identical one once); a similar one is listed,
+ * never merged (FR-10-002).
  */
 export async function detectDuplicates(
   deps: Pick<DuplicateDeps, 'pairs' | 'questions'>,
@@ -67,7 +84,9 @@ export async function detectDuplicates(
     texts.filter((q) => added.has(q.id)),
   );
   await deps.pairs.savePairs(place.ownerId, place.bankId, pairs, now);
-  for (const pair of pairs.filter((p) => p.kind === 'exact'))
+  const byId = new Map(texts.map((text) => [text.id, text]));
+  const held = pairs.filter((p) => p.kind === 'exact' && !askedOnce(byId.get(p.a), byId.get(p.b)));
+  for (const pair of held)
     await setDuplicateReason(deps.questions, place.ownerId, pair.b, true, now);
 }
 

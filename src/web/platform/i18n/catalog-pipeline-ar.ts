@@ -36,6 +36,7 @@ export const pipelineAr: Record<keyof typeof pipelineEn, string> = {
     'الخيارات لا تُعرض كما هي: فيها شرح الكتاب أو سطر الإجابة، أو جدول فقد عناوينه',
   'review.reason.unread_question_text':
     'بعد هذا السؤال نص يشبه سؤالًا لم يُقرأ؛ فقد يكون هناك سؤال ناقص',
+  'import.step.map': 'رسم خريطة الكتاب',
   'import.step.inspect': 'فحص الملف',
   'import.step.read': 'قراءة الكلام',
   'import.step.roles': 'تحديد الأدوار',

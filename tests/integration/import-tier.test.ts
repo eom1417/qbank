@@ -54,11 +54,12 @@ describe('the light / strong choice (Q14)', () => {
     expect(asked()).toEqual([STRONG]);
   });
 
-  it('refuses an unknown tier, and an older mode on a server (Q7)', async () => {
+  it('refuses an unknown tier, and reads an older mode by the one pipeline (DEC-54 §15)', async () => {
     const { started } = await importWith({ aiTier: 'medium' });
     expect(started.statusCode).toBe(400);
     const verify = await importWith({ aiMode: 'verify' });
-    expect(verify.started.json().error.code).toBe('ai_required');
+    expect(verify.started.statusCode).toBe(201);
+    expect(verify.report.ai).toMatchObject({ mode: 'pipeline', tier: 'light' });
   });
 
   it('never asks a model the weekly measurement unapproved', async () => {

@@ -102,6 +102,8 @@ export const freshText = (question: ImportedQuestion) => ({
   multi_select: question.multiSelect,
   explanation: question.explanation,
   reimport_text: null,
+  // The book's own text again: badges of what an AI once changed in it no longer apply (M50).
+  ai_changes: [],
 });
 
 /** What an import writes of a question's text and answer, and the reasons it leaves. */

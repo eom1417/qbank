@@ -10,6 +10,8 @@ import { registerBankRoutes } from './http/routes.js';
 import { registerTagRoutes } from './http/tag-routes.js';
 import { registerTaxonomyRoutes } from './http/taxonomy-routes.js';
 import { restoreLibrary, restoreTags, type RestoredLibrary } from './use-cases/portability.js';
+import { ensureClassification } from './use-cases/classification.js';
+import type { ClassEntry } from '../../../contracts/library.js';
 
 export { toBankResponse } from './http/presenters.js';
 
@@ -48,6 +50,9 @@ export function createLibrary(settings: LibrarySettings) {
     tagsOf: (ownerId: string) => deps.tags.list(ownerId),
     /** Tags by name for an import (Q67): an existing tag is reused, a missing one created. */
     ensureTags: (ownerId: string, names: readonly string[]) => restoreTags(deps, ownerId, names),
+    /** A classifier's classifications (M51): an existing name reused as it is, a new one made. */
+    ensureClassification: (ownerId: string, entries: readonly ClassEntry[]) =>
+      ensureClassification(deps, ownerId, entries),
     register: (app: FastifyInstance) => {
       registerBankRoutes(app, deps, requireActor);
       registerTaxonomyRoutes(app, deps, requireActor);

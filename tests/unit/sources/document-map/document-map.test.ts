@@ -1,102 +1,202 @@
 import { describe, expect, it } from 'vitest';
-import { DocumentMap, type MappedPage } from '../../../../src/contracts/document-map.js';
-import { kindOf } from '../../../../src/server/capabilities/sources/domain/document-map/local-map.js';
+import { DocumentMap } from '../../../../src/contracts/document-map.js';
+import { localEvidence } from '../../../../src/server/capabilities/sources/domain/document-map/evidence.js';
 import {
-  contradictionsOf,
-  mergedPages,
-} from '../../../../src/server/capabilities/sources/domain/document-map/merge.js';
+  guideOf,
+  readsPictures,
+} from '../../../../src/server/capabilities/sources/domain/document-map/guide.js';
 import {
-  expandSample,
-  samplePages,
-} from '../../../../src/server/capabilities/sources/domain/document-map/sampling.js';
+  kindOfSignals,
+  localPages,
+  type Survey,
+} from '../../../../src/server/capabilities/sources/domain/document-map/local-map.js';
 import { mapOf } from '../../../../src/server/capabilities/sources/domain/document-map/sections.js';
+import { pageSignals } from '../../../../src/server/capabilities/sources/domain/document-map/survey-signals.js';
+import { surveyOf, textPage } from '../../../support/document-map-pages.js';
 
-// B (DEC-49): one advisory map whatever made it; nothing it cannot place is dropped.
-const page = (n: number, extra: Partial<MappedPage> = {}): MappedPage => ({
-  ...{ page: n, kind: 'questions', columns: 1, reading: 'text', numbers: null },
-  ...{ pictures: 0, tables: 0, by: 'local' },
-  ...extra,
-});
+// DEC-54 §3: the map from the survey's own words. A section's pattern stands on clear evidence
+// only; what the map cannot settle is said (pattern_unresolved), never guessed.
 
-describe('a page’s kind from its lines', () => {
-  it('follows the lines’ majority, and says mixed or unknown rather than guess', () => {
-    expect(kindOf(['label', 'stem', 'option', 'option', 'filler'], 5, 0)).toBe('questions');
-    expect(kindOf(['key_table', 'key_table', 'key_table', 'heading'], 9, 0)).toBe('answer_key');
-    expect(kindOf(['explanation', 'explanation', 'stem', 'option'], 4, 0)).toBe('mixed');
-    expect(kindOf(['heading'], 1, 0)).toBe('cover');
-    expect(kindOf(['heading'], 30, 0)).toBe('unknown');
-    expect(kindOf(['filler'], 3, 0)).toBe('blank');
-    expect(kindOf([], 3, 2)).toBe('unknown');
+const prepQuestion = (n: number, answer = 'C') => [
+  `Question: ${n}`,
+  'Which finding best explains the result here?',
+  'A. First choice',
+  'B. Second choice',
+  'C. Third choice',
+  'D. Fourth choice',
+  `Correct Answer: ${answer}`,
+  'The child has low bone density and the history explains it well.',
+  '1. Vitamin D deficiency is common in such children.',
+];
+
+const localMap = (survey: Survey) => {
+  const own = localPages(survey);
+  const evidence = localEvidence(own.signals);
+  return mapOf('local', own.pages, { sampled: [], contradictions: [], evidence });
+};
+
+describe('a page’s signals and kind from its own words', () => {
+  it('reads labels, options, the printed answer and the words after it', () => {
+    const signals = pageSignals(textPage(3, [...prepQuestion(1), ...prepQuestion(2)]));
+    expect(signals.prefixed).toEqual([1, 2]);
+    expect(signals.options.latin).toBe(8);
+    expect(signals.answers).toBe(2);
+    expect(signals.afterAnswer).toBeGreaterThan(0);
+    expect(kindOfSignals(signals, 0)).toBe('questions');
+  });
+
+  it('says a page of prose is notes, an empty page blank, a key page an answer key', () => {
+    const prose = pageSignals(textPage(1, ['Endocrinology review', 'Read each case closely.']));
+    expect(kindOfSignals(prose, 0)).toBe('notes');
+    expect(kindOfSignals(pageSignals(textPage(2, [])), 0)).toBe('blank');
+    expect(kindOfSignals(pageSignals(textPage(2, [])), 1)).toBe('unknown');
+    const key = pageSignals(textPage(9, ['Answer Key', '1. B', '2. C', '3. A', '4. D']));
+    expect(kindOfSignals(key, 0)).toBe('answer_key');
+  });
+
+  it('takes "Question: N" after the options and before the answer as a reference', () => {
+    const lines = [
+      'Which finding best explains the result here?',
+      'A. First choice',
+      'B. Second choice',
+      'Question: 4',
+      'Correct Answer: B',
+    ];
+    const signals = pageSignals(textPage(1, lines));
+    expect(signals.refs).toBe(1);
+    expect(signals.prefixed).toEqual([]);
   });
 });
 
-describe('the map’s sections and unplaced pages', () => {
-  it('starts a new section where a chapter’s numbering starts again, and lists unplaced pages', () => {
-    const pages = [
-      page(1, { numbers: { first: 1, last: 10 } }),
-      page(2, { numbers: { first: 11, last: 20 } }),
-      page(3, { kind: 'answer_key' }),
-      page(4, { numbers: { first: 1, last: 8 } }),
-      page(5, { kind: 'unknown', reading: 'none', pictures: 1 }),
-    ];
-    const map = mapOf('local', pages, { sampled: [], contradictions: [] });
-    expect(map.sections.map((s) => [s.kind, s.from, s.to, s.restarts])).toEqual([
-      ['questions', 1, 2, false],
-      ['answer_key', 3, 3, false],
-      ['questions', 4, 4, true],
-      ['unknown', 5, 5, false],
+describe('the map’s chapters', () => {
+  const book = surveyOf([
+    textPage(1, ['Endocrinology review', 'Read each case closely.']),
+    textPage(2, [...prepQuestion(1), ...prepQuestion(2)]),
+    textPage(3, [...prepQuestion(3), ...prepQuestion(4)]),
+    textPage(4, [...prepQuestion(1, 'A'), ...prepQuestion(2, 'D')]),
+  ]);
+
+  it('restarts a chapter where the numbering starts again, each with its settled pattern', () => {
+    const map = localMap(book);
+    const questions = map.sections.filter((section) => section.kind === 'questions');
+    expect(questions.map((s) => [s.from, s.to, s.chapter, s.restarts])).toEqual([
+      [2, 3, 1, false],
+      [4, 4, 2, true],
     ]);
-    expect(map.unmapped).toEqual([{ page: 5, reason: 'no_text' }]);
+    expect(questions[0]?.numbers).toEqual({ first: 1, last: 4 });
+    expect(questions[0]?.pattern).toEqual({
+      questionStart: 'prefixed',
+      questionRef: 'none',
+      options: 'latin',
+      answer: 'inline',
+      explanation: 'after_answer',
+      media: 'none',
+    });
+    expect(map.unmapped).toEqual([]);
     expect(DocumentMap.safeParse(map).success).toBe(true);
   });
 });
 
-describe('the adaptive sample', () => {
-  const book = Array.from({ length: 40 }, (_, i) =>
-    page(i + 1, i >= 30 ? { reading: 'ocr', kind: i === 35 ? 'unknown' : 'questions' } : {}),
-  );
-
-  it('asks nothing locally, only unsure pages and layout changes in hybrid', () => {
-    expect(samplePages(book, 'local')).toEqual([]);
-    expect(samplePages(book, 'hybrid')).toEqual([1, 31, 36]);
-    const sure = book.map((p) => ({ ...p, kind: 'questions' as const }));
-    expect(samplePages(sure, 'hybrid')).toEqual([]);
+describe('the map’s patterns', () => {
+  it('leaves a section the evidence does not settle to the generic rules, and says so', () => {
+    const vague = surveyOf([textPage(1, ['Which is right?', 'A. One', 'Some prose here.'])]);
+    const map = localMap(vague);
+    expect(map.sections[0]?.pattern).toBeNull();
+    expect(map.unmapped).toEqual([{ page: 1, reason: 'pattern_unresolved' }]);
   });
 
-  it('spreads AI first over the book within its cap, never every page', () => {
-    const sample = samplePages(book, 'ai');
-    expect(sample.length).toBeLessThanOrEqual(12);
-    expect(sample).toEqual(expect.arrayContaining([1, 31]));
-    expect(sample.some((n) => n > 20 && n < 31)).toBe(true);
+  it('reads a book that prints no labels by its references after the options', () => {
+    const unnumbered = (n: number) => [
+      'Which finding best explains the result here?',
+      'A. First choice',
+      'B. Second choice',
+      `Question: ${n}`,
+      'Correct Answer: A',
+    ];
+    const map = localMap(surveyOf([textPage(1, [...unnumbered(1), ...unnumbered(2)])]));
+    expect(map.sections[0]?.pattern).toMatchObject({
+      questionStart: 'unnumbered',
+      questionRef: 'after_options',
+      answer: 'inline',
+    });
   });
 
-  it('grows around a contradicted page, within the room left', () => {
-    expect(expandSample(book, [10], [10], 4)).toEqual([9, 11]);
-    expect(expandSample(book, [10, 11], [10], 1)).toEqual([9]);
+  it('ties an answer key to the chapter before it unless its numbers start again inside it', () => {
+    const bare = (n: number) => [`${n}. Which is right?`, 'A. One', 'B. Two', 'C. Three'];
+    const pages = [
+      textPage(1, [...bare(1), ...bare(2), ...bare(3)]),
+      textPage(2, ['Answer Key', '1. B', '2. C', '3. A']),
+    ];
+    const map = localMap(surveyOf(pages));
+    expect(map.sections.map((s) => [s.kind, s.chapter, s.answersFor])).toEqual([
+      ['questions', 1, null],
+      ['answer_key', 1, 1],
+    ]);
+    expect(map.sections[0]?.pattern).toMatchObject({
+      questionStart: 'bare_number',
+      answer: 'key_table',
+    });
+    const twice = [...pages, textPage(3, ['1. A', '2. B', '3. C'])];
+    const restarted = localMap(surveyOf(twice)).sections.at(-1);
+    expect(restarted).toMatchObject({ kind: 'answer_key', answersFor: null });
   });
 });
 
-describe('the AI’s kinds merged into the local map', () => {
-  it('places what the local map could not, never overrules a clear page, and says where it disagrees', () => {
-    const local = [
-      page(1),
-      page(2, { kind: 'unknown' }),
-      page(3, { kind: 'answer_key' }),
-      page(4, { kind: 'unknown' }),
-    ];
-    const kinds = new Map([
-      [2, 'explanations' as const],
-      [3, 'questions' as const],
+describe('a scanned page the map did not read', () => {
+  it('is lent the kind of the nearest page of its run that it read, and says so', () => {
+    const survey: Survey = {
+      pages: [
+        textPage(1, [...prepQuestion(1), ...prepQuestion(2)]),
+        { page: 2, width: 612, height: 792, words: [] },
+        { page: 3, width: 612, height: 792, words: [] },
+      ],
+      pictures: new Map([[2, [{ x0: 0, y0: 0, x1: 612, y1: 792 }]]]),
+      scanned: new Set([2, 3]),
+      sampled: new Set([2]),
+    };
+    survey.pages[1] = textPage(2, [...prepQuestion(3), ...prepQuestion(4)]);
+    const { pages } = localPages(survey);
+    expect(pages[1]).toMatchObject({ kind: 'questions', reading: 'ocr', evidence: 'read' });
+    expect(pages[2]).toMatchObject({ kind: 'questions', evidence: 'lent' });
+  });
+});
+
+describe('the guide the map gives the reading and the detection', () => {
+  it('keeps pictures as pictures only on text pages of a settled, gapless section', () => {
+    const map = localMap(
+      surveyOf([
+        textPage(1, [...prepQuestion(1), ...prepQuestion(2)]),
+        textPage(2, [...prepQuestion(3), ...prepQuestion(4)]),
+      ]),
+    );
+    const guide = guideOf(map);
+    expect(guide(1)).toMatchObject({ kind: 'questions', chapter: 1, complete: true });
+    expect(readsPictures(guide)(1)).toBe(false);
+    expect(readsPictures(guide)(99)).toBe(true);
+    expect(readsPictures(guideOf(null))(1)).toBe(true);
+  });
+
+  it('reads the pictures of a mixed page: words in a picture may be the book’s own text', () => {
+    const survey = surveyOf([
+      textPage(1, [...prepQuestion(1), ...prepQuestion(2)]),
+      textPage(2, [...prepQuestion(3), ...prepQuestion(4)]),
     ]);
-    const hybrid = mergedPages(local, kinds, 'hybrid');
-    expect(hybrid.map((p) => [p.kind, p.by])).toEqual([
-      ['questions', 'local'],
-      ['explanations', 'ai'],
-      ['answer_key', 'local'],
-      ['unknown', 'local'],
-    ]);
-    expect(contradictionsOf(local, kinds)).toEqual([3]);
-    // AI first lends a shown page's kind to an unplaced page that looks the same.
-    expect(mergedPages(local, kinds, 'ai')[3]).toMatchObject({ kind: 'explanations', by: 'ai' });
+    const picture = { x0: 40, y0: 400, x1: 572, y1: 700 };
+    const map = localMap({ ...survey, pictures: new Map([[2, [picture]]]) });
+    const guide = guideOf(map);
+    expect(guide(2)).toMatchObject({ complete: true, reading: 'mixed' });
+    expect(readsPictures(guide)(2)).toBe(true);
+    expect(readsPictures(guide)(1)).toBe(false);
+  });
+
+  it('reads the pictures of a section whose numbers skip (a question may hide in one)', () => {
+    const map = localMap(
+      surveyOf([
+        textPage(1, [...prepQuestion(1), ...prepQuestion(2)]),
+        textPage(2, [...prepQuestion(4), ...prepQuestion(5)]),
+      ]),
+    );
+    expect(guideOf(map)(2)?.complete).toBe(false);
+    expect(readsPictures(guideOf(map))(2)).toBe(true);
   });
 });

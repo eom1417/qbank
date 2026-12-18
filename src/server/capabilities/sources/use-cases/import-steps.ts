@@ -3,6 +3,7 @@ import type { SourcesDeps } from './deps.js';
 
 /** The steps in the order the card lists them: detection (M39 §5), then the AI work (M41). */
 const STEP_ORDER: readonly StepId[] = [
+  'map',
   'inspect',
   'read',
   'roles',

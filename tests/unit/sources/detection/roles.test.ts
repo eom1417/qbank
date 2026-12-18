@@ -214,6 +214,63 @@ describe('answers in doubt and shared cases', () => {
   });
 });
 
+describe('explanations and the cases after them (M50)', () => {
+  it('never reads an explanation running on to the next label as that question case (M50)', () => {
+    const roles = classifyLines(
+      fileOf([
+        at('1. Which finding fits PCOS?', 100),
+        at('A. obesity', 114),
+        at('B. acne', 128),
+        at('Correct Answer: B', 142),
+        at('PCOS is a symptom complex, as seen in the vignette.', 156),
+        at('Insulin resistance is its essential component.', 170),
+        at('2. What is the best next step for this patient?', 184),
+        at('A. metformin', 198),
+        at('B. surgery', 212),
+        at('3. What should this patient avoid?', 230),
+        at('A. weight gain', 244),
+        at('B. exercise', 258),
+      ]),
+    );
+    expect(rolesOf(roles).slice(4, 7)).toEqual(['explanation', 'explanation', 'label']);
+  });
+
+  it('reads a line naming its questions right after an answer as their case', () => {
+    const roles = classifyLines(
+      fileOf([
+        at('1. Which drug?', 100),
+        at('A. aspirin', 114),
+        at('Answer: A', 128),
+        at('Match all foods with their proteins (2-3):', 142),
+        at('2. Egg', 156),
+        at('A. ovomucoid', 170),
+        at('3. Milk', 184),
+        at('A. casein', 198),
+      ]),
+    );
+    expect(rolesOf(roles).slice(3, 5)).toEqual(['case', 'label']);
+  });
+});
+
+describe('case paragraphs after an answer', () => {
+  it('still reads a case paragraph printed after an answer as the next questions case', () => {
+    const roles = classifyLines(
+      fileOf([
+        at('1. Which drug?', 100),
+        at('A. aspirin', 114),
+        at('Answer: A', 128),
+        at('Read the following case for questions 2-3.', 170),
+        at('A man of 60 has chest pain.', 184),
+        at('2. What is the diagnosis for this patient?', 230),
+        at('A. angina', 244),
+        at('3. What should this patient take?', 290),
+        at('A. aspirin', 304),
+      ]),
+    );
+    expect(rolesOf(roles).slice(3, 6)).toEqual(['case', 'case', 'label']);
+  });
+});
+
 // A screenshot of another bank pasted under a typed question is its explanation (M34 D6.1).
 describe('questions read in pictures', () => {
   const typed = [

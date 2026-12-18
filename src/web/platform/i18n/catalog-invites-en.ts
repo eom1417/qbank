@@ -3,7 +3,7 @@ export const invitesEn = {
   'invites.link': 'Study together',
   'invites.title': 'Study together',
   'invites.intro':
-    'Invite a person by e-mail to study some of your banks, read only. They study with their own record; they never see your files, notes or edits.',
+    'Invite a person by e-mail to study some of your banks, read only. They study with their own record; they never see your files, notes or edits. You give them the one-time code yourself; they need it to accept.',
   'invites.email': 'Their e-mail',
   'invites.banks': 'Banks they may study',
   'invites.days': 'Days the invitation lasts',
@@ -13,6 +13,11 @@ export const invitesEn = {
   'invites.none': 'Nothing here yet.',
   'invites.from': 'From {name}',
   'invites.until': 'Until {date}',
+  'invites.code': 'Invitation code',
+  'invites.code.hint': 'The code the owner gave you with the invitation.',
+  'invites.code.wrong': 'That code does not match this invitation. Ask the owner for it again.',
+  'invites.code.give':
+    'Sent. Give them this code yourself (it is shown only now); they need it to accept:',
   'invites.accept': 'Accept',
   'invites.decline': 'Decline',
   'invites.revoke': 'Withdraw',

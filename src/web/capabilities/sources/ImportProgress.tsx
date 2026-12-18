@@ -5,20 +5,36 @@ import { Alert, Badge, Button, MutedText, Row } from '../../design-system/index.
 import { useI18n } from '../../platform/i18n/i18n.js';
 import { fill } from '../../platform/i18n/fill.js';
 import { useAction } from '../../platform/forms/use-submit.js';
+import { ImportBar } from './ImportBar.js';
+import { pollDelay } from './import-progress.js';
 import { ImportSteps } from './ImportSteps.js';
 import { cancelImport, fetchImport, FINISHED_STAGES, queueMessage, retryImport } from './api.js';
 
-const POLL_MS = 2000;
-
-/** Follows one import until it ends (UI-08); `setJob` restarts it with a newer state. */
+/**
+ * Follows one import until it ends (UI-08); `setJob` restarts it with a newer state. A failed
+ * look never stops following (M51): the next waits longer, and coming back online looks again.
+ */
 export function usePolledImport(initial: ImportResponse) {
   const [job, setJob] = useState(initial);
+  const [failures, setFailures] = useState(0);
   useEffect(() => {
     if (FINISHED_STAGES.has(job.stage)) return;
-    const timer = setTimeout(() => void fetchImport(job.id).then(setJob, () => undefined), POLL_MS);
-    return () => clearTimeout(timer);
-  }, [job]);
-  return [job, setJob] as const;
+    const look = () =>
+      void fetchImport(job.id).then(
+        (next) => {
+          setFailures(0);
+          setJob(next);
+        },
+        () => setFailures((count) => count + 1),
+      );
+    const timer = setTimeout(look, pollDelay(failures));
+    window.addEventListener('online', look);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('online', look);
+    };
+  }, [job, failures]);
+  return [job, setJob, failures > 0] as const;
 }
 
 /** A waiting file's place in the server's queue, instead of a bare "waiting". */
@@ -84,7 +100,7 @@ interface RowProps {
 
 export function ImportProgressRow({ initial, onCancel }: RowProps) {
   const { t } = useI18n();
-  const [job, setJob] = usePolledImport(initial);
+  const [job, setJob, offline] = usePolledImport(initial);
   const done = FINISHED_STAGES.has(job.stage);
   return (
     <li className="qb-list__item">
@@ -94,11 +110,13 @@ export function ImportProgressRow({ initial, onCancel }: RowProps) {
         </Link>
         <Badge>{t(`import.stage.${job.stage}`)}</Badge>
       </Row>
-      <MutedText>
-        {t('import.pagesRead')}: {job.pagesDone} / {job.pagesTotal}
-        {done &&
-          ` · ${t('source.questions')}: ${job.questionsFound} · ${t('source.review')}: ${job.questionsReview}`}
-      </MutedText>
+      {!done && <ImportBar job={job} offline={offline} />}
+      {done && (
+        <MutedText>
+          {t('import.pagesRead')}: {job.pagesDone} / {job.pagesTotal} · {t('source.questions')}:{' '}
+          {job.questionsFound} · {t('source.review')}: {job.questionsReview}
+        </MutedText>
+      )}
       <QueueNote job={job} />
       {!done && <ImportSteps steps={job.steps} />}
       <ImportErrorNote job={job} />

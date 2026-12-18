@@ -34,7 +34,6 @@ export const pageReadingEn = {
   'import.report.unmeasured':
     'This document type has not been measured yet: check its questions with extra care.',
   'import.report.unknownPages': 'Pages of unknown shape',
-  'import.report.reasons': 'Sent to review, by reason',
   'import.family.annotated_notes': 'Notes corrected by hand',
   'import.family.printed_key': 'Questions with a printed key',
   'import.family.exam_paper': 'Exam paper',

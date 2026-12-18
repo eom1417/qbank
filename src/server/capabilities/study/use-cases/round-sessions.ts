@@ -5,14 +5,17 @@ import type {
 } from '../../../../contracts/study-rounds.js';
 import { AppError } from '../../../platform/errors/index.js';
 import type { Actor } from '../../identity/index.js';
-import { shuffled, type Snapshot } from '../../exam-rules/index.js';
+import type { Snapshot } from '../../exam-rules/index.js';
+import { drawMonthly, drawWeekly } from '../domain/round-draw.js';
 import type { RoundPeriod, RoundRow } from '../adapters/round-repository.js';
 import type { StudyDeps } from './deps.js';
-import { memberRound, periodsOf } from './rounds.js';
+import { currentMembers, memberRound, periodsOf } from './rounds.js';
 import { getSession, openSession } from './sessions.js';
 
 /** Weekly answers' results show only when this many members answered: no one is singled out. */
-const MIN_PARTICIPANTS = 2;
+const MIN_PARTICIPANTS = 3;
+/** Fewer may compare when every member who answered agreed to (M51, DEC-53). */
+const MIN_CONSENTING = 2;
 const EXCERPT = 160;
 
 const periodOf = (round: RoundRow, kind: RoundKind, now: Date): RoundPeriod => {
@@ -20,16 +23,37 @@ const periodOf = (round: RoundRow, kind: RoundKind, now: Date): RoundPeriod => {
   return { roundId: round.id, kind, period: kind === 'weekly' ? week : month };
 };
 
+/** A new draw for the period (M51): the week takes in shared flags, the month avoids the seen. */
+async function drawSet(deps: StudyDeps, round: RoundRow, kind: RoundKind, poolIds: string[]) {
+  const members = await currentMembers(deps, round);
+  if (kind === 'weekly') {
+    const shared = await deps.rounds.sharedFlags(round.id, members);
+    return drawWeekly(poolIds, shared, round.weekly_size, deps.random);
+  }
+  const past = {
+    weekly: await deps.rounds.weeklyQuestionIds(round.id),
+    seen: await deps.rounds.seenCounts(members),
+  };
+  return drawMonthly(poolIds, past, round.monthly_size, deps.random);
+}
+
 /** The period's questions: drawn once from the owner's ready questions, the same for all. */
 async function periodQuestions(deps: StudyDeps, round: RoundRow, at: RoundPeriod) {
   const pool = await deps.questions.studyPool(round.owner_id, { bankIds: round.bank_ids });
-  const size = at.kind === 'weekly' ? round.weekly_size : round.monthly_size;
-  const drawn = shuffled(pool, deps.random)
-    .slice(0, size)
-    .map((q) => q.id);
-  const kept = await deps.rounds.keepSet(at, drawn, deps.clock.now());
+  const ids = pool.map((q) => q.id);
+  const kept =
+    (await deps.rounds.setOf(at)) ??
+    (await deps.rounds.keepSet(at, await drawSet(deps, round, at.kind, ids), deps.clock.now()));
   const byId = new Map(pool.map((q) => [q.id, q]));
   return kept.flatMap((id) => byId.get(id) ?? []);
+}
+
+/** How many answers a weekly count needs: three, or two when every answerer consented. */
+async function weeklyThreshold(deps: StudyDeps, at: RoundPeriod) {
+  const consent = await deps.rounds.answerersConsent(at);
+  return consent.length >= MIN_CONSENTING && consent.every(Boolean)
+    ? MIN_CONSENTING
+    : MIN_PARTICIPANTS;
 }
 
 /**
@@ -65,11 +89,12 @@ export async function weeklyReview(deps: StudyDeps, actor: Actor, id: string) {
     return { ...base, shown: 'finish_first' } as WeeklyReviewResponse;
   const results = await deps.rounds.periodResults(at);
   const answeredBy = Math.max(0, ...results.map((r) => Number(r.answered)));
-  if (answeredBy < MIN_PARTICIPANTS) return { ...base, shown: 'too_few' } as WeeklyReviewResponse;
+  const needed = await weeklyThreshold(deps, at);
+  if (answeredBy < needed) return { ...base, shown: 'too_few' } as WeeklyReviewResponse;
   const items = await deps.sessions.itemsOf(actor.accountId, mine.session_id);
   const questions = items.flatMap((item) => {
     const row = results.find((r) => r.question_id === item.question_id);
-    if (!row || !item.question_id) return [];
+    if (!row || !item.question_id || Number(row.answered) < needed) return [];
     return [
       {
         questionId: item.question_id,

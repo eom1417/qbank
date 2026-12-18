@@ -45,7 +45,7 @@ describe('the units a pipeline import keeps (Q26)', () => {
     expect([...seqs].sort()).toEqual([0, 1, 2]);
   });
 
-  it('reports the family, pages of unknown shape and the review reasons', async () => {
+  it('reports the family, pages of unknown shape and the held reasons', async () => {
     const { owner, job } = await imported();
     const report = (await owner.get(`/api/imports/${job.id}`)).json();
     expect(report.ai.tier).toBe('light');
@@ -53,12 +53,12 @@ describe('the units a pipeline import keeps (Q26)', () => {
     expect(typeof pipeline.family).toBe('string');
     expect(pipeline.measured).toBe(pipeline.family === 'annotated_notes');
     expect(pipeline.unknownPages).toEqual([]);
-    const total = pipeline.reviewReasons.reduce(
-      (sum: number, r: { count: number }) => sum + r.count,
-      0,
-    );
+    // The held reasons are the outcome's, from the saved rows (DEC-54 §13).
+    expect(pipeline.reviewReasons).toBeUndefined();
+    const held = report.outcome.heldReasons;
+    const total = held.reduce((sum: number, r: { count: number }) => sum + r.count, 0);
     expect(total >= report.questionsReview).toBe(true);
-    if (report.questionsReview > 0) expect(pipeline.reviewReasons.length).toBeGreaterThan(0);
+    if (report.questionsReview > 0) expect(held.length).toBeGreaterThan(0);
     // B: the document's map; the map lesson is not approved yet, so nothing was asked about it.
     expect(pipeline.map).toMatchObject({ strategy: 'local', sampled: 0 });
     const pages = pipeline.map.kinds.reduce(

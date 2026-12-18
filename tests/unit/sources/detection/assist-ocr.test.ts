@@ -4,7 +4,10 @@ import type {
   Line,
   LineRole,
 } from '../../../../src/server/capabilities/sources/detection/contract.js';
-import { assistDoubts } from '../../../../src/server/capabilities/sources/detection/assist/assist-doubts.js';
+import {
+  assistDoubts,
+  rolesLessonFor,
+} from '../../../../src/server/capabilities/sources/detection/assist/assist-doubts.js';
 import { assemble } from '../../../../src/server/capabilities/sources/detection/link/assemble.js';
 import { runChecks } from '../../../../src/server/capabilities/sources/detection/checks/run-checks.js';
 import { LIGHT, lessonWorld, recorded } from '../../../support/lesson-world.js';
@@ -44,9 +47,17 @@ describe('OCR fixes without the detection’s help', () => {
     const uses = { detect: false, ocr: true };
     const run = await assistDoubts(world.deps, 'f.pdf', source, reread, async () => {}, uses);
     expect(world.calls).toHaveLength(1);
+    expect(world.calls[0]?.request.capability).toEqual(['ocr']);
     expect([...run.candidate.corrections]).toEqual([[1, fixed]]);
     expect(run.candidate.roles).toEqual(roles);
     expect(run.candidate.accepted).toBe(0);
+  });
+
+  it('name only the chosen features, so the boundary checks each (A2)', () => {
+    const served = (detect: boolean, ocr: boolean) => rolesLessonFor({ detect, ocr }).capability;
+    expect(served(true, true)).toEqual(['detect', 'ocr']);
+    expect(served(true, false)).toEqual(['detect']);
+    expect(served(false, true)).toEqual(['ocr']);
   });
 
   it('ask nothing when neither feature is chosen', async () => {

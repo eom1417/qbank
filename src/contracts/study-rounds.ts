@@ -41,7 +41,8 @@ export type RoundListResponse = z.infer<typeof RoundListResponse>;
 
 /**
  * The week's shared review: how the members did on each question, with no names, once the
- * viewer finished their own session and at least two members answered.
+ * viewer finished their own session and at least three members answered (two when every member
+ * who answered consented to compare, M51).
  */
 export const WeeklyReviewResponse = z.object({
   week: z.string(),
@@ -72,3 +73,27 @@ export const MonthlyHistoryResponse = z.object({
   ),
 });
 export type MonthlyHistoryResponse = z.infer<typeof MonthlyHistoryResponse>;
+
+/** A member's own choices in a round (M51): share their flagged questions, compare results. */
+export const RoundChoices = z.object({ shareFlags: z.boolean(), compare: z.boolean() });
+export type RoundChoices = z.infer<typeof RoundChoices>;
+
+export const UpdateRoundChoicesRequest = RoundChoices.partial().strict();
+export type UpdateRoundChoicesRequest = z.infer<typeof UpdateRoundChoicesRequest>;
+
+const Score = z.object({ correct: z.number().int(), total: z.number().int() });
+
+/**
+ * This month's assessment compared (M51): only for a member who submitted it and consented, and
+ * only with other members who did both; scores only, no names.
+ */
+export const MonthlyCompareResponse = z.discriminatedUnion('shown', [
+  z.object({ shown: z.literal('not_shared') }),
+  z.object({
+    shown: z.literal('shown'),
+    month: z.string(),
+    mine: Score,
+    others: z.array(Score),
+  }),
+]);
+export type MonthlyCompareResponse = z.infer<typeof MonthlyCompareResponse>;

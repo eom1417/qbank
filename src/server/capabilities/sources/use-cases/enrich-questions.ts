@@ -3,18 +3,19 @@ import type { AiFailure, AiProvider } from '../../providers/index.js';
 import type { QuestionRow } from '../../questions/index.js';
 import type { OnStep } from '../detection/contract.js';
 import {
-  CLASSIFY_PROMPT,
-  ClassifyReply,
   SAME_QUESTION_PROMPT,
   SameQuestionReply,
   UPDATE_NOTE_PROMPT,
   UpdateNoteReply,
-  classifyText,
   keyedText,
-  canonicalLabel,
-  labelName,
   pairsText,
 } from '../domain/triage/extras.js';
+import {
+  CLASSIFY_PROMPT,
+  ClassifyReply,
+  classEntries,
+  classifyText,
+} from '../domain/triage/classify.js';
 import { askAll, firstById } from './ask-batch.js';
 import type { SourcesDeps } from './deps.js';
 import { emptyTally, reportStep, type Tally } from './enhance-steps.js';
@@ -67,17 +68,6 @@ async function updateNotes(deps: Deps, owner: Owner, rows: QuestionRow[], writer
   return { applicable: keyed.length, ...run } satisfies Tally;
 }
 
-/** A reply's labels as the account's tag names, each once (M41). */
-function labelsOf(labels: readonly string[], known: readonly string[]): string[] {
-  const names = labels.flatMap((label) => {
-    const name = labelName(label);
-    return name ? [canonicalLabel(name, known)] : [];
-  });
-  return names.filter(
-    (name, at) => names.findIndex((n) => n.toLowerCase() === name.toLowerCase()) === at,
-  );
-}
-
 type Chapters = Awaited<ReturnType<Deps['questions']['chaptersOfBank']>>;
 
 /** The chapter and topic a reply names, by the bank's own names (an unknown one is none). */
@@ -95,9 +85,11 @@ function placeIn(
 }
 
 /**
- * A suggested chapter, topic and difficulty from the bank's own names, and every system and
- * topic the question tests as the account's tags (M41: several per question, by meaning, the
- * account's existing tag names reused). A question counts as classified when it got a label.
+ * A suggested chapter, topic and difficulty from the bank's own names, and the question's
+ * subject, main category and optional subtopic (M51): names the bank already uses are reused,
+ * new ones made; nothing is chosen from a list in the code. Batches run one after another, each
+ * shown what the ones before it made, so names stay consistent. A question counts as classified
+ * when it got a main category.
  */
 async function classify(deps: Deps, owner: Owner, rows: QuestionRow[], writer: AiProvider) {
   const bankId = rows[0]?.bank_id;
@@ -106,9 +98,8 @@ async function classify(deps: Deps, owner: Owner, rows: QuestionRow[], writer: A
   const names = chapters
     .map((c) => `${c.name}: ${c.topics.map((t) => t.name).join(', ')}`)
     .join('\n');
-  const tagNames = async () =>
-    (await deps.questions.accountTags(owner.ownerId)).map((tag) => tag.name);
-  const tags = await tagNames();
+  const knownNow = () => deps.questions.bankClassification(owner.ownerId, bankId);
+  let known = await knownNow();
   const run = await askAll(
     writer,
     rows,
@@ -116,21 +107,22 @@ async function classify(deps: Deps, owner: Owner, rows: QuestionRow[], writer: A
       name: 'classify_questions',
       capability: 'classify',
       system: CLASSIFY_PROMPT,
-      parts: [{ type: 'text', text: classifyText(part.map(asked), names, tags) }],
+      parts: [{ type: 'text', text: classifyText(part.map(asked), names, known) }],
       schema: ClassifyReply,
     }),
     async (part, value) => {
-      const labelled: QuestionRow[] = [];
-      const known = await tagNames();
+      const classified: QuestionRow[] = [];
+      const tagNames = (await deps.questions.accountTags(owner.ownerId)).map((tag) => tag.name);
       for (const place of firstById(value.places)) {
         const row = named(part, place.id);
         if (!row) continue;
         await deps.questions.applyPlace(owner, row, placeIn(chapters, place));
-        const labels = labelsOf(place.labels, known);
-        await deps.questions.applyLabels(owner, row, labels);
-        if (labels.length > 0) labelled.push(row);
+        const entries = classEntries(place, tagNames);
+        await deps.questions.applyClassification(owner, row, entries);
+        if (entries.length > 0) classified.push(row);
       }
-      return labelled;
+      known = await knownNow();
+      return classified;
     },
   );
   return { applicable: rows.length, ...run } satisfies Tally;

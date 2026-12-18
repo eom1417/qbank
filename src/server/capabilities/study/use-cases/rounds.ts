@@ -35,6 +35,23 @@ async function isMember(deps: StudyDeps, actor: Actor, round: RoundRow) {
   }
 }
 
+/**
+ * The round's members now (M51): the owner and every account that accepted a live invitation
+ * of theirs and may still take part.
+ */
+export async function currentMembers(deps: StudyDeps, round: RoundRow) {
+  const now = deps.clock.now();
+  const invites = await deps.invites.sentBy(round.owner_id);
+  const invited = invites.flatMap((i) =>
+    i.invitee_id && i.accepted_at && !i.revoked_at && i.expires_at > now ? [i.invitee_id] : [],
+  );
+  const members = [round.owner_id];
+  for (const accountId of new Set(invited))
+    if (accountId !== round.owner_id && (await isMember(deps, { accountId }, round)))
+      members.push(accountId);
+  return members;
+}
+
 /** A live round the account takes part in; anything else is the neutral not-found. */
 export async function memberRound(deps: StudyDeps, actor: Actor, id: string) {
   const round = isId(id) ? await deps.rounds.find(id) : undefined;
