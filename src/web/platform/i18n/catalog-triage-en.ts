@@ -16,7 +16,7 @@ export const triageEn = {
   'triage.role.improver': 'Organizing and improving',
   'triage.recheck': 'Check again with AI',
   'triage.recheck.lead':
-    'Your AI goes through this file’s saved questions again: it organizes them and makes the improvements you choose. Answers you set yourself are never changed.',
+    'Your AI goes through this file’s saved questions again: it organizes them and makes the improvements you choose. It does not read the book again; for that, use “Read the book again”. Answers you set yourself are never changed.',
   'triage.recheck.start': 'Start the check',
   'triage.fileSaid': 'The file said:',
   'triage.why': 'Why:',

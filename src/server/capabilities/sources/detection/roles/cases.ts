@@ -1,5 +1,5 @@
 import { questionLabel } from '../../domain/labels.js';
-import { caseGroups } from '../../domain/pipeline/case.js';
+import { caseGroups, namesQuestions } from '../../domain/pipeline/case.js';
 import type { QuestionFrame } from '../../domain/pipeline/placement.js';
 import type { VirtualText } from '../../domain/pipeline/virtual-text.js';
 import type { FileLines, LineRole } from '../contract.js';
@@ -32,6 +32,29 @@ function framesOf(file: FileLines, roles: readonly LineRole[]): QuestionFrame[] 
   });
 }
 
+/**
+ * The explanation's last paragraph before the label at `label`: the lines back to a paragraph
+ * break. A printed answer's explanation running on with no break up to the label is all that
+ * answer's (M50: PREP 2022 Q1's "Correct Answer: D" and its explanation), unless it names the
+ * questions it covers ("Match all food with food proteins (556-559):").
+ */
+function paragraphBefore(
+  file: FileLines,
+  roles: readonly LineRole[],
+  measure: Measure,
+  label: number,
+) {
+  const block: number[] = [];
+  for (let id = label - 1; roles[id]?.role === 'explanation'; id--) {
+    block.push(id);
+    const line = file.lines[id];
+    if (line && !sameParagraph(measure, file.lines[id - 1], line)) return block;
+  }
+  const afterAnswer = roles[label - block.length - 1]?.role === 'answer';
+  const text = block.map((id) => file.lines[id]?.text ?? '').join(' ');
+  return afterAnswer && !namesQuestions(text) ? [] : block;
+}
+
 /** Lines no question part claims for sure: unplaced text, and the paragraph before a label. */
 function freeLines(file: FileLines, roles: readonly LineRole[], measure: Measure): Set<number> {
   const free = new Set<number>();
@@ -39,12 +62,8 @@ function freeLines(file: FileLines, roles: readonly LineRole[], measure: Measure
     const weak =
       role.confidence <= 0.5 && ['unknown', 'heading', 'explanation'].includes(role.role);
     if (weak) free.add(role.line);
-    if (role.role !== 'label') return;
-    for (let id = role.line - 1; roles[id]?.role === 'explanation'; id--) {
-      free.add(id);
-      const line = file.lines[id];
-      if (!line || !sameParagraph(measure, file.lines[id - 1], line)) break;
-    }
+    if (role.role === 'label')
+      paragraphBefore(file, roles, measure, role.line).forEach((id) => free.add(id));
   });
   return free;
 }

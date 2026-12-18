@@ -19,6 +19,7 @@ import { ImportErrorNote, QueueNote, RetryImport, usePolledImport } from './Impo
 import { ImportSteps } from './ImportSteps.js';
 import { MediaCard } from './MediaCard.js';
 import { AiUsed } from './AiUsed.js';
+import { ImportOutcomeFacts } from './ImportOutcomeFacts.js';
 import { PausedNote, PipelineUse } from './PipelineUse.js';
 
 /** What the AI step did, in words the user can act on. */
@@ -47,7 +48,7 @@ function AiOutcome({ outcome }: { outcome: string | null }) {
   const why =
     key === 'import.ai.stopped' ? ` (${t(`ai.status.${outcome}` as 'ai.status.invalid_key')})` : '';
   return (
-    <Alert tone={outcome === 'done' ? 'success' : 'info'}>
+    <Alert tone="info">
       {`${t(key)}${why}`}
       {FIXED_IN_PROVIDERS.has(outcome ?? '') && (
         <>
@@ -98,12 +99,7 @@ function Report({ initial }: { initial: ImportResponse }) {
         <QueueNote job={job} />
         <ImportSteps steps={job.steps} />
         <DetectionIssues issues={job.detectionIssues} />
-        {FINISHED_STAGES.has(job.stage) && (
-          <MutedText>
-            {t('source.questions')}: {job.questionsFound} · {t('source.review')}:{' '}
-            {job.questionsReview}
-          </MutedText>
-        )}
+        <ImportOutcomeFacts outcome={job.outcome} />
         {/* A pipeline job never falls back to the rules: its stops are said by its error or pause. */}
         {job.ai?.mode !== 'pipeline' && <AiOutcome outcome={job.aiOutcome} />}
         <PausedNote job={job} />

@@ -28,7 +28,7 @@ async function startsAsPdf(deps: SourcesDeps, blob: StoredBlob): Promise<boolean
 }
 
 /** Stores the upload, then refuses what cannot be read, with a clear reason (FR-23-001, UAT-019). */
-async function storeReadablePdf(deps: SourcesDeps, upload: Upload) {
+export async function storeReadablePdf(deps: SourcesDeps, upload: Upload) {
   const blob = await deps.blobs.put(upload.data, deps.maxUploadBytes);
   if (blob === 'too_large') throw new AppError('payload_too_large');
   const refuse = async (

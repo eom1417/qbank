@@ -22,7 +22,12 @@ type NewJob = Pick<
   | 'ai_mode'
   | 'created_at'
   | 'updated_at'
-> & { ai_roles?: string | null; ai_enhance?: string | null; ai_tier?: string | null };
+> & {
+  ai_roles?: string | null;
+  ai_enhance?: string | null;
+  ai_tier?: string | null;
+  reread?: boolean;
+};
 type JobChanges = Partial<
   Omit<
     JobRow,
@@ -121,6 +126,18 @@ const forgetOriginal = (db: Db, ownerId: string, sourceId: string) =>
     .where('owner_id', '=', ownerId)
     .where('id', '=', sourceId)
     .execute();
+
+/** The original stored again (M50): only where none is kept, so a kept one is never replaced. */
+const restoreOriginal = async (db: Db, ownerId: string, sourceId: string, blobKey: string) => {
+  const result = await db
+    .updateTable('source')
+    .set({ blob_key: blobKey, original_expires_at: null })
+    .where('owner_id', '=', ownerId)
+    .where('id', '=', sourceId)
+    .where('blob_key', 'is', null)
+    .executeTakeFirst();
+  return Number(result.numUpdatedRows) === 1;
+};
 
 const setOriginalExpiry = (db: Db, sourceId: string, at: Date | null) =>
   db.updateTable('source').set({ original_expires_at: at }).where('id', '=', sourceId).execute();
@@ -247,6 +264,8 @@ export function createImportRepository(db: Db) {
     runningJobOf: (sourceId: string) => runningJobOf(db, sourceId),
     forgetOriginal: (ownerId: string, sourceId: string) => forgetOriginal(db, ownerId, sourceId),
     setOriginalExpiry: (sourceId: string, at: Date | null) => setOriginalExpiry(db, sourceId, at),
+    restoreOriginal: (ownerId: string, sourceId: string, blobKey: string) =>
+      restoreOriginal(db, ownerId, sourceId, blobKey),
     expiredOriginals: (now: Date) => expiredOriginals(db, now),
     removeSource: (ownerId: string, sourceId: string) =>
       db.deleteFrom('source').where('owner_id', '=', ownerId).where('id', '=', sourceId).execute(),

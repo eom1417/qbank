@@ -66,7 +66,8 @@ export function tierOf(job: Pick<JobRow, 'ai_tier'>): ModelTier | null {
   return parsed.success ? parsed.data : null;
 }
 
-function reasonCounts(rows: readonly { status: string; review_reasons: string[] }[]) {
+/** Questions waiting for review, counted by reason, the most frequent first. */
+export function reasonCounts(rows: readonly { status: string; review_reasons: string[] }[]) {
   const counts = new Map<string, number>();
   for (const row of rows) {
     if (row.status !== 'needs_review') continue;

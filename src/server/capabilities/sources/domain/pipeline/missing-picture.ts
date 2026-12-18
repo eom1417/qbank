@@ -19,6 +19,8 @@ const POINTS_AT: readonly RegExp[] = [
     'i',
   ),
   /\b(?:in|on|see|from) (?:the|this) (?:image|picture|photo|photograph|figure)\b/i,
+  // A book's own reference in brackets: "(Figure)", "( Figure 2)", "(see Figures 1 and 2)" (M50).
+  /\(\s*(?:see\s+)?(?:figures?|images?|pictures?)(?:\s+\d+[a-z]?(?:\s*(?:,|and|&)\s*\d+[a-z]?)*)?\s*\)/i,
   /(?:الصورة|الصور|الشكل|التخطيط|الأشعة) (?:التالية|التالي|أدناه|المرفقة|المرفق|الموضحة|الموضح)/,
   /في (?:هذه )?(?:الصورة|الشكل)/,
 ];

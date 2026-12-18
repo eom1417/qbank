@@ -32,12 +32,14 @@ export interface Walk {
   textPage: number | null;
   /** The line before, filler and notes left out. */
   above: Line | undefined;
+  /** The picture being read as a question's figure (M50): its other lines are the figure's too. */
+  figure: string | null;
 }
 
 export function startWalk(file: FileLines, measure: Measure, signals: Signals[]): Walk {
   const walk = { file, measure, signals, roles: [], mode: 'none' as const, last: null };
   const rest = { system: null, options: 0, letter: null, optionStart: null, hasStem: false };
-  const pictures = { fromPicture: false };
+  const pictures = { fromPicture: false, figure: null };
   const text = { textPage: null };
   return { ...walk, ...rest, ...pictures, ...text, above: undefined };
 }

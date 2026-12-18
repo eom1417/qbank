@@ -169,6 +169,8 @@ interface ImportJobTable {
   locked_until: Date | null;
   /** The claim of the worker running the job (A2 fencing); a new id on every claim. */
   claim_id: ColumnType<string | null, string | null | undefined, string | null>;
+  /** Started by "Read the book again" (M50): it may set aside what its reading no longer finds. */
+  reread: Generated<boolean>;
   created_at: Date;
   updated_at: Date;
   finished_at: Date | null;

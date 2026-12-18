@@ -188,6 +188,34 @@ export const StepReport = z.object({
 });
 export type StepReport = z.infer<typeof StepReport>;
 
+/**
+ * What the file holds once its import ended (M50), counted from its saved questions; never from
+ * what an AI step reported. `reread` says whether this job read the original file again.
+ */
+export const ImportOutcome = z
+  .object({
+    /** What the job did: read the file first, read it again (M50), or check saved questions. */
+    operation: z.enum(['import', 'reread', 'recheck']),
+    /** The job was run again after it ended (FR-23-005). */
+    retried: z.boolean(),
+    questions: z.number().int(),
+    ready: z.number().int(),
+    held: z.number().int(),
+    excluded: z.number().int(),
+    /** Set aside because a reading of the book again no longer found them (archived, kept). */
+    setAside: z.number().int(),
+    /** Ready questions a reading of the book again did not find: kept ready, only said (DEC-54). */
+    notFoundAgain: z.number().int(),
+    withSourceAnswer: z.number().int(),
+    withExplanation: z.number().int(),
+    withPictures: z.number().int(),
+    /** Questions whose text an AI changed (polished, options added, …). */
+    aiChanged: z.number().int(),
+    heldReasons: z.array(z.object({ reason: z.string(), count: z.number().int() })),
+  })
+  .strict();
+export type ImportOutcome = z.infer<typeof ImportOutcome>;
+
 /** One file's import and its report (FR-04-011, UI-08, UI-09). Counts are real, never estimated. */
 export const ImportResponse = z
   .object({
@@ -234,6 +262,8 @@ export const ImportResponse = z
     finishedAt: z.iso.datetime().nullable(),
     /** Pages that were read by OCR, unreadable, or failed; every other page was read cleanly. */
     pages: z.array(ImportPageReport),
+    /** What the file holds now (M50); null while the import runs. */
+    outcome: ImportOutcome.nullable().default(null),
   })
   .strict();
 export type ImportResponse = z.infer<typeof ImportResponse>;

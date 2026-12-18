@@ -1,3 +1,4 @@
+import { importOutcome } from './import-outcome.js';
 import { z } from 'zod';
 import {
   LessonUsage,
@@ -90,6 +91,7 @@ export async function getImport(
       reading: page.reading,
       warning: page.warning,
     })),
+    outcome: await importOutcome(deps, job),
   };
 }
 
@@ -118,6 +120,8 @@ const RETRYABLE: ReadonlySet<JobRow['stage']> = new Set([
  */
 /** The AI for a retry: the one chosen now, or the job's own when none was sent. */
 function retryTarget(job: JobRow, input: RetryImportRequest) {
+  // Reading the book again is the free reading, retried or not (M50, DEC-54 §12).
+  if (job.reread) return { ai_provider_id: null, ai_model: null };
   if (input.aiProviderId === undefined)
     return { ai_provider_id: job.ai_provider_id, ai_model: job.ai_model };
   return {

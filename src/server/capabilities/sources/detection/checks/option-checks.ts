@@ -52,11 +52,22 @@ const tooLong = (text: string, medianOption: number) =>
   text.length > 3 * medianOption &&
   text.split(/\s+/).filter(Boolean).length > SENTENCE_WORDS;
 
+/** No more than this many times its longest sibling: the question's options are all long. */
+const SIBLING_FACTOR = 2;
+
+/** Far longer than the file's options and than its own question's other options (M50). */
+function outgrows(q: DraftQuestion, option: DraftQuestion['options'][number], ctx: CheckContext) {
+  const text = optionText(ctx.file, option.lines);
+  const siblings = q.options.filter((other) => other !== option);
+  const longest = Math.max(0, ...siblings.map((o) => optionText(ctx.file, o.lines).length));
+  return tooLong(text, ctx.medianOption) && text.length > SIBLING_FACTOR * longest;
+}
+
 export const optionHoldsOther: QuestionCheck = (q, index, ctx) =>
   q.options.flatMap((option): Doubt[] => {
-    const { file, medianOption } = ctx;
+    const { file } = ctx;
     const words = option.lines.some((id) => holdsWords(bare(textOf(file, [id]))));
-    const long = tooLong(optionText(file, option.lines), medianOption);
+    const long = outgrows(q, option, ctx);
     if (!words && !long && !doubtedLine(option.lines, ctx)) return [];
     const detail = holdsDetail(words, long);
     return [{ check: 'option_holds_other', question: index, lines: option.lines, detail }];
@@ -76,13 +87,18 @@ export const answerInOptions: QuestionCheck = (q, index) => {
   ];
 };
 
-/** The last number of the list an explanation ends in ("1. …", "2. …" → 2); 0 without one. */
-function listEnd(q: DraftQuestion, file: FileLines): number {
-  return q.explanation.reduce((last, id) => {
+/** The lines of the numbered list an explanation holds ("1. …", "2. …"), in order. */
+function listLines(q: DraftQuestion, file: FileLines): number[] {
+  const items: number[] = [];
+  for (const id of q.explanation) {
     const label = questionLabel(file.lines[id]?.text ?? '');
-    return label && !label.prefixed && label.number === last + 1 ? label.number : last;
-  }, 0);
+    if (label && !label.prefixed && label.number === items.length + 1) items.push(id);
+  }
+  return items;
 }
+
+/** The last number of the list an explanation ends in ("1. …", "2. …" → 2); 0 without one. */
+const listEnd = (q: DraftQuestion, file: FileLines): number => listLines(q, file).length;
 
 /** The label goes on from the list the question before it ends its explanation with. */
 function continuesList(before: DraftQuestion, labelLine: number, file: FileLines): boolean {
@@ -113,10 +129,17 @@ export function listIntoQuestion(questions: DraftQuestion[], file: FileLines): D
   });
 }
 
+/**
+ * A question label or a run of option labels inside an explanation: a question it swallowed.
+ * The items of a numbered list ("1. …", "2. …", two or more) are the explanation's own (M50).
+ */
 export const explanationHoldsQuestion: QuestionCheck = (q, index, { file }) => {
+  const list = listLines(q, file);
+  const listed = new Set(list.length >= 2 ? list : []);
   const labels = q.explanation.map((id) => {
     const text = file.lines[id]?.text ?? '';
-    return { id, question: questionLabel(text) !== null, option: optionLabel(text) };
+    const question = questionLabel(text) !== null && !listed.has(id);
+    return { id, question, option: optionLabel(text) };
   });
   const lines = labels.flatMap((item, at) => {
     const prev = labels[at - 1]?.option;

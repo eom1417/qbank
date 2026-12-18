@@ -176,6 +176,22 @@ async function questionsOutcome(deps: SourcesDeps, job: JobRow, source: SourceRo
   };
 }
 
+/**
+ * "Read the book again" (M50, DEC-54 §12): on the pages where the reading found questions, what it
+ * did not find again is settled: held fragments set aside, ready questions kept. A reading that
+ * found nothing changes nothing.
+ */
+async function settleIfReread(
+  deps: SourcesDeps,
+  job: JobRow,
+  place: { ownerId: string; bankId: string; sourceId: string },
+  read: { written: string[]; questions: readonly { page: number }[] },
+) {
+  if (!job.reread || read.written.length === 0) return;
+  const pages = [...new Set(read.questions.map((question) => question.page))];
+  await deps.questions.setAsideUnread(place, { found: read.written, pages }, deps.clock.now());
+}
+
 /** The pipeline's questions saved with their placed pictures, cases and tags; then M19 triage. */
 async function savePipeline(
   deps: SourcesDeps,
@@ -194,7 +210,8 @@ async function savePipeline(
   );
   await setStage(deps, job, 'verifying');
   const place = { ownerId: job.owner_id, bankId: source.bank_id, sourceId: source.id };
-  await deps.questions.saveImported(place, questions, deps.clock.now());
+  const written = await deps.questions.saveImported(place, questions, deps.clock.now());
+  await settleIfReread(deps, job, place, { written, questions });
   await deps.questions.saveImportExtras(place, questions, context.read.extras);
   await storeMedia(deps, place, cropped, questions);
   const triaged = job.ai_provider_id

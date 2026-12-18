@@ -8,18 +8,31 @@ import { inQuestion, roleOf, type Walk } from './walk.js';
 /** A title line before any question is short; longer text there is unplaced. */
 const TITLE_WORDS = 6;
 
+/** A figure's caption printed in the picture: "Figure: …", "Fig. 2.", "Courtesy of …" (M50). */
+const CAPTION = /^\s*(?:fig(?:ure)?\.?\s*\d*[a-z]?\s*[:.]|courtesy\b)/i;
+
 /**
  * A picture after a printed stem whose sentence is complete ("…management?", "Calculate the
- * specificity.", "…as follows:"): the figure it shows. Its words
- * are the picture's own (filler to the text; the picture, left unread, is shown as it is).
+ * specificity.", "…as follows:"), or one that opens with its caption: the figure it shows. Its
+ * words are the picture's own (filler to the text; the picture, left unread, is shown as it is).
  */
 const figureAfterQuestion = (walk: Walk, line: Line) =>
   line.source === 'picture' &&
   walk.above?.source !== 'picture' &&
-  /[?؟.:]\s*$/.test(walk.above?.text ?? '');
+  (/[?؟.:]\s*$/.test(walk.above?.text ?? '') || CAPTION.test(line.text));
+
+/** A line of the picture already read as a question's figure: all of it is (M50). */
+const inFigure = (walk: Walk, line: Line) =>
+  line.source === 'picture' && walk.figure === line.unitId;
+
+/** The figure's words: filler to the text, the picture shown as it is. */
+function figureRole(walk: Walk, line: Line): LineRole {
+  walk.figure = line.unitId;
+  return roleOf(line, 'filler', 0.5);
+}
 
 function stemRole(walk: Walk, line: Line): LineRole {
-  if (figureAfterQuestion(walk, line)) return roleOf(line, 'filler', 0.5);
+  if (figureAfterQuestion(walk, line)) return figureRole(walk, line);
   const far = walk.hasStem && gapBetween(walk.above, line) > walk.measure.far;
   walk.hasStem = true;
   if (!far) return roleOf(line, 'stem', 0.85);
@@ -58,6 +71,7 @@ function beforeQuestions(line: Line): LineRole {
 }
 
 export function textRole(walk: Walk, line: Line, signals: Signals): LineRole {
+  if (inFigure(walk, line)) return figureRole(walk, line);
   // An option letter out of turn: a lost option, or a stem line; either way a doubt.
   if (signals.option && inQuestion(walk)) return roleOf(line, 'unknown', 0.3);
   switch (walk.mode) {
