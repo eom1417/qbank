@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { lettered as options, useAiSuite, VERIFY_ONLY } from '../support/ai-suite.js';
+import { lettered as options, useAiSuite, SETTLE_ANSWERS } from '../support/ai-suite.js';
 
 // A2: the solvers check a question with what a student sees before the reveal: its shared case
 // and its picture. A question whose picture cannot be shown in full is never judged from its
@@ -66,7 +66,7 @@ describe('a question checked with its case and picture (A2)', () => {
     await withCase(ids[0] ?? '', 'A 54-year-old man with chest pain.');
     await withPicture(ids[1] ?? '', 0);
     const asked = fakeHost().asks.length;
-    await recheckNow(owner, sourceId, VERIFY_ONLY);
+    await recheckNow(owner, sourceId, SETTLE_ANSWERS);
     const asks = solverAsks(asked);
     const withCaseText = asks.filter((ask) => ask.body.prompt?.includes('Case: A 54-year-old'));
     expect(withCaseText).toHaveLength(2);
@@ -90,7 +90,7 @@ describe('a question checked with its case and picture (A2)', () => {
     await withPicture(ids[1] ?? '', 0);
     await withPicture(ids[1] ?? '', 1);
     const asked = fakeHost().asks.length;
-    await recheckNow(owner, sourceId, VERIFY_ONLY);
+    await recheckNow(owner, sourceId, SETTLE_ANSWERS);
     expect(solverAsks(asked)).toEqual([]);
     const rows = await Promise.all(ids.map(rowOf));
     expect(rows.map((row) => [row.answer_letter, row.status])).toEqual([

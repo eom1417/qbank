@@ -3,13 +3,10 @@ import type { OnStep, StepReport } from '../detection/contract.js';
 import type { ImportStage } from '../../../platform/db/schema.js';
 import type { JobRow, PageRow, SourceRow } from '../adapters/import-repository.js';
 import type { PageText } from '../domain/page.js';
-import { screenQuestions, type PageReading } from '../domain/screening.js';
 import type { SourcesDeps } from './deps.js';
 import { applyAnswerFile } from './apply-answer-file.js';
 import { cropMedia, storeMedia, withPictureMarks } from './keep-media.js';
-import { readSource } from './read-source.js';
 import { recheckOutcome, triageImport } from './triage-import.js';
-import { verifyWithAi } from './verify-with-ai.js';
 import {
   CURRICULUM_VERSION,
   openLessons,
@@ -38,48 +35,6 @@ const setStage = (deps: SourcesDeps, job: JobRow, stage: ImportStage) =>
 const contentOf = (pages: readonly PageRow[], statuses: readonly string[]) =>
   pages.filter((page) => statuses.includes(page.status)).map((page) => page.content as PageText);
 
-/** The questions and pictures of the pages read, by the detection's rules. */
-async function readQuestions(file: string, rows: PageRow[]) {
-  const pages = contentOf(rows, ['done']);
-  return { ...(await readSource(file, pages)), pages };
-}
-
-/**
- * Stages 2–4: extract, screen (then the user's AI), save without duplicates (the original as
- * version 1), then the AI triage settles answers on the saved questions (DEC-33).
- */
-async function extractAndSave(deps: SourcesDeps, job: JobRow, source: SourceRow, file: string) {
-  await setStage(deps, job, 'extracting');
-  const pages = await deps.imports.pages(job.id);
-  const read = await readQuestions(file, pages);
-  const { questions: extracted, media } = read;
-  const { cropped, reasons } = await cropMedia(file, read.pages, media);
-  await setStage(deps, job, 'verifying');
-  const readings = new Map<number, PageReading>(
-    pages.map((page) => [
-      page.page_no,
-      { reading: page.reading, unreadable: page.status === 'unreadable' },
-    ]),
-  );
-  const screened = screenQuestions(extracted, readings, reasons);
-  const verified = await verifyWithAi(deps, job, file, screened);
-  const place = { ownerId: job.owner_id, bankId: source.bank_id, sourceId: source.id };
-  const marked = withPictureMarks(verified.questions, cropped);
-  await deps.questions.saveImported(place, marked, deps.clock.now());
-  // Before the AI's step: it must know which questions need a picture it is not shown (A1).
-  await storeMedia(deps, place, cropped, extracted);
-  const triaged =
-    job.ai_provider_id && verified.aiOutcome === 'done'
-      ? await triageImport(deps, job, source.id)
-      : null;
-  await setStage(deps, job, 'matching');
-  return {
-    pages,
-    questions: verified.questions,
-    aiOutcome: triaged?.aiOutcome ?? verified.aiOutcome,
-  };
-}
-
 /**
  * Why a finished question import has nothing to study: the file could not be read, or it was
  * read and no question came out of it (notes, or a scan too poor). Never a quiet success (M26).
@@ -96,32 +51,8 @@ async function countsOf(deps: SourcesDeps, job: JobRow, pages: PageRow[], found:
   return { review, stage: (aiOutcome: string) => finalStage(pages, review, aiOutcome), found };
 }
 
-/** The map made first (none for an answer file or a legacy read) and its step's report. */
+/** The map made first (none for an answer file) and its step's report. */
 type Mapped = { map: DocumentMap | null; steps: StepReport[] };
-
-/** Whole-page AI reading (M33) is the detection with the AI on its doubts since M39. */
-const detectedBy = (job: JobRow) =>
-  job.ai_mode === 'pipeline' || (job.ai_mode === 'read' && !!job.ai_provider_id);
-
-/** Stages 2–4 for a question source: the job's final counts and stage. */
-async function questionsOutcome(
-  deps: SourcesDeps,
-  job: JobRow,
-  source: SourceRow,
-  { file, mapped }: { file: string; mapped: Mapped },
-) {
-  if (detectedBy(job)) return pipelineOutcome(deps, job, source, { file, mapped });
-  const { pages, questions, aiOutcome } = await extractAndSave(deps, job, source, file);
-  const counts = await countsOf(deps, job, pages, questions.length);
-  const stage = counts.stage(aiOutcome);
-  return {
-    stage,
-    questions_found: questions.length,
-    questions_review: counts.review,
-    ai_outcome: aiOutcome,
-    error_code: errorOf(stage, questions.length),
-  };
-}
 
 /**
  * "Read the book again" (M50, DEC-54 §12): on the pages where the reading found questions, what it
@@ -224,7 +155,10 @@ function readingChoices(deps: SourcesDeps, job: JobRow, rows: PageRow[], mapped:
   };
 }
 
-/** M34: a question source read by the pipeline with the user's AI (Z4, Q16). */
+/**
+ * Stages 2–4 of every question source (DEC-54 §15): the one pipeline, with the user's AI only
+ * where the job chose it (Z4, Q16). A queued legacy `verify`/`read` job reads the same way.
+ */
 async function pipelineOutcome(
   deps: SourcesDeps,
   job: JobRow,
@@ -311,10 +245,9 @@ async function recheck(deps: SourcesDeps, job: JobRow, finish: Finish) {
   }
 }
 
-/** A book read by the detection is mapped first (DEC-54); an answer file or legacy read is not. */
+/** A book is mapped first (DEC-54); an answer file is not. */
 async function mappedFirst(deps: SourcesDeps, job: JobRow, source: SourceRow, file: string) {
-  if (source.answers_for_source_id || !detectedBy(job))
-    return { job, map: null, textLayer: null, steps: [] };
+  if (source.answers_for_source_id) return { job, map: null, textLayer: null, steps: [] };
   const lessons = jobMay(jobPermits(job), 'map') ? await lessonsForJob(deps, job) : null;
   return mapFirst(deps, job, source, file, lessons);
 }
@@ -340,7 +273,7 @@ export async function runImport(deps: SourcesDeps, job: JobRow): Promise<void> {
     await readPages(deps, current, source, { file, surveyed: mapped.textLayer });
     const outcome = source.answers_for_source_id
       ? await answerFileOutcome(deps, current, source)
-      : await questionsOutcome(deps, current, source, { file, mapped });
+      : await pipelineOutcome(deps, current, source, { file, mapped });
     // A paused pipeline job keeps its stage and lease until its subscription renews (Q16).
     if (outcome === null) return;
     await finish(outcome);

@@ -6,8 +6,10 @@ import { z } from 'zod';
  */
 export const Enhancements = z
   .object({
-    /** Two blind solvers and a judge settle every answer (DEC-33). */
+    /** Two blind solvers and a judge check the answer the book prints (DEC-33, DEC-54 §9). */
     verifyAnswers: z.boolean(),
+    /** The same team proposes an answer where the book prints none; absent is off (DEC-54). */
+    findAnswer: z.boolean().optional(),
     /** Questions with fewer options get plausible wrong ones up to this many; 0 is off. */
     completeOptions: z.union([z.literal(0), z.literal(3), z.literal(4), z.literal(5)]),
     /** Spelling, grammar and clarity, never what is asked (guarded). */
@@ -43,25 +45,7 @@ export const Enhancements = z
   .strict();
 export type Enhancements = z.infer<typeof Enhancements>;
 
-/** What the owner chose by default (DEC-34). */
-export const DEFAULT_ENHANCEMENTS: Enhancements = {
-  verifyAnswers: true,
-  completeOptions: 4,
-  polishText: true,
-  topicReview: true,
-  explainOptions: false,
-  updateNotes: false,
-  classify: false,
-  duplicates: false,
-  improveCapture: true,
-  ocrCorrection: true,
-  readMarks: true,
-  recoverSource: true,
-  organize: true,
-  mapping: 'hybrid',
-};
-
-/** Organizing only: the AI changes no content. */
+/** Nothing chosen: the AI is sent nothing. */
 export const NO_ENHANCEMENTS: Enhancements = {
   verifyAnswers: false,
   completeOptions: 0,
@@ -72,6 +56,12 @@ export const NO_ENHANCEMENTS: Enhancements = {
   classify: false,
   duplicates: false,
 };
+
+/**
+ * What an upload starts with (DEC-54 §9): nothing preselected, the map made locally. Choosing a
+ * provider enables nothing; each capability is the owner's own choice.
+ */
+export const DEFAULT_ENHANCEMENTS: Enhancements = { ...NO_ENHANCEMENTS, mapping: 'local' };
 
 /** An upload's enhancements, sent as one JSON form field: none when absent, null when invalid. */
 export function enhancementsOf(field: string | undefined): Enhancements | null {
@@ -106,8 +96,10 @@ export const AiCapability = z.enum([
   'polish',
   /** New wrong options up to a chosen number. */
   'distractors',
-  /** Blind solvers and a judge on the answer. */
+  /** Blind solvers and a judge on the answer the book prints. */
   'verify',
+  /** The same team on a question the book prints no answer for: a suggestion (DEC-47). */
+  'findAnswer',
   /** Chapter, topic and difficulty. */
   'classify',
   /** A note on each option. */
@@ -140,6 +132,7 @@ export function importPermits(enhance: Enhancements): ReadonlySet<AiCapability> 
     ['polish', enhance.polishText],
     ['distractors', enhance.completeOptions > 0],
     ['verify', enhance.verifyAnswers],
+    ['findAnswer', enhance.findAnswer],
     ['classify', enhance.classify],
     ['explain', enhance.explainOptions],
     ['topicReview', enhance.topicReview],

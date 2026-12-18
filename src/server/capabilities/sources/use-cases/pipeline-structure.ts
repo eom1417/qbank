@@ -92,6 +92,8 @@ export function insertAfter(
   ];
 }
 
+const NOT_ASKED = { found: [], usage: [], paused: false, resumeAfter: null, failure: null };
+
 /**
  * Asks D6.1 about every leftover picture with enough lines. A full subscription pauses the run;
  * what was finished stays in the step cache and the questions come back unchanged.
@@ -103,6 +105,10 @@ export async function withStructure(
   options: LessonOptions = {},
 ): Promise<StructureRun> {
   const asked = leftovers.filter((picture) => picture.lines.length >= MIN_LINES);
+  // Source recovery not allowed (A2, plan §9): nothing is asked, the pictures go to review.
+  const { allows } = deps;
+  if (allows && ![structureLesson.capability].flat().every((use) => allows.has(use)))
+    return { ...NOT_ASKED, questions: [...questions], review: asked.map((p) => p.unitId) };
   const run = await runLesson(deps, structureLesson, asked.map(itemOf), options);
   const extra = asked.flatMap((picture, index) => {
     const result = run.results[index];

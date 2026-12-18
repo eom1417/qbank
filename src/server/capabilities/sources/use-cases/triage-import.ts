@@ -24,6 +24,7 @@ const TRIAGE_FEATURES: AiCapability[] = [
   'polish',
   'distractors',
   'verify',
+  'findAnswer',
   'classify',
   'explain',
   'topicReview',

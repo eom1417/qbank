@@ -56,21 +56,22 @@ describe('starting a pipeline import', () => {
     expect(started.json().ai).toMatchObject({ mode: 'pipeline', usage: [], resumesAt: null });
   });
 
-  it('refuses on a server an import without AI or by an older mode, storing nothing', async () => {
+  it('refuses on a server an import without AI, and reads an older mode by the pipeline', async () => {
     const { owner, bankId } = await ownerWithBank(app());
     await owner.post('/api/account/ai-consent', {});
     const plain = await uploadFile(app(), owner.cookie(), bankId, pipelineFile());
     expect(plain.statusCode).toBe(409);
     expect(plain.json().error.code).toBe('ai_required');
+    expect((await owner.get(`/api/banks/${bankId}/sources`)).json().sources).toEqual([]);
+    // DEC-54 §15: an older client's `verify` or `read` is accepted and read by the one pipeline.
     for (const aiMode of ['verify', 'read']) {
       const older = await uploadFile(app(), owner.cookie(), bankId, pipelineFile(), {
         ...withLesson,
         aiMode,
       });
-      expect(older.statusCode).toBe(409);
-      expect(older.json().error.code).toBe('ai_required');
+      expect(older.statusCode).toBe(201);
+      expect(older.json().ai).toMatchObject({ mode: 'pipeline' });
     }
-    expect((await owner.get(`/api/banks/${bankId}/sources`)).json().sources).toEqual([]);
   });
 
   it('still names what is wrong with a bad file before asking for the AI', async () => {

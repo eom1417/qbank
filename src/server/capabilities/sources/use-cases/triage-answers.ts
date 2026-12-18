@@ -88,11 +88,11 @@ export async function solveAll(
   } satisfies Solved;
 }
 
-async function judgeAll(provider: AiProvider, disputes: Disputed[]) {
+async function judgeAll(provider: AiProvider, disputes: Disputed[], serves: AnswerCapability) {
   const replies = await mapWithLimit(contextBatches(disputes), PARALLEL, async (batch) => {
     const parts = await askInParts(provider, batch, (part) => ({
       name: 'judge_questions',
-      capability: 'verify',
+      capability: serves,
       system: JUDGE_PROMPT,
       parts: partsOf(judgeText(part), part),
       schema: JudgeReply,
@@ -135,16 +135,28 @@ function disputesOf(items: TriageItem[], first: Solved, second: Solved): Dispute
  * The triage of answers (DEC-33): two solvers answer every question blind and in parallel, the
  * judge looks only at disagreements, and `decide` turns the votes into an outcome per question.
  */
+/** What settling answers serves: checking a printed answer, or finding a missing one. */
+export type AnswerCapability = Extract<AiCapability, 'verify' | 'findAnswer'>;
+
 export async function triageAnswers(
   items: TriageItem[],
   roles: TriageRoles,
+  serves: AnswerCapability = 'verify',
 ): Promise<TriageResult> {
   const questions = items.map((item) => item.question);
   const [first, second] = await Promise.all([
-    solveAll(roles.first, questions, false),
-    solveAll(roles.second, questions, true),
+    solveAll(roles.first, questions, false, serves),
+    solveAll(roles.second, questions, true, serves),
   ]);
-  const judged = await judgeAll(roles.judge, disputesOf(items, first, second));
+  const judged = await judgeAll(roles.judge, disputesOf(items, first, second), serves);
+  const byId = settled(items, first, second, judged);
+  return { byId, failure: first.failure ?? second.failure ?? judged.failure };
+}
+
+type Judged = Awaited<ReturnType<typeof judgeAll>>;
+
+/** Each question both solvers answered, decided with the judge where they disagree. */
+function settled(items: TriageItem[], first: Solved, second: Solved, judged: Judged) {
   const byId = new Map<string, Triaged>();
   for (const item of items) {
     const id = item.question.id;
@@ -161,5 +173,5 @@ export async function triageAnswers(
       judge,
     });
   }
-  return { byId, failure: first.failure ?? second.failure ?? judged.failure };
+  return byId;
 }

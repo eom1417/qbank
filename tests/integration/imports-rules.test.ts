@@ -90,9 +90,22 @@ describe('deleting the original file (FR-19-001)', () => {
   });
 });
 
-const ownerWithAi = () => ownerWithBank(app());
-/** Hand marks read and the answers checked by the triage, nothing else improved (DEC-34, A2). */
-const VERIFY = JSON.stringify({ ...NO_ENHANCEMENTS, readMarks: true, verifyAnswers: true });
+/** An owner who agreed to have files read by their AI (Q8): every upload with AI asks it. */
+async function ownerWithAi() {
+  const owner = await ownerWithBank(app());
+  await owner.owner.post('/api/account/ai-consent', {});
+  return owner;
+}
+/**
+ * Hand marks read, and the answers checked or looked for by the triage (DEC-34, A2; M50: the
+ * missing ones only with `findAnswer`), nothing else improved.
+ */
+const VERIFY = JSON.stringify({
+  ...NO_ENHANCEMENTS,
+  readMarks: true,
+  verifyAnswers: true,
+  findAnswer: true,
+});
 
 /** Imports the Arabic fixture with the given AI connection and runs it. */
 async function importWithAi(owner: Browser, bankId: string, providerId: string) {
@@ -148,6 +161,19 @@ describe("the user's AI on top of the rules (cascade, DEC-30)", () => {
       questionsFound: 3,
     });
     fakeHost().refusing.add(FAKE_INSTANCES.refusing);
+  });
+});
+
+describe('an AI chosen for one reading step only (M50, plan §9)', () => {
+  it('reads hand marks without the source recovery it was not given, never failing', async () => {
+    const { owner, bankId } = await ownerWithAi();
+    const started = await uploadFile(app(), owner.cookie(), bankId, fixtures().arabic, {
+      aiProviderId: FAKE_INSTANCES.vision,
+      aiEnhance: JSON.stringify({ ...NO_ENHANCEMENTS, readMarks: true }),
+    });
+    await runImports(app());
+    const job = (await owner.get(`/api/imports/${started.json().id}`)).json();
+    expect([job.stage, job.errorCode, job.questionsFound]).toEqual(['needs_review', null, 3]);
   });
 });
 

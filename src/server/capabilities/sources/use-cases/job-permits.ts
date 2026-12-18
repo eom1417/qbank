@@ -20,10 +20,13 @@ export function enhanceOf(job: Pick<JobRow, 'ai_enhance'>): Enhancements {
  * What an import job may send to its owner's AI (A2): only the features its owner chose for this
  * job, never one implied by another or by an older job's missing choice.
  */
-export function jobPermits(job: Pick<JobRow, 'ai_provider_id' | 'ai_enhance'>): AiPermits {
-  const allows: ReadonlySet<AiCapability> = job.ai_provider_id
-    ? importPermits(enhanceOf(job))
-    : new Set();
+export function jobPermits(
+  job: Pick<JobRow, 'ai_provider_id' | 'ai_enhance' | 'ai_mode'>,
+): AiPermits {
+  // A legacy `verify`/`read` job still queued reads by the pipeline with no AI (DEC-54 §15).
+  const legacy = job.ai_mode === 'verify' || job.ai_mode === 'read';
+  const allows: ReadonlySet<AiCapability> =
+    job.ai_provider_id && !legacy ? importPermits(enhanceOf(job)) : new Set();
   return { allows };
 }
 
