@@ -15,7 +15,7 @@ import { settleOverdue } from './submission.js';
 import { candidatesFor, mixGroups, smartMix, withSameQuestions } from '../domain/selection.js';
 import { DEFAULT_SHARES } from '../domain/smart-mix.js';
 import type { StudyDeps } from './deps.js';
-import { libraryOf } from './library-scope.js';
+import { libraryOf, stillInvited } from './library-scope.js';
 
 /** The scope's eligible questions, from its library, and the learner's own record, read once. */
 async function poolAndHistory(deps: StudyDeps, actor: Actor, scope: StudyScope, kind: StudyKind) {
@@ -168,7 +168,7 @@ export async function startSession(deps: StudyDeps, actor: Actor, request: Start
 
 export async function ownedSession(deps: StudyDeps, actor: Actor, id: string) {
   const row = isId(id) ? await deps.sessions.findSession(actor.accountId, id) : undefined;
-  if (!row) throw notFound();
+  if (!row || !(await stillInvited(deps, actor, row))) throw notFound();
   return settleOverdue(deps, row);
 }
 
@@ -180,7 +180,9 @@ export async function getSession(deps: StudyDeps, actor: Actor, id: string) {
 
 /** Sessions still open, to carry on from any device (FR-12-008, FR-01-006). */
 export async function activeSessions(deps: StudyDeps, actor: Actor) {
-  const rows = await deps.sessions.activeSessions(actor.accountId);
+  const all = await deps.sessions.activeSessions(actor.accountId);
+  const open = await Promise.all(all.map((row) => stillInvited(deps, actor, row)));
+  const rows = all.filter((_, at) => open[at]);
   const counts = await deps.sessions.answeredCounts(rows.map((row) => row.id));
   return { sessions: rows.map((row) => toSession(row, counts.get(row.id) ?? 0)) };
 }

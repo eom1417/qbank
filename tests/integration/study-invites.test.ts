@@ -7,7 +7,7 @@ import { answer, itemAt, previewStatus, startTutor } from '../support/study.js';
 
 // M43 (DEC-51): an owner invites one registered person to study chosen banks, read only. Only
 // the invited account may accept, only after accepting may it study, and the owner's withdrawal
-// or the expiry stops new sessions at once. Everyone else gets the neutral not-found.
+// or the expiry stops every session on it at once (M51). Everyone else gets the neutral not-found.
 
 type Browser = ReturnType<typeof createClient>;
 const suite = useReviewSuite();
@@ -83,7 +83,7 @@ describe('who may be invited (M43)', () => {
 });
 
 describe('ending an invitation (M43)', () => {
-  it('stops new sessions when the owner withdraws it, and keeps the past record', async () => {
+  it('stops new and past sessions when the owner withdraws it (M51)', async () => {
     const { owner, bankId, learner, inviteId, code } = await invited();
     await acceptInvite(learner, inviteId, code);
     const past = await startTutor(learner, bankId, 1);
@@ -96,7 +96,7 @@ describe('ending an invitation (M43)', () => {
       mode: 'tutor',
     });
     expect(start.statusCode).toBe(404);
-    expect((await learner.get(`/api/study/sessions/${past}`)).statusCode).toBe(200);
+    expect((await learner.get(`/api/study/sessions/${past}`)).statusCode).toBe(404);
     expect(await received(learner)).toMatchObject([{ id: inviteId, status: 'revoked' }]);
   });
 

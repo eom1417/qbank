@@ -18,3 +18,24 @@ export async function libraryOf(deps: StudyDeps, actor: Actor, scope: Pick<Study
   for (const bankId of scope.bankIds) if (!(await deps.ownsBank(owner, bankId))) throw notFound();
   return owner;
 }
+
+/**
+ * Whether a session on another owner's library is still open to the learner (M51, §25): the
+ * invitation that let it start must still be accepted, live and cover its banks. A withdrawn or
+ * expired invitation ends every session on it at once.
+ */
+export async function stillInvited(
+  deps: StudyDeps,
+  actor: Actor,
+  session: { library_owner_id: string | null; scope: unknown },
+) {
+  const owner = session.library_owner_id;
+  if (owner === null || owner === actor.accountId) return true;
+  const bankIds = (session.scope as Partial<StudyScope> | null)?.bankIds ?? [];
+  if (bankIds.length === 0) return false;
+  try {
+    return (await libraryOf(deps, actor, { bankIds })) === owner;
+  } catch {
+    return false;
+  }
+}
