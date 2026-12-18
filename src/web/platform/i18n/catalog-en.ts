@@ -24,11 +24,13 @@ import { pipelineEn } from './catalog-pipeline-en.js';
 import { pageReadingEn } from './catalog-page-reading-en.js';
 import { outcomeEn } from './catalog-outcome-en.js';
 import { classesEn } from './catalog-classes-en.js';
+import { progressEn } from './catalog-progress-en.js';
 
 /** English UI strings. catalog-ar.ts must define exactly the same keys (enforced by its type). */
 export const en = {
   ...outcomeEn,
   ...classesEn,
+  ...progressEn,
   ...providersEn,
   ...triageEn,
   ...channelsEn,

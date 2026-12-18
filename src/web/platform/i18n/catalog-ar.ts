@@ -25,10 +25,12 @@ import { pipelineAr } from './catalog-pipeline-ar.js';
 import { pageReadingAr } from './catalog-page-reading-ar.js';
 import { outcomeAr } from './catalog-outcome-ar.js';
 import { classesAr } from './catalog-classes-ar.js';
+import { progressAr } from './catalog-progress-ar.js';
 
 export const ar: Record<MessageKey, string> = {
   ...outcomeAr,
   ...classesAr,
+  ...progressAr,
   ...providersAr,
   ...triageAr,
   ...channelsAr,

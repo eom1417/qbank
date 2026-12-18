@@ -4,6 +4,7 @@ import { Badge, MutedText, Row } from '../../design-system/index.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
 import { FINISHED_STAGES } from './api.js';
 import { EditionYearField } from './EditionYearField.js';
+import { LiveImport } from './LiveImport.js';
 import { OriginalFile } from './OriginalFile.js';
 import { RecheckPanel } from './RecheckPanel.js';
 import { RereadPanel } from './RereadPanel.js';
@@ -31,6 +32,7 @@ export function SourceItem({ source, onChange }: SourceItemProps) {
         {source.questions.total} · {t('source.review')}: {source.questions.needsReview} ·{' '}
         {t('source.eligible')}: {source.questions.eligible}
       </MutedText>
+      {!finished && <LiveImport importId={source.latestImport.id} onEnd={onChange} />}
       {questions && (
         <EditionYearField sourceId={source.id} year={source.editionYear} onChange={onChange} />
       )}

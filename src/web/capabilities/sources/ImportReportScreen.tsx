@@ -15,6 +15,7 @@ import {
 import { useQuery } from '../../platform/api/use-query.js';
 import { useI18n, type MessageKey } from '../../platform/i18n/i18n.js';
 import { fetchImport, FINISHED_STAGES } from './api.js';
+import { ImportBar } from './ImportBar.js';
 import { ImportErrorNote, QueueNote, RetryImport, usePolledImport } from './ImportProgress.js';
 import { ImportSteps } from './ImportSteps.js';
 import { MediaCard } from './MediaCard.js';
@@ -78,7 +79,8 @@ function PageIssues({ job }: { job: ImportResponse }) {
 
 function Report({ initial }: { initial: ImportResponse }) {
   const { t } = useI18n();
-  const [job, setJob] = usePolledImport(initial);
+  const [job, setJob, offline] = usePolledImport(initial);
+  const running = !FINISHED_STAGES.has(job.stage);
   return (
     <Stack>
       <Link to={`/banks/${job.bankId}`}>{t('import.back')}</Link>
@@ -96,6 +98,7 @@ function Report({ initial }: { initial: ImportResponse }) {
             {t('import.pagesRead')}: {job.pagesDone} / {job.pagesTotal}
           </MutedText>
         )}
+        {running && <ImportBar job={job} offline={offline} />}
         <QueueNote job={job} />
         <ImportSteps steps={job.steps} />
         <DetectionIssues issues={job.detectionIssues} />
