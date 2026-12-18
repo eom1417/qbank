@@ -29,6 +29,16 @@ const questionPages = (file: FileLines, settled: GuideAt, chapter: number) =>
     .map((page) => page.page)
     .filter((page) => settled(page)?.kind === 'questions' && settled(page)?.chapter === chapter);
 
+/**
+ * A forward jump the next question goes on from (or the last question): an intentional gap.
+ * A number the next question does not follow on from (9, 383, 10) is a misread, never a gap.
+ */
+function isGap(questions: DraftQuestion[], index: number): boolean {
+  const [before, here, after] = [questions[index - 1], questions[index], questions[index + 1]];
+  if (!before || !here || here.number <= before.number) return false;
+  return !after || after.number === here.number + 1;
+}
+
 /** Printed answers and read questions per settled chapter. */
 function countsOf(file: FileLines, roles: LineRole[], questions: DraftQuestion[], guide: GuideAt) {
   const counts: Counts = new Map();
@@ -50,7 +60,7 @@ function countsOf(file: FileLines, roles: LineRole[], questions: DraftQuestion[]
 }
 
 /**
- * The numbering doubts, harmless in a settled chapter that is not short, and one doubt for each
+ * The numbering doubts, harmless for a gap in a settled chapter that is not short, and one for each
  * settled chapter that prints more answers than the questions read in it.
  */
 export function chapterChecks(
@@ -68,7 +78,10 @@ export function chapterChecks(
   const said = numbering.map((doubt) => {
     const question = doubt.question === null ? undefined : questions[doubt.question];
     const chapter = question ? chapterOf(question) : null;
-    return chapter === null || shortChapters.has(chapter) ? doubt : { ...doubt, harmless: true };
+    const gap = doubt.question !== null && isGap(questions, doubt.question);
+    return chapter === null || shortChapters.has(chapter) || !gap
+      ? doubt
+      : { ...doubt, harmless: true };
   });
   const expected = short.map(([chapter, c]): Doubt => ({
     check: 'expected_question',
