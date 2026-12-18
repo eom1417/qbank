@@ -1,16 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { Raster } from '../../../src/server/capabilities/sources/domain/answer-marks.js';
+import { blank } from '../../support/blank-raster.js';
 import type { PageText, PageWord } from '../../../src/server/capabilities/sources/domain/page.js';
 import { questionsFromPages } from '../../../src/server/capabilities/sources/use-cases/extract-questions.js';
 
 // M51: a book's section title printed large between one section's last explanation and the next
 // section's first question ("Spring" in a 24pt font) is a heading, not more of that explanation.
-const blank: Raster = {
-  width: 600,
-  height: 800,
-  scale: 1,
-  pixels: new Uint8Array(600 * 800).fill(255),
-};
 
 function line(text: string, y: number, height = 12): PageWord[] {
   let x = 36;

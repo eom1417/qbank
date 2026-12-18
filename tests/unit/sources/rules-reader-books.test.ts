@@ -1,16 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { Raster } from '../../../src/server/capabilities/sources/domain/answer-marks.js';
+import { blank } from '../../support/blank-raster.js';
 import type { PageText } from '../../../src/server/capabilities/sources/domain/page.js';
 import { questionsFromPages } from '../../../src/server/capabilities/sources/use-cases/extract-questions.js';
 
 // M38 (Q136): with no AI, the rules reader reads a bank book nobody wrote on as the pipeline
 // does: the explanation after "Correct Answer" is never more of the last option.
-const blank: Raster = {
-  width: 600,
-  height: 800,
-  scale: 1,
-  pixels: new Uint8Array(600 * 800).fill(255),
-};
 
 function page(lines: readonly string[], font = 'Calibri'): PageText {
   const words = lines.flatMap((line, row) =>

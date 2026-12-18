@@ -55,3 +55,9 @@ export function fontFamily(font: string): string {
   const base = font.replace(/^[A-Z]{6}\+/, '').split(/[-_,]/)[0] ?? font;
   return base.replace(/(PS)?(MT)?$/, '') || base;
 }
+
+/** The middle value (the upper one of an even count); 0 for none. */
+export function median(values: readonly number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)] ?? 0;
+}

@@ -1,5 +1,6 @@
 import type { ReviewReason } from '../../questions/index.js';
 import { explanationClaim, explanationStart, inlineAnswer, isKeyHeading } from './key-lines.js';
+import { median } from './page.js';
 
 /** What defect detection needs of a question. */
 interface Checked {
@@ -67,11 +68,6 @@ const holdsOtherWords = (text: string) =>
 /** An option far longer than its siblings, as long as a paragraph: the explanation leaked in. */
 const LEAK_WORDS = 40;
 const LEAK_RATIO = 4;
-
-function median(values: readonly number[]): number {
-  const sorted = [...values].sort((a, b) => a - b);
-  return sorted[Math.floor(sorted.length / 2)] ?? 0;
-}
 
 function leaked(options: readonly { text: string }[]): boolean {
   return options.some((option, index) => {

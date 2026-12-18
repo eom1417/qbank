@@ -1,17 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { Raster } from '../../../src/server/capabilities/sources/domain/answer-marks.js';
+import { blank } from '../../support/blank-raster.js';
 import { defectsOf } from '../../../src/server/capabilities/sources/domain/defects.js';
 import type { PageText, PageWord } from '../../../src/server/capabilities/sources/domain/page.js';
 import { questionsFromPages } from '../../../src/server/capabilities/sources/use-cases/extract-questions.js';
 
 // M51: options printed as one-row tables under a repeated column header. Synthetic words with
 // boxes only (never a book's text): multi-line header cells, four options.
-const blank: Raster = {
-  width: 600,
-  height: 800,
-  scale: 1,
-  pixels: new Uint8Array(600 * 800).fill(255),
-};
 
 const CHAR = 5.5;
 const HEIGHT = 16;

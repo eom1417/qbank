@@ -1,4 +1,4 @@
-import { boxHeight, unionBox, type Box, type PageWord } from './page.js';
+import { boxHeight, median, unionBox, type Box, type PageWord } from './page.js';
 
 // M51: options printed as the rows of a small table, under a header of column names (printed
 // once above the first option, or again before each). The reader sees the header as the stem's
@@ -26,11 +26,6 @@ const MAX_HEADER_LINES = 4;
 const CELL_GAP = 0.5;
 
 const middle = (box: Box) => (box.x0 + box.x1) / 2;
-
-function median(values: readonly number[]): number {
-  const sorted = [...values].sort((a, b) => a - b);
-  return sorted[Math.floor(sorted.length / 2)] ?? 0;
-}
 
 /** The words split into cells across the line: a gap wider than `gap` starts the next. */
 function cellsOf(words: readonly PageWord[], gap: number): Cell[] {

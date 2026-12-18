@@ -1,11 +1,7 @@
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { loadVapidKeys } from '../../src/server/capabilities/reminders/index.js';
 import { bankWith } from '../support/channels.js';
 import { registeredBrowser } from '../support/client.js';
-import { useReviewSuite } from '../support/questions.js';
+import { usePushSuite } from '../support/push-suite.js';
 import { answer, startTutor } from '../support/study.js';
 
 // M51 (§26): a goal counts only its chosen banks, and reminds at the learner's own one or two
@@ -14,14 +10,7 @@ import { answer, startTutor } from '../support/study.js';
 const THURSDAY = new Date('2026-12-17T04:35:00Z');
 const FRIDAY_MORNING = new Date('2026-12-18T04:35:00Z'); // 07:35 in Riyadh (UTC+3)
 let now = THURSDAY;
-const pushed: string[] = [];
-const send = async (endpoint: string) => {
-  pushed.push(endpoint);
-  return 'sent' as const;
-};
-const vapid = loadVapidKeys(mkdtempSync(join(tmpdir(), 'vapid-')));
-const suite = useReviewSuite({ clock: { now: () => now }, push: { vapid, send } });
-const remind = () => suite.app().reminders.remindDue();
+const { suite, pushed, remind } = usePushSuite(() => now);
 const ENDPOINT = 'https://fcm.googleapis.com/fcm/send/scheduled';
 const KEYS = { p256dh: 'BPublicKeyOfTheBrowser', auth: 'secret-of-the-browser' };
 const at = (iso: string) => {
