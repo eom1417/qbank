@@ -19,7 +19,8 @@ export const roundsAr = {
   'rounds.weekly.resume': 'تابع مراجعة هذا الأسبوع',
   'rounds.weekly.again': 'افتح مراجعة هذا الأسبوع',
   'rounds.weekly.finish_first': 'أنهِ مراجعتك لترى أداء المجموعة.',
-  'rounds.weekly.too_few': 'تظهر النتائج بعد أن يجيب ثلاثة أشخاص على الأقل، حتى لا تُعرف إجابة أحد.',
+  'rounds.weekly.too_few':
+    'تظهر النتائج بعد أن يجيب ثلاثة أشخاص على الأقل، أو اثنان وافق كلاهما على المقارنة، حتى لا تُعرف إجابة أحد.',
   'rounds.weekly.members': 'يشارك هذا الأسبوع {n}. لا تظهر أي أسماء.',
   'rounds.weekly.counts': '{correct} من {answered} أصابوا',
   'rounds.mine.right': 'أصبت',
@@ -31,4 +32,8 @@ export const roundsAr = {
   'rounds.monthly.none': 'لا تقييم بعد. نتائجك تراها أنت وحدك.',
   'rounds.monthly.open': 'لم يُسلَّم بعد',
   'rounds.monthly.score': '{correct} من {total} صحيحة',
+  'rounds.choices.shareFlags': 'شارك الأسئلة التي علّمتُها في المراجعة الأسبوعية لهذه الجولة',
+  'rounds.choices.compare': 'قارن نتائجي بنتائج الأعضاء الذين وافقوا أيضاً',
+  'rounds.compare.mine': 'أصبت هذا الشهر في {correct} من {total}.',
+  'rounds.compare.other': 'عضو آخر وافق على المقارنة: {correct} من {total} صحيحة',
 };
