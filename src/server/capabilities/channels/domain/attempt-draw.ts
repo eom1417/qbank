@@ -1,6 +1,6 @@
 import type { SharePolicy } from '../../../../contracts/sharing.js';
 import { shuffled, type Snapshot } from '../../exam-rules/index.js';
-import type { PoolQuestion } from '../../questions/index.js';
+import { copyKeyOf, type PoolQuestion } from '../../questions/index.js';
 
 /**
  * Which questions one exam/practice attempt gets (M30, DEC-39). Pure: the caller passes the
@@ -15,7 +15,7 @@ export const attemptSize = (content: Content) =>
 
 /**
  * The fixed questions that are still ready, then a random draw from the rest, up to the
- * attempt's size; one question per exact text; asked in a random order. Null when the ready
+ * attempt's size; one question per copy (`copyKeyOf`, M43); asked in random order. Null when the ready
  * pool cannot fill an attempt.
  */
 export function drawQuestions(
@@ -32,12 +32,12 @@ export function drawQuestions(
       random,
     ),
   ];
-  const texts = new Set<string>();
+  const copies = new Set<string>();
   const picked: PoolQuestion[] = [];
   for (const question of candidates) {
     if (picked.length === size) break;
-    if (texts.has(question.exactKey)) continue;
-    texts.add(question.exactKey);
+    if (copies.has(copyKeyOf(question))) continue;
+    copies.add(copyKeyOf(question));
     picked.push(question);
   }
   return picked.length < size ? null : shuffled(picked, random);

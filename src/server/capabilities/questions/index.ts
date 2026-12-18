@@ -23,6 +23,7 @@ import {
 } from './adapters/study-pool.js';
 import { detectDuplicates } from './use-cases/duplicates.js';
 import type { ImportedQuestion } from './domain/imported.js';
+export { copyKeyOf } from './domain/similarity.js';
 import type { Place } from './adapters/question-writes.js';
 import { createNoteRepository } from './adapters/note-repository.js';
 import { createReportRepository } from './adapters/report-repository.js';
