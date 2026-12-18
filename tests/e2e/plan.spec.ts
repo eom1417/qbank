@@ -15,7 +15,7 @@ test('Plan and Smart Mix: nothing due offers alternatives; the mix shows its gro
   await expect(page.getByText('أسئلة لم تُجب عنها: 2', { exact: false })).toBeVisible();
   await expect(page.getByText('الفصول حسب الحاجة')).toBeVisible();
   await page.getByRole('link', { name: 'اختر جلسة' }).click();
-  await page.getByText('Medicine').click();
+  await page.getByRole('checkbox', { name: 'Medicine' }).click();
   await page.getByLabel('أي الأسئلة').selectOption('smart_mix');
   await expect(
     page.getByText('الجاهز في كل مجموعة: جديد 2 · ضعيف أو خاطئ 0 · مستحق 0'),

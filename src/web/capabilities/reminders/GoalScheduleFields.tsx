@@ -56,7 +56,8 @@ export function GoalScheduleFields({ value, onChange, errors }: Props) {
   };
   const error = (field: string) => (errors[field] ? t(errors[field]) : undefined);
   return (
-    <>
+    <details>
+      <summary>{t('goal.schedule')}</summary>
       <fieldset className="qb-choices">
         <legend className="qb-field__label">{t('goal.banks')}</legend>
         <OwnBankChecks chosen={value.bankIds} onChange={(bankIds) => set({ bankIds })} />
@@ -83,6 +84,6 @@ export function GoalScheduleFields({ value, onChange, errors }: Props) {
         error={error('timeZone')}
         onChange={(event) => set({ timeZone: event.target.value })}
       />
-    </>
+    </details>
   );
 }

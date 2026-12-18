@@ -31,4 +31,5 @@ export const goalsEn = {
   'goal.timeZone': 'Time zone',
   'goal.timeZone.hint':
     'Times are in this zone. With no time set, one reminder comes Thursday afternoon (UTC).',
+  'goal.schedule': 'Banks, days and reminder times',
 };
