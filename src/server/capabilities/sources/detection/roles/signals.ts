@@ -47,6 +47,25 @@ export interface Signals {
 /** "Chapter 3", "Section B", "الفصل الثاني": a heading in any book. */
 const HEADING_WORD = /^(?:chapter|section|unit|الفصل|الباب|الوحدة)\s+\S+(?:\s+\S+){0,6}$/i;
 
+/** A section title is a few words, set at least this much taller than the file's lines (M51). */
+const TITLE_WORDS = 4;
+const TITLE_SCALE = 1.4;
+
+/**
+ * A short line printed large, with no sentence's end, right before a question's label: the title
+ * of the section that question opens ("March" in a book set out by month), never more of the
+ * explanation above it.
+ */
+function sectionTitle(file: FileLines, line: Line, next: Signals | undefined): boolean {
+  const text = line.text.trim();
+  return (
+    !!next?.label &&
+    line.box.y1 - line.box.y0 >= file.layout.lineHeight * TITLE_SCALE &&
+    text.split(/\s+/).length <= TITLE_WORDS &&
+    !/[.?!:;,؟]$/.test(text)
+  );
+}
+
 /** Running headers, footers and page numbers, by the page-reading rule. */
 function fillerIds(file: FileLines): Set<number> {
   const heights = new Map(file.pages.map((page) => [page.page, page.height]));
@@ -131,7 +150,12 @@ function guided(signals: Signals, line: Line, guide: GuideAt): Signals {
 
 export function signalsOf(file: FileLines, measure: Measure, guide: GuideAt = noGuide): Signals[] {
   const filler = fillerIds(file);
-  return file.lines.map((line) =>
+  const signals = file.lines.map((line) =>
     guided(signalOf(line, measure, filler.has(line.id)), line, guide),
   );
+  return signals.map((own, at) => {
+    const line = file.lines[at];
+    const title = !own.label && line && sectionTitle(file, line, signals[at + 1]);
+    return title ? { ...own, heading: true } : own;
+  });
 }

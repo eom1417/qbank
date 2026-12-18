@@ -3,6 +3,7 @@ import { explanationStart } from '../../domain/key-lines.js';
 import { unionBox, type Box } from '../../domain/page.js';
 import type { PipelineEvidence, PipelineOption, Spot } from '../../domain/pipeline/question.js';
 import { combineTags, takeTags } from '../../domain/pipeline/tags.js';
+import { tableOptions, type TableOptions, type TableRow } from '../../domain/table-options.js';
 import type { DetectedQuestion, Detection, DraftQuestion, Line } from '../contract.js';
 
 // M39 step 7 input: the linked questions as the answers layer takes them (unchanged from M34):
@@ -34,6 +35,11 @@ class Reader {
 
   lines(ids: readonly number[]): Line[] {
     return ids.flatMap((id) => this.line(id) ?? []);
+  }
+
+  /** None of the lines was corrected: their words are what the text says. */
+  uncorrected(ids: readonly number[]): boolean {
+    return ids.every((id) => !this.detection.corrections.has(id));
   }
 }
 
@@ -81,6 +87,38 @@ function optionOf(reader: Reader, option: DraftQuestion['options'][number]): Pip
       ),
     ).rest,
     spot: first && box ? { page: first.page, box } : null,
+  };
+}
+
+/** An option's printed label (the first word, when it is only the label) and its other words. */
+function rowOf(reader: Reader, option: DraftQuestion['options'][number]): TableRow {
+  const words = reader.lines(option.lines).flatMap((line) => line.words);
+  const [first] = words;
+  const bare = (first?.text ?? '').replace(/[().:\s]/g, '');
+  return first && bare === option.label
+    ? { label: first.box, words: words.slice(1) }
+    : { label: null, words };
+}
+
+/** The options as rows of a table under the stem's last lines (M51), or null. */
+function tableOf(reader: Reader, question: DraftQuestion): TableOptions | null {
+  const ids = [...question.stem, ...question.options.flatMap((option) => option.lines)];
+  if (question.options.length < 2 || !reader.uncorrected(ids)) return null;
+  const stem = reader.lines(question.stem).map((line) => line.words);
+  return tableOptions(
+    stem,
+    question.options.map((option) => rowOf(reader, option)),
+  );
+}
+
+/** The question with a table's header out of its stem and each option told with its columns. */
+function withTable(reader: Reader, question: DraftQuestion) {
+  const options = question.options.map((option) => optionOf(reader, option));
+  const table = tableOf(reader, question);
+  if (!table) return { question, options };
+  return {
+    question: { ...question, stem: question.stem.slice(0, -table.headerLines) },
+    options: options.map((option, at) => ({ ...option, text: table.options[at] ?? option.text })),
   };
 }
 
@@ -139,14 +177,15 @@ function convert(reader: Reader, question: DraftQuestion, key: (page: number) =>
   const lines = reader.lines(bodyLines(question));
   const page = lines[0]?.page ?? question.pictures[0]?.spot.page ?? 0;
   const stemLines = reader.lines(stemIds(question));
+  const table = withTable(reader, question);
   return {
     key: key(page),
     number: question.number,
     page,
     pages: [...new Set(lines.map((line) => line.page))],
-    options: question.options.map((option) => optionOf(reader, option)),
+    options: table.options,
     area: areaOf(lines),
-    ...textOf(reader, question),
+    ...textOf(reader, table.question),
     pictures: question.pictures,
     ...answerOf(question),
     fromPicture: stemLines.length > 0 && stemLines.every((line) => line.source === 'picture'),
