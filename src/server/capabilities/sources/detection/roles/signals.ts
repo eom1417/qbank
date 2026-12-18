@@ -66,6 +66,10 @@ function sectionTitle(file: FileLines, line: Line, next: Signals | undefined): b
   );
 }
 
+/** A line that carries no question, option or answer label of its own: only such can be a title. */
+const unlabelled = (own: Signals) =>
+  !own.label && !own.option && !own.answer && !own.rowLetter && !own.looseLetter && !own.circled;
+
 /** Running headers, footers and page numbers, by the page-reading rule. */
 function fillerIds(file: FileLines): Set<number> {
   const heights = new Map(file.pages.map((page) => [page.page, page.height]));
@@ -155,7 +159,7 @@ export function signalsOf(file: FileLines, measure: Measure, guide: GuideAt = no
   );
   return signals.map((own, at) => {
     const line = file.lines[at];
-    const title = !own.label && line && sectionTitle(file, line, signals[at + 1]);
+    const title = unlabelled(own) && line && sectionTitle(file, line, signals[at + 1]);
     return title ? { ...own, heading: true } : own;
   });
 }

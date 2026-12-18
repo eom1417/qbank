@@ -56,4 +56,26 @@ describe('a section title between two questions (M51)', () => {
     const [first] = await explanationsOf(book('Spring', 12));
     expect(first).toMatch(/is over\. Spring$/);
   });
+
+  it('keeps a tall last option before the next question as that option', async () => {
+    const rows: [string, number][] = [
+      ['Question: 1', 12],
+      ['Which drug is given first in this child?', 12],
+      ['A.alpha', 12],
+      ['B.beta', 20],
+      ['Question: 2', 12],
+      ['Which drug is given last in this child?', 12],
+      ['A.gamma', 12],
+      ['B.delta', 12],
+    ];
+    let y = 40;
+    const words = rows.flatMap(([text, height]) => {
+      const placed = line(text, y, height);
+      y += height + 10;
+      return placed;
+    });
+    const page: PageText = { page: 1, width: 600, height: 800, visual: true, words };
+    const read = await questionsFromPages('book.pdf', [page], async () => blank);
+    expect(read[0]?.options.map((option) => option.text)).toEqual(['alpha', 'beta']);
+  });
 });
