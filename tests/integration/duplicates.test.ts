@@ -12,7 +12,9 @@ const counts = async (owner: Browser, bankId: string) =>
     .sources.map((s: { questions: { total: number; eligible: number } }) => s.questions);
 
 describe('the same file twice (FR-10-001, UAT-037)', () => {
-  it('the second copy waits as duplicates, so nothing is studied twice', async () => {
+  // DEC-54 §7: an identical copy (same answer, no picture or case) is listed for the owner and
+  // holds nothing: study asks it once (study-builder "each exact copy once").
+  it('the second copy is listed as exact duplicates and holds nothing', async () => {
     const { owner, bankId } = await ownerWithBank(app());
     await uploadFile(app(), owner.cookie(), bankId, fixtures().english);
     await runImports(app());
@@ -21,14 +23,15 @@ describe('the same file twice (FR-10-001, UAT-037)', () => {
     await uploadFile(app(), owner.cookie(), bankId, fixtures().english);
     await runImports(app());
     const [second, first] = await counts(owner, bankId);
-    expect([first.eligible, second.eligible]).toEqual([eligibleOnce, 0]);
+    expect(first.eligible).toBe(eligibleOnce);
+    expect(second.total).toBe(first.total);
     const { pairs } = (await owner.get(`/api/banks/${bankId}/duplicates`)).json();
     expect(pairs.length).toBe(first.total);
     expect(pairs.every((p: { kind: string }) => p.kind === 'exact')).toBe(true);
     const { items } = (await owner.get(`/api/banks/${bankId}/review`)).json();
     expect(
       items.filter((i: { reasons: string[] }) => i.reasons.includes('duplicate')),
-    ).toHaveLength(first.total);
+    ).toHaveLength(0);
   });
 });
 
@@ -99,7 +102,8 @@ describe('keeping both, and who may decide', () => {
   it('keeping both settles the duplicate; strangers cannot see or decide', async () => {
     const { owner, bankId } = await ownerWithBank(app());
     const other = (await owner.post('/api/banks', { name: 'Copy' })).json().id as string;
-    const [one] = await seedQuestions(app.db(), owner, other, [{ stem }]);
+    // Another printed answer: the copy holds until the owner decides.
+    const [one] = await seedQuestions(app.db(), owner, other, [{ stem, answers: ['C'] }]);
     await seedQuestions(app.db(), owner, bankId, [{ stem }]);
     await owner.post('/api/questions/transfer', {
       questionIds: [one],

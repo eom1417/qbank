@@ -68,7 +68,8 @@ async function improveAll(works: Work[], settings: TriageSettings) {
   const chosen = works.filter((work) => needsImproving(work, rules, defectsNow(work, shown(work))));
   const items = chosen.map((work) => {
     const right = fileAnswerOf(work.row);
-    const checkable = seesAll(work) && (enhance.verifyAnswers || right !== null);
+    // A new option only where the answer is printed or will be found (DEC-54 §9).
+    const checkable = seesAll(work) && (right !== null || enhance.findAnswer === true);
     const mayAdd = enhance.completeOptions > 0 && checkable;
     return { question: work.question, right, mayAdd, ...evidenceOf(work) };
   });
@@ -96,12 +97,31 @@ const verifiable = (work: Work) => {
   return seesAll(work) && view.options.length >= 2 && defectsNow(work, view).length === 0;
 };
 
+type AnswerItem = Parameters<typeof triageAnswers>[0][number];
+
+/**
+ * `verify` checks the answers the book prints; `findAnswer` proposes one where it prints none.
+ * Each runs only on its own questions, under its own capability (DEC-54 §9).
+ */
+async function answersOf(items: AnswerItem[], settings: TriageSettings): Promise<TriageResult> {
+  const { enhance, team } = settings;
+  const printed = enhance.verifyAnswers ? items.filter((item) => item.file !== null) : [];
+  const missing = enhance.findAnswer === true ? items.filter((item) => item.file === null) : [];
+  const runs = await Promise.all([
+    printed.length > 0 ? triageAnswers(printed, team, 'verify') : null,
+    missing.length > 0 ? triageAnswers(missing, team, 'findAnswer') : null,
+  ]);
+  const done = runs.filter((run): run is TriageResult => run !== null);
+  const byId = new Map(done.flatMap((run) => [...run.byId]));
+  return { byId, failure: done.find((run) => run.failure)?.failure ?? null };
+}
+
 /** The meaning guard, then the answers: verified by the team, or new options checked once. */
 async function settleAnswers(works: Work[], settings: TriageSettings): Promise<TriageResult> {
   const { enhance, team } = settings;
   const polished = enhance.polishText || enhance.spelling === true;
   const guarded = polished ? await guardMeaning(team.first, works) : null;
-  if (!enhance.verifyAnswers) {
+  if (!enhance.verifyAnswers && enhance.findAnswer !== true) {
     const checked = enhance.completeOptions > 0 ? await checkNewOptions(team.first, works) : null;
     await reportStep(settings.onStep, 'verify', 'off');
     return { byId: new Map(), failure: guarded ?? checked };
@@ -112,7 +132,7 @@ async function settleAnswers(works: Work[], settings: TriageSettings): Promise<T
     const question = { ...asTriage(work.question.id, view), ...work.context };
     return { question, file: view.file, added };
   });
-  const result = await triageAnswers(items, team);
+  const result = await answersOf(items, settings);
   const left = result.failure ? 0 : items.length - result.byId.size;
   const unseen = works.filter((work) => !seesAll(work)).length;
   const tally = { applicable: items.length, answered: result.byId.size, left, unseen };

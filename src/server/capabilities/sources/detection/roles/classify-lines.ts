@@ -1,4 +1,5 @@
 import type { FileLines, LineRole } from '../contract.js';
+import { noGuide, type GuideAt } from '../../domain/document-map/guide.js';
 import { markCases } from './cases.js';
 import { pageRole, keyRole } from './fixed-roles.js';
 import { measureOf } from './geometry.js';
@@ -12,9 +13,9 @@ import { followText, startWalk } from './walk.js';
 // file's kind, name or font; every distance is the file's own (its layout). Below 0.5 the rule
 // is unsure and the line is a doubt for the checks.
 
-export function classifyLines(file: FileLines): LineRole[] {
+export function classifyLines(file: FileLines, guide: GuideAt = noGuide): LineRole[] {
   const measure = measureOf(file);
-  const walk = startWalk(file, measure, signalsOf(file, measure));
+  const walk = startWalk(file, measure, signalsOf(file, measure, guide));
   file.lines.forEach((line, index) => {
     const signals = walk.signals[index];
     if (!signals) return;
@@ -28,6 +29,6 @@ export function classifyLines(file: FileLines): LineRole[] {
     followText(walk, line, role);
     if (role.role !== 'filler' && role.role !== 'note') walk.above = line;
   });
-  markCases(file, walk.roles, measure);
+  markCases(file, walk.roles, measure, guide);
   return walk.roles;
 }

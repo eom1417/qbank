@@ -27,6 +27,7 @@ import {
 } from '../use-cases/manage-imports.js';
 import { startImport } from '../use-cases/start-import.js';
 import { startRecheck } from '../use-cases/start-recheck.js';
+import { startReread } from '../use-cases/start-reread.js';
 import { suggestFix } from '../use-cases/fix-suggestion.js';
 import { FixSuggestionRequest, type FixSuggestionResponse } from '../../../../contracts/review.js';
 
@@ -42,6 +43,15 @@ function fieldsOf(fields: Record<string, unknown>): Record<string, string> {
       values[name] = value;
   }
   return values;
+}
+
+/** The one file of a multipart body, without form fields. */
+async function fileOf(request: FastifyRequest, deps: SourcesDeps) {
+  const part = await request.file({
+    limits: { fileSize: deps.maxUploadBytes, files: 1, fields: 0 },
+  });
+  if (!part) throw new AppError('validation_failed', { file: 'required' });
+  return { fileName: part.filename || 'file.pdf', data: part.file };
 }
 
 async function uploadOf(request: FastifyRequest, deps: SourcesDeps) {
@@ -123,11 +133,7 @@ export function registerSourceRoutes(
     },
   );
 
-  app.post<IdParams>('/api/sources/:id/recheck', async (request): Promise<ImportResponse> => {
-    const actor = await requireActor(request);
-    const input = parseInput(RecheckRequest, request.body ?? {});
-    return getImport(deps, actor, await startRecheck(deps, actor, request.params.id, input));
-  });
+  registerAgainRoutes(app, deps, requireActor);
 
   app.patch<IdParams>('/api/sources/:id', async (request, reply) => {
     const { editionYear } = parseInput(EditionYearRequest, request.body);
@@ -138,5 +144,22 @@ export function registerSourceRoutes(
   app.delete<IdParams>('/api/sources/:id/original', async (request, reply) => {
     await deleteOriginal(deps, await requireActor(request), request.params.id);
     return reply.status(204).send();
+  });
+}
+
+/** Reading a source's book again (M50), or checking its saved questions again (DEC-54 §12). */
+function registerAgainRoutes(app: FastifyInstance, deps: SourcesDeps, requireActor: RequireActor) {
+  app.post<IdParams>('/api/sources/:id/recheck', async (request): Promise<ImportResponse> => {
+    const actor = await requireActor(request);
+    const input = parseInput(RecheckRequest, request.body ?? {});
+    return getImport(deps, actor, await startRecheck(deps, actor, request.params.id, input));
+  });
+
+  // M50: reads the book's original PDF again (free reading); the same PDF when none is kept.
+  app.post<IdParams>('/api/sources/:id/reread', async (request, reply) => {
+    const actor = await requireActor(request);
+    const upload = request.isMultipart() ? await fileOf(request, deps) : null;
+    const jobId = await startReread(deps, actor, request.params.id, upload);
+    return reply.status(201).send(await getImport(deps, actor, jobId));
   });
 }

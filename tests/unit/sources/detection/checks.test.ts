@@ -82,6 +82,9 @@ describe('runChecks', () => {
     expect(has('option_sequence', [question()], texts, sure)).toBe(false);
     expect(has('option_sequence', [question()], texts, lost)).toBe(true);
   });
+});
+
+describe('runChecks, options holding other parts', () => {
   it('option_holds_other: an option owns a line whose role is in doubt', () => {
     const q = question({ options: [opt('A', [2]), opt('B', [3, 4])] });
     const texts = ['Q1.', 'S', 'A. one', 'B. two', 'B. three'];
@@ -99,6 +102,27 @@ describe('runChecks', () => {
     const texts = [...TEXTS.slice(0, 3), `B. ${long}`, 'Q2.', 'n', 'A. x', 'B. y', 'C. z'];
     const q2 = question({ options: [opt('A', [6]), opt('B', [7]), opt('C', [8])] });
     expect(has('option_holds_other', [question(), q2], texts)).toBe(true);
+    // Only long, its letters in order, no answer words: said, holding nothing (DEC-54 §7).
+    const said = runChecks(fileOf(texts), [], [question(), q2]);
+    expect(said.find((d) => d.check === 'option_holds_other')?.harmless).toBe(true);
+    // The same long option where a letter is skipped holds.
+    const skipped = question({ options: [opt('A', [2]), opt('C', [3])] });
+    const lettered = texts.map((text, i) => (i === 3 ? text.replace('B.', 'C.') : text));
+    const held = runChecks(fileOf(lettered), [], [skipped, q2]);
+    expect(held.find((d) => d.check === 'option_holds_other')?.harmless).toBe(false);
+  });
+  it('option_holds_other: no doubt when its own options are as long (M50)', () => {
+    const sentence = (n: number) => 'long words '.repeat(n).trim();
+    const short = ['Q1.', 'S', 'A. x', 'B. y', 'Q2.', 'n', 'A. x', 'B. y', 'Q3.', 'n', 'A. x'];
+    const texts = [...short, `A. ${sentence(9)}`, `B. ${sentence(8)}`, `C. ${sentence(10)}`];
+    const q = (label: number, lines: number[]) =>
+      question({
+        labelLine: label,
+        stem: [label + 1],
+        options: lines.map((l, i) => opt('ABC'[i] ?? 'A', [l])),
+      });
+    const qs = [q(0, [2, 3]), q(4, [6, 7]), q(8, [10]), q(8, [11, 12, 13])];
+    expect(has('option_holds_other', qs, texts)).toBe(false);
   });
 });
 
@@ -123,6 +147,13 @@ describe('runChecks, answers and file level', () => {
     expect(has('explanation_holds_question', [question({ explanation: [9] })], texts)).toBe(false);
     const run = ['Q1.', 'S', 'A. one', 'B. two', 'A. x', 'B. y'];
     expect(has('explanation_holds_question', [question({ explanation: [4, 5] })], run)).toBe(true);
+  });
+  it('explanation_holds_question: a numbered list without options is a list (M50)', () => {
+    const list = ['Q1.', 'S', 'A. one', 'B. two', '1. not made', '2. not moved', '3. not bound'];
+    const listed = [question({ explanation: [4, 5, 6] })];
+    expect(has('explanation_holds_question', listed, list)).toBe(false);
+    const lone = ['Q1.', 'S', 'A. one', 'B. two', '7. A boy has a fever'];
+    expect(has('explanation_holds_question', [question({ explanation: [4] })], lone)).toBe(true);
   });
   it('parts_in_order', () => {
     expect(has('parts_in_order', [question({ stem: [3] })])).toBe(true);

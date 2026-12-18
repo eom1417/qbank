@@ -1,6 +1,7 @@
 import type { ChannelTables } from './schema-channels.js';
 import type { StudyTables } from './schema-study.js';
 import type { ImportTables } from './schema-import.js';
+import type { TagTables } from './schema-tags.js';
 import type { ColumnType, Generated } from 'kysely';
 
 type CreatedAt = ColumnType<Date, Date | undefined, never>;
@@ -95,6 +96,8 @@ interface TagTable {
   owner_id: string;
   name: string;
   created_at: Date;
+  /** M50: system, category or subtopic; null for every tag outside the hierarchy. */
+  kind: Generated<'system' | 'category' | 'subtopic' | null>;
 }
 
 export type ImportStage =
@@ -169,6 +172,8 @@ interface ImportJobTable {
   locked_until: Date | null;
   /** The claim of the worker running the job (A2 fencing); a new id on every claim. */
   claim_id: ColumnType<string | null, string | null | undefined, string | null>;
+  /** Started by "Read the book again" (M50): it may set aside what its reading no longer finds. */
+  reread: Generated<boolean>;
   created_at: Date;
   updated_at: Date;
   finished_at: Date | null;
@@ -357,7 +362,7 @@ interface QuestionMarkTable {
   updated_at: Date;
 }
 
-export interface Database extends ChannelTables, ImportTables, StudyTables {
+export interface Database extends ChannelTables, ImportTables, StudyTables, TagTables {
   account: AccountTable;
   auth_session: AuthSessionTable;
   bank: BankTable;

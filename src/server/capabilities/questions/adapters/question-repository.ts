@@ -41,7 +41,7 @@ const SNAPSHOT_FIELDS = [
 ] as const;
 
 /** Saves the question's state as its next version when it changed; returns the version number. */
-async function recordVersion(db: Db, questionId: string, origin: string, now: Date) {
+export async function recordVersion(db: Db, questionId: string, origin: string, now: Date) {
   const row = await db
     .selectFrom('question')
     .select([...SNAPSHOT_FIELDS, 'owner_id', 'version'])
@@ -83,6 +83,7 @@ async function saveImported(
   const { place, names, now } = writes;
   const occurrences = occurrencesOf(questions);
   const inserted: string[] = [];
+  const written: string[] = [];
   for (const [seq, question] of questions.entries()) {
     const occurrence = occurrences[seq] ?? 1;
     const existing = await existingAt(db, place, question, occurrence);
@@ -93,6 +94,7 @@ async function saveImported(
       updated_at: now,
     };
     const id = existing?.id ?? newId();
+    written.push(id);
     if (!existing) inserted.push(id);
     if (existing) await db.updateTable('question').set(values).where('id', '=', id).execute();
     else
@@ -115,7 +117,7 @@ async function saveImported(
     await writeSuggestedTags(db, place.ownerId, id, suggestTags(text, names.tags));
     await recordVersion(db, id, wroteReading(values) ? 'import' : 'import_kept', now);
   }
-  return inserted;
+  return { inserted, written };
 }
 
 /** One question of the owner's (anyone else's is invisible). */

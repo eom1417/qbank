@@ -158,6 +158,8 @@ const INFORMATIONAL: ReadonlySet<string> = new Set([
   'numbering_gap',
   'media_low_quality',
   'media_uncertain',
+  // A ready question a reading of the book again did not find: not a defect (DEC-54 §12).
+  'not_found_again',
 ]);
 
 /** Whether a reason holds a question for review. */

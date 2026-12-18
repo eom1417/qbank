@@ -89,6 +89,13 @@ export const recheckSource = (sourceId: string, triage: TriageRequest) =>
   });
 
 /** Deletes a source's stored original; its questions stay (FR-19-001). */
+/** "Read the book again" (M50): the kept original, or the same PDF chosen again. */
+export function rereadSource(sourceId: string, file: File | null) {
+  const form = file ? new FormData() : undefined;
+  form?.append('file', file as File);
+  return apiRequest('POST', `/api/sources/${sourceId}/reread`, ImportResponse, form);
+}
+
 export const deleteOriginal = (sourceId: string) =>
   apiRequest('DELETE', `/api/sources/${sourceId}/original`, z.null());
 

@@ -35,7 +35,6 @@ export const pageReadingAr: Record<keyof typeof pageReadingEn, string> = {
   'import.report.family': 'نوع المستند',
   'import.report.unmeasured': 'هذا النوع من المستندات لم يُقس بعد: راجع أسئلته بعناية أكبر.',
   'import.report.unknownPages': 'صفحات بشكل مجهول',
-  'import.report.reasons': 'ما ذهب للمراجعة حسب السبب',
   'import.family.annotated_notes': 'ملاحظات مصححة باليد',
   'import.family.printed_key': 'أسئلة بمفتاح مطبوع',
   'import.family.exam_paper': 'ورقة امتحان',

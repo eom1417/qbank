@@ -1,19 +1,11 @@
-import type { MappedPage, MapStrategy } from '../../../../../contracts/document-map.js';
+import type { MappedPage } from '../../../../../contracts/document-map.js';
 
-// B (DEC-49): which pages the AI is shown. Never every page by default: the first page, each
-// page where the layout changes, and (hybrid) the pages the local map could not place.
-
-/** Pages shown at most: one contact sheet for hybrid, two for AI first. */
-export const SAMPLE_CAP: Readonly<Record<Exclude<MapStrategy, 'local'>, number>> = {
-  hybrid: 6,
-  ai: 12,
-};
+// DEC-54 §3: which pages the map reads or shows. Never every page: a scanned run is sampled at
+// its beginning, middle and end; the AI sees the ends, each change of layout and answer pages.
 
 /** What a page looks like before anything is read into it: how it was read and laid out. */
 export const signatureOf = (page: MappedPage) =>
   [page.reading, page.columns, Math.min(page.pictures, 3), page.tables > 0].join('|');
-
-const UNSURE = new Set(['unknown', 'mixed']);
 
 /** Pages where the look changes from the page before (the first page included). */
 function layoutChanges(pages: readonly MappedPage[]): number[] {
@@ -21,29 +13,6 @@ function layoutChanges(pages: readonly MappedPage[]): number[] {
     const before = pages[index - 1];
     return !before || signatureOf(before) !== signatureOf(page) ? [page.page] : [];
   });
-}
-
-/** Evenly spread pages over the document, to fill the sample up to its cap. */
-function spread(pages: readonly MappedPage[], count: number): number[] {
-  if (count <= 0 || pages.length === 0) return [];
-  const step = pages.length / count;
-  return Array.from({ length: count }, (_, k) => pages[Math.floor(k * step)]?.page ?? 0);
-}
-
-/**
- * The adaptive sample: hybrid asks only where the local map is unsure, and where the layout
- * changes; AI first asks at every change of layout, spread over the document up to its cap.
- */
-export function samplePages(pages: readonly MappedPage[], strategy: MapStrategy): number[] {
-  if (strategy === 'local') return [];
-  const cap = SAMPLE_CAP[strategy];
-  const unsure = pages.filter((page) => UNSURE.has(page.kind)).map((page) => page.page);
-  const changes = layoutChanges(pages);
-  const wanted =
-    strategy === 'hybrid' ? [...unsure, ...changes.filter(() => unsure.length > 0)] : changes;
-  const chosen = [...new Set(wanted)].slice(0, cap);
-  const fill = strategy === 'ai' ? spread(pages, cap - chosen.length) : [];
-  return [...new Set([...chosen, ...fill])].sort((a, b) => a - b).slice(0, cap);
 }
 
 /** Neighbours of contradicted pages not yet shown: the sample grows where evidence disagrees. */
@@ -57,4 +26,61 @@ export function expandSample(
   const asked = new Set(shown);
   const near = contradicted.flatMap((page) => [page - 1, page + 1]);
   return [...new Set(near)].filter((page) => known.has(page) && !asked.has(page)).slice(0, room);
+}
+
+/** Scanned pages read by OCR for a local map at most: representative, never the whole book. */
+const SCAN_SAMPLE_CAP = 24;
+
+/** Runs of consecutive pages, in order. */
+function runsOf(pages: readonly number[]): number[][] {
+  const runs: number[][] = [];
+  for (const page of [...pages].sort((a, b) => a - b)) {
+    const run = runs.at(-1);
+    if (run && run.at(-1) === page - 1) run.push(page);
+    else runs.push([page]);
+  }
+  return runs;
+}
+
+/** The first, middle and last page of each run of scanned pages: beginning, middle and end. */
+export function scanSample(scanned: Iterable<number>): number[] {
+  const picks = runsOf([...scanned]).flatMap((run) => [
+    run[0] ?? 0,
+    run[Math.floor(run.length / 2)] ?? 0,
+    run.at(-1) ?? 0,
+  ]);
+  return [...new Set(picks)].slice(0, SCAN_SAMPLE_CAP);
+}
+
+/**
+ * Where two sampled pages of one run disagree on their kind, the page between them is read too:
+ * the sample grows only where the evidence differs, within the cap.
+ */
+export function scanExpansion(
+  scanned: Iterable<number>,
+  kinds: ReadonlyMap<number, string>,
+  room = SCAN_SAMPLE_CAP - kinds.size,
+): number[] {
+  const more = runsOf([...scanned]).flatMap((run) => {
+    const read = run.filter((page) => kinds.has(page));
+    return read.slice(1).flatMap((page, index) => {
+      const before = read[index] ?? page;
+      const middle = Math.floor((before + page) / 2);
+      const differ = kinds.get(before) !== kinds.get(page);
+      return differ && middle !== before && !kinds.has(middle) ? [middle] : [];
+    });
+  });
+  return more.slice(0, Math.max(0, room));
+}
+
+/**
+ * The AI's first sample (DEC-54 §3.3): the first, middle and last pages, each change of layout,
+ * and pages that may be a separate answer section; the smallest set, within `cap`.
+ */
+export function aiSample(pages: readonly MappedPage[], cap: number): number[] {
+  const at = (index: number) => pages[index]?.page ?? 0;
+  const ends = [at(0), at(Math.floor(pages.length / 2)), at(pages.length - 1)];
+  const answers = pages.filter((p) => p.kind === 'answer_key' || p.kind === 'explanations');
+  const wanted = [...ends, ...answers.map((p) => p.page).slice(0, 2), ...layoutChanges(pages)];
+  return [...new Set(wanted.filter((page) => page > 0))].slice(0, cap).sort((a, b) => a - b);
 }

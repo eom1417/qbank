@@ -28,7 +28,7 @@ async function startsAsPdf(deps: SourcesDeps, blob: StoredBlob): Promise<boolean
 }
 
 /** Stores the upload, then refuses what cannot be read, with a clear reason (FR-23-001, UAT-019). */
-async function storeReadablePdf(deps: SourcesDeps, upload: Upload) {
+export async function storeReadablePdf(deps: SourcesDeps, upload: Upload) {
   const blob = await deps.blobs.put(upload.data, deps.maxUploadBytes);
   if (blob === 'too_large') throw new AppError('payload_too_large');
   const refuse = async (
@@ -61,25 +61,26 @@ const roleModels = (fields: StartImportFields) => ({
   ...(fields.aiImproverModel ? { improver: fields.aiImproverModel } : {}),
 });
 
-/** How the AI helps: the pipeline on a server unless the upload chose (M34, Z4); else `verify`. */
-const aiModeOf = (deps: Pick<SourcesDeps, 'mode'>, fields: StartImportFields) =>
-  fields.aiMode ?? (deps.mode === 'accounts' ? 'pipeline' : 'verify');
+/**
+ * Every upload is read by the one pipeline (DEC-54 §15). An older client's `verify` or `read` is
+ * still accepted, and read the same way.
+ */
+const UPLOAD_MODE = 'pipeline' as const;
 
 /**
  * Where the server requires it (`imports.requiresAi`, Q7, Z4) an upload names the user's AI and
  * reads by the pipeline, or it is refused with a clear reason: never a silent rule-only import.
  * Checked once the file itself passed its checks, so a bad file still says what is wrong with it.
  */
-function checkRequiredAi(deps: SourcesDeps, fields: StartImportFields) {
-  if (!fields.aiProviderId || aiModeOf(deps, fields) !== 'pipeline')
-    throw new AppError('ai_required');
+function checkRequiredAi(fields: StartImportFields) {
+  if (!fields.aiProviderId) throw new AppError('ai_required');
 }
 
 /** The pages to read of a stored file, once the import may go on (range, then required AI). */
 function pagesToRead(deps: SourcesDeps, fields: StartImportFields, pages: number, ai: boolean) {
   const range = rangeOf(fields, pages);
   if (!range) throw new AppError('validation_failed', { pageTo: 'too_big' });
-  if (ai) checkRequiredAi(deps, fields);
+  if (ai) checkRequiredAi(fields);
   return range;
 }
 
@@ -88,7 +89,7 @@ function pagesToRead(deps: SourcesDeps, fields: StartImportFields, pages: number
  * the account agreed to it once (Q8). Checked before the file is even stored.
  */
 async function checkConsent(deps: SourcesDeps, actor: Actor, fields: StartImportFields) {
-  if (!fields.aiProviderId || aiModeOf(deps, fields) !== 'pipeline') return;
+  if (!fields.aiProviderId) return;
   if (!(await deps.aiConsentOf(actor.accountId))) throw new AppError('ai_consent_required');
 }
 
@@ -96,13 +97,11 @@ async function checkConsent(deps: SourcesDeps, actor: Actor, fields: StartImport
 const aiColumns = (deps: SourcesDeps, aiProviderId: string | null, fields: StartImportFields) => ({
   ai_provider_id: aiProviderId,
   ai_model: aiProviderId ? (fields.aiModel ?? null) : null,
-  // The new detector is the default; explicit existing API modes retain their contract.
-  ai_mode: fields.aiMode ?? ('pipeline' as const),
+  ai_mode: UPLOAD_MODE,
   ai_enhance: aiProviderId ? JSON.stringify(enhancementsOf(fields.aiEnhance)) : null,
   ai_roles: aiProviderId ? JSON.stringify(roleModels(fields)) : null,
   // The pipeline's starting tier (Q14): light unless the owner chose strong.
-  ai_tier:
-    aiProviderId && aiModeOf(deps, fields) === 'pipeline' ? (fields.aiTier ?? 'light') : null,
+  ai_tier: aiProviderId ? (fields.aiTier ?? 'light') : null,
 });
 
 /** Every role's model must be one the instance offers now (an unknown one fails early). */

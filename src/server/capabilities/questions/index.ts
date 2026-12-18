@@ -17,11 +17,11 @@ import { placedPicturesById } from './adapters/placed-pictures.js';
 import { booksOf } from './adapters/library-choices.js';
 import {
   createMarkRepository,
-  facetsOf,
   sameAsOf,
   studyPool,
   type PoolFilter,
 } from './adapters/study-pool.js';
+import { facetsOf } from './adapters/study-facets.js';
 import { detectDuplicates } from './use-cases/duplicates.js';
 import type { ImportedQuestion } from './domain/imported.js';
 export { copyKeyOf } from './domain/similarity.js';
@@ -32,6 +32,7 @@ import { createReviewRepository } from './adapters/review-repository.js';
 import { newId } from '../../platform/ids.js';
 import { createMediaRepository } from './adapters/media-repository.js';
 import { createQuestionRepository } from './adapters/question-repository.js';
+import { setAsideUnread } from './adapters/reread-aside.js';
 import type { ChapterNames } from './domain/classify.js';
 import { inferredDifficulty } from './domain/difficulty.js';
 import { aiAdditions } from './use-cases/ai-additions.js';
@@ -153,18 +154,22 @@ function sharedInterface(settings: QuestionsSettings, deps: Deps) {
   };
 }
 
-export function createQuestions(settings: QuestionsSettings) {
-  const deps = questionDeps(settings);
-  const marks = createMarkRepository(settings.db);
-  /** An import's questions, then the duplicates they bring into the bank (M8.1). */
+/** What an import writes: its questions with their duplicates, set-asides, cases and tags. */
+function importWrites(settings: QuestionsSettings, deps: ReturnType<typeof questionDeps>) {
+  /** An import's questions, then the duplicates they bring into the bank (M8.1); every id written. */
   const saveImported = async (place: Place, questions: readonly ImportedQuestion[], now: Date) => {
-    const added = await deps.questions.saveImported(place, questions, now);
-    await detectDuplicates(deps, place, added, now);
+    const { inserted, written } = await deps.questions.saveImported(place, questions, now);
+    await detectDuplicates(deps, place, inserted, now);
+    return written;
   };
   return {
-    ...deps.questions,
-    ...aiAdditions(deps),
     saveImported,
+    /** After "Read the book again" (M50): sets aside the untouched questions it no longer found. */
+    setAsideUnread: (
+      place: Place,
+      read: { found: readonly string[]; pages: readonly number[] },
+      now: Date,
+    ) => setAsideUnread(settings.db, place, read, now),
     /** A pipeline import's shared cases and exam/year tags on its saved questions (M34). */
     saveImportExtras: (
       place: Place,
@@ -177,6 +182,16 @@ export function createQuestions(settings: QuestionsSettings) {
         questions,
         extras,
       ),
+  };
+}
+
+export function createQuestions(settings: QuestionsSettings) {
+  const deps = questionDeps(settings);
+  const marks = createMarkRepository(settings.db);
+  return {
+    ...deps.questions,
+    ...aiAdditions(deps),
+    ...importWrites(settings, deps),
     ...sharedInterface(settings, deps),
     ...deps.media,
     /**

@@ -1,7 +1,16 @@
 import { argumentValue as flagValue } from '../arguments.js';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { FileUnits } from '../../capabilities/sources/adapters/pipeline-units.js';
+import { buildUnits, type FileUnits } from '../../capabilities/sources/adapters/pipeline-units.js';
+import { pageCount } from '../../capabilities/sources/adapters/readers.js';
+import { surveyFile } from '../../capabilities/sources/adapters/survey.js';
+import {
+  guideOf,
+  noGuide,
+  readsPictures,
+  type GuideAt,
+} from '../../capabilities/sources/domain/document-map/guide.js';
+import { mapDocument } from '../../capabilities/sources/use-cases/map-document.js';
 import { detect } from '../../capabilities/sources/detection/detect.js';
 import {
   defaultLinesReader,
@@ -15,10 +24,12 @@ import { header, line, silentCount, type Row } from './report.js';
 // M39 bench: `npm run bench:detection -- [--only name] [--cache dir]`. Runs detect() with no AI
 // on the hard-case corpus (tests/fixtures/detection) and on every truth file in .data/truth and
 // .data/truth-holdout (files under .data/corpus and .data/holdout). Numbers only.
-// Run with OMP_THREAD_LIMIT=1. `--cache` keeps units between runs while iterating.
+// Run with OMP_THREAD_LIMIT=1. `--cache` keeps units between runs while iterating. `--map` makes
+// the local document map first and lets it guide the detection, as an import does (DEC-54).
 
 const cacheDir = flagValue('--cache');
 const only = flagValue('--only');
+const mapped = process.argv.includes('--map');
 
 interface Target {
   group: string;
@@ -27,14 +38,23 @@ interface Target {
   file: string;
 }
 
-function cachedReader(name: string, dir: string): LinesReader {
+/** The file's local map as its guide: the survey of every page, nothing sent anywhere. */
+async function localGuide(file: string): Promise<GuideAt> {
+  if (!mapped) return noGuide;
+  const survey = await surveyFile(file, { from: 1, to: await pageCount(file) });
+  return guideOf((await mapDocument(file, survey, 'local', { lessons: null })).map);
+}
+
+function cachedReader(name: string, dir: string | undefined, guide: GuideAt): LinesReader {
+  const read = (file: string) => buildUnits(file, { readPicture: readsPictures(guide) });
+  if (!dir) return { ...defaultLinesReader, units: read };
   mkdirSync(dir, { recursive: true });
-  const path = join(dir, `${name}.units.json`);
+  const path = join(dir, `${name}${mapped ? '.map' : ''}.units.json`);
   return {
     ...defaultLinesReader,
     units: async (file) => {
       if (existsSync(path)) return JSON.parse(readFileSync(path, 'utf8')) as FileUnits;
-      const units = await defaultLinesReader.units(file);
+      const units = await read(file);
       writeFileSync(path, JSON.stringify(units));
       return units;
     },
@@ -76,12 +96,10 @@ async function targets(): Promise<Target[]> {
 
 async function benchOne(target: Target): Promise<Row> {
   const truth = TruthFile.parse(JSON.parse(readFileSync(target.truthPath, 'utf8')));
-  const reader = cacheDir ? cachedReader(`${target.group}-${target.name}`, cacheDir) : undefined;
   const started = performance.now();
-  const { questions, detection } = await detect(target.file, {
-    lessons: null,
-    ...(reader ? { reader } : {}),
-  });
+  const guide = await localGuide(target.file);
+  const reader = cachedReader(`${target.group}-${target.name}`, cacheDir, guide);
+  const { questions, detection } = await detect(target.file, { lessons: null, reader, guide });
   const seconds = (performance.now() - started) / 1000;
   const units = detection.file.units.pages.flatMap((page) => page.units);
   const score = scorePipeline(truth, questions, units);
@@ -108,6 +126,9 @@ for (const target of await targets()) {
 }
 const outDir = '.data/p0/bench';
 mkdirSync(outDir, { recursive: true });
-const out = join(outDir, `detection-${new Date().toISOString().slice(0, 10)}.json`);
+const out = join(
+  outDir,
+  `detection-${new Date().toISOString().slice(0, 10)}${mapped ? '-map' : ''}.json`,
+);
 writeFileSync(out, JSON.stringify({ when: new Date().toISOString(), rows }, null, 2));
 console.log(`written ${out}`);

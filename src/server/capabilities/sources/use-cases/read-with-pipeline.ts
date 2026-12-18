@@ -11,9 +11,11 @@ import {
 import type { AiFailure, AiPermits, AiProvider, ImportAi } from '../../providers/index.js';
 import type { AssistUses } from '../detection/assist/accept-candidate.js';
 import type { ImportExtras, ImportedQuestion } from '../../questions/index.js';
-import type { FileUnits } from '../adapters/pipeline-units.js';
+import { buildUnits, type FileUnits } from '../adapters/pipeline-units.js';
+import { guideOf, readsPictures } from '../domain/document-map/guide.js';
+import { withRecovery } from '../detection/recover-chapters.js';
 import type { PageText } from '../domain/page.js';
-import { defaultLinesReader } from '../detection/lines/read-lines.js';
+import type { LinesReader } from '../detection/lines/read-lines.js';
 import type { StoredBlock } from '../adapters/import-blocks.js';
 import type { DocumentFamily } from '../domain/pipeline/family.js';
 import { assignRoles } from '../domain/pipeline/roles.js';
@@ -28,8 +30,7 @@ import { screenQuestions, type PageReading } from '../domain/screening.js';
 import type { KeptLink } from './keep-media.js';
 import { withEvidence, type EvidenceDeps, type EvidenceOptions } from './pipeline-evidence.js';
 import { detect } from '../detection/detect.js';
-import type { DocumentMap, MapStrategy } from '../../../../contracts/document-map.js';
-import { mapDocument } from './map-document.js';
+import type { DocumentMap } from '../../../../contracts/document-map.js';
 import type { OnStep } from '../detection/contract.js';
 import { withStructure } from './pipeline-structure.js';
 import type { Leftover } from '../domain/pipeline/leftover.js';
@@ -53,8 +54,8 @@ export interface PipelineInput {
   captureAi?: boolean;
   /** What that help may change (A2): the doubted lines' roles, OCR fixes, or both. */
   assistUses?: AssistUses;
-  /** How the document is mapped (B): the strategy, and whether the AI may be asked. */
-  mapping?: { strategy: MapStrategy; ai: boolean };
+  /** The document's map, made first (DEC-54): it directs the reading, detection and linking. */
+  map?: DocumentMap | null;
   /** The AI may rebuild questions from pictures of printed words (source recovery, A2). */
   recoverAi?: boolean;
   /** No provider selected: retain rule evidence without running unavailable vision lessons. */
@@ -252,6 +253,19 @@ interface DetectedFile extends Pick<PipelineReading, 'stopped'> {
   map: DocumentMap | null;
 }
 
+/**
+ * The kept readings as the detection's lines: the survey's and the reading stage's words, never
+ * read again, with figures on settled text pages kept as pictures (DEC-54 §5).
+ */
+function keptReader(input: PipelineInput, readPicture: (page: number) => boolean): LinesReader {
+  const pages = input.sourcePages ?? [];
+  const scanned = new Set(
+    [...input.readings].filter(([, read]) => read.reading === 'ocr').map(([page]) => page),
+  );
+  const options = { pages, scanned, readPicture };
+  return { units: (file) => buildUnits(file, options), pages: async () => pages };
+}
+
 /** The file's questions by the one detection path (M39), or by a test's reader. */
 async function detectFile(deps: PipelineDeps, input: PipelineInput): Promise<DetectedFile> {
   if (deps.readQuestions) {
@@ -259,25 +273,24 @@ async function detectFile(deps: PipelineDeps, input: PipelineInput): Promise<Det
     return { read, usage: [], stopped: null, issues: [], assist: null, map: null };
   }
   const lessons = input.captureAi ? deps : null;
-  const found = await detect(input.file, {
-    lessons,
-    ...(input.assistUses ? { uses: input.assistUses } : {}),
-    ...(input.sourcePages
-      ? {
-          reader: { ...defaultLinesReader, pages: async () => input.sourcePages ?? [] },
-        }
-      : {}),
-    ...(input.onStep ? { onStep: input.onStep } : {}),
-  });
-  const read: FileRead = { questions: found.questions, units: found.detection.file.units };
-  const { file, roles } = found.detection;
-  const strategy = input.mapping?.strategy ?? 'local';
-  const mapLessons = input.mapping?.ai ? deps : null;
-  const mapped = await mapDocument(input.file, file, roles, strategy, { lessons: mapLessons });
+  const guide = guideOf(input.map);
+  const figures = readsPictures(guide);
+  const read = (alsoRead: ReadonlySet<number>) =>
+    detect(input.file, {
+      lessons,
+      guide,
+      ...(input.assistUses ? { uses: input.assistUses } : {}),
+      ...(input.sourcePages
+        ? { reader: keptReader(input, (page) => alsoRead.has(page) || figures(page)) }
+        : {}),
+      ...(input.onStep ? { onStep: input.onStep } : {}),
+    });
+  // A short chapter is read once more only when its pages were read from kept pages.
+  const found = input.sourcePages ? await withRecovery(read, figures) : await read(new Set());
   return {
-    read,
-    map: mapped.map,
-    usage: [...found.usage, ...mapped.usage],
+    read: { questions: found.questions, units: found.detection.file.units },
+    map: input.map ?? null,
+    usage: found.usage,
     stopped: found.stopped,
     issues: asDetectionIssues(found.detection),
     assist: asAssistFacts(found.detection),

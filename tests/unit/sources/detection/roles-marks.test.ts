@@ -137,6 +137,52 @@ describe('a numbered list inside a question (M39 step 3)', () => {
   });
 });
 
+describe('a figure pasted inside a printed question (M50)', () => {
+  it('keeps every line of the figure its own, a letter-like OCR word among them (M50)', () => {
+    const roles = classifyLines(
+      fileOf([
+        at('2. A DXA scan of his spine is performed to monitor bone health ( Figure).', 100),
+        at('Image not for diagnostic use', 130, { picture: 'dxa' }),
+        at('C.F 1.029 1.003 1.000', 144, { picture: 'dxa' }),
+        at('L1 870 5.39 0.620', 158, { picture: 'dxa' }),
+        at('Of the following, the BEST next step is', 190),
+        at('A. lateral spine radiograph', 204),
+        at('B. repeat scan in 6 months', 218),
+      ]),
+    );
+    expect(roles.map((role) => role.role)).toEqual([
+      'label',
+      'filler',
+      'filler',
+      'filler',
+      'stem',
+      'option',
+      'option',
+    ]);
+  });
+
+  it('reads a captioned picture as the figure even after a stem still completing (M50)', () => {
+    const roles = classifyLines(
+      fileOf([
+        at('4. Of the following, the pathway MOST likely responsible is', 100),
+        at('Figure: Sagittal T1-weighted magnetic resonance', 130, { picture: 'mri' }),
+        at('imaging for the girl described in the vignette.', 144, { picture: 'mri' }),
+        at('Courtesy of P. Iyer', 158, { picture: 'mri' }),
+        at('A. activation of BRAF', 190),
+        at('B. hyperactivation of RAS', 204),
+      ]),
+    );
+    expect(roles.map((role) => role.role)).toEqual([
+      'label',
+      'filler',
+      'filler',
+      'filler',
+      'option',
+      'option',
+    ]);
+  });
+});
+
 describe('a question pasted in a screenshot under a typed one (M39 step 3)', () => {
   it('stays an excerpt even when its options are read outside the picture', () => {
     const roles = classifyLines(

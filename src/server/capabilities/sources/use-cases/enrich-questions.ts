@@ -13,6 +13,7 @@ import {
   keyedText,
   canonicalLabel,
   labelName,
+  listedName,
   pairsText,
 } from '../domain/triage/extras.js';
 import { askAll, firstById } from './ask-batch.js';
@@ -67,10 +68,10 @@ async function updateNotes(deps: Deps, owner: Owner, rows: QuestionRow[], writer
   return { applicable: keyed.length, ...run } satisfies Tally;
 }
 
-/** A reply's labels as the account's tag names, each once (M41). */
+/** A reply's listed labels as the account's tag names, each once (M41, M50). */
 function labelsOf(labels: readonly string[], known: readonly string[]): string[] {
   const names = labels.flatMap((label) => {
-    const name = labelName(label);
+    const name = listedName(labelName(label));
     return name ? [canonicalLabel(name, known)] : [];
   });
   return names.filter(

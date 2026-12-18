@@ -20,15 +20,3 @@ export async function booksOf(db: Db, ownerId: string, bankIds: readonly string[
     editionYear: row.edition_year,
   }));
 }
-
-/** The owner's names of these tags. */
-export async function tagNamesOf(db: Db, ownerId: string, ids: readonly string[]) {
-  if (ids.length === 0) return new Map<string, string>();
-  const rows = await db
-    .selectFrom('tag')
-    .select(['id', 'name'])
-    .where('owner_id', '=', ownerId)
-    .where('id', 'in', [...ids])
-    .execute();
-  return new Map(rows.map((row) => [row.id, row.name]));
-}

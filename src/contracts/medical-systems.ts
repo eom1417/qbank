@@ -35,11 +35,6 @@ export const MEDICAL_SYSTEMS = [
   'Urology',
 ] as const;
 
-const SYSTEMS = new Set(MEDICAL_SYSTEMS.map((name) => name.toLowerCase()));
-
-/** Whether a tag names a medical system rather than a topic. */
-export const isSystemTag = (name: string) => SYSTEMS.has(name.trim().toLowerCase());
-
 /** Exam, year and source names are a book's metadata, never a medical label (M41, M42). */
 const METADATA = /^(exam|year|source)\b|\b(19|20)\d{2}\b/i;
 

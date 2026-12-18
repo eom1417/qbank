@@ -1,6 +1,7 @@
 import { answerOpening } from '../../domain/key-lines.js';
 import { answerLetter, optionLabel } from '../../domain/labels.js';
 import type { DraftQuestion, FileLines, Line, LineRole, Role } from '../contract.js';
+import { noGuide, type GuideAt } from '../../domain/document-map/guide.js';
 import { addKeyLine, applyKeys, type KeySection } from './answer-keys.js';
 
 // M39 step 4 (plan §3): questions put together from the line roles, in reading order and across
@@ -17,7 +18,17 @@ interface State {
   keys: KeySection[];
   /** The last line read was a key line: the next one belongs to the same section. */
   keyOpen: boolean;
+  /** The map's section of a page (DEC-54), and a question's chapter by it. */
+  guide: GuideAt;
+  chapterOf: (question: DraftQuestion) => number | null;
 }
+
+/** A question's chapter: the map's section of the page it starts on. */
+export const chapterBy = (file: FileLines, guide: GuideAt) => (question: DraftQuestion) => {
+  const first = question.labelLine ?? question.stem[0] ?? question.options[0]?.lines[0];
+  const page = first === undefined ? undefined : file.lines[first]?.page;
+  return page === undefined ? null : (guide(page)?.chapter ?? null);
+};
 
 /** A question with nothing read into it yet. */
 export const newDraft = (
@@ -116,7 +127,13 @@ function addAnswer(state: State, line: Line, role: LineRole): void {
  */
 function numberedOwner(state: State, line: Line): DraftQuestion | null {
   const opening = answerOpening(line.text);
-  const owner = opening && state.questions.findLast((q) => q.number === opening.number);
+  // An answer section the map ties to a chapter answers that chapter's questions only (DEC-54).
+  const chapter = state.guide(line.page)?.answersFor ?? null;
+  const owner =
+    opening &&
+    state.questions.findLast(
+      (q) => q.number === opening.number && (chapter === null || state.chapterOf(q) === chapter),
+    );
   if (!opening || !owner) return null;
   owner.answer ??= { letters: opening.letters, lines: [line.id], from: 'key_table' };
   return owner;
@@ -136,6 +153,19 @@ function close(state: State): void {
 
 const ignore = (): void => undefined;
 
+/**
+ * The map's printed reference after the options names the question just read (DEC-54): its
+ * number is printed, though not as a label, so its own first line is stem.
+ */
+function named(state: State, _line: Line, role: LineRole): void {
+  const question = state.current;
+  if (!role.refers || role.number === undefined || !question?.numberInferred) return;
+  if (question.labelLine !== null) question.stem.unshift(question.labelLine);
+  question.labelLine = null;
+  question.number = role.number;
+  question.numberInferred = false;
+}
+
 const READ: Record<Role, (state: State, line: Line, role: LineRole) => void> = {
   label: (state, line, role) => void open(state, role.number, line.id),
   stem: (state, line) => {
@@ -146,15 +176,16 @@ const READ: Record<Role, (state: State, line: Line, role: LineRole) => void> = {
   option: addOption,
   answer: addAnswer,
   explanation: addExplanation,
-  key_table: (state, _line, role) => {
-    addKeyLine(state.keys, state.keyOpen, role, state.questions.length - 1);
+  key_table: (state, line, role) => {
+    const answersFor = state.guide(line.page)?.answersFor ?? null;
+    addKeyLine(state.keys, state.keyOpen, role, { at: state.questions.length - 1, answersFor });
     close(state);
   },
   case: close,
   heading: close,
   unknown: carryOn,
   tag: ignore,
-  filler: ignore,
+  filler: named,
   note: ignore,
 };
 
@@ -189,8 +220,16 @@ function answerCircled(byLine: ReadonlyMap<number, LineRole>, questions: DraftQu
 }
 
 /** Every question of the file as line ids, answers from inline lines and key sections. */
-export function assemble(file: FileLines, roles: readonly LineRole[]): DraftQuestion[] {
-  const state: State = { questions: [], current: null, part: 'stem', keys: [], keyOpen: false };
+export function assemble(
+  file: FileLines,
+  roles: readonly LineRole[],
+  guide: GuideAt = noGuide,
+): DraftQuestion[] {
+  const chapterOf = chapterBy(file, guide);
+  const state: State = {
+    ...{ questions: [], current: null, part: 'stem', keys: [], keyOpen: false },
+    ...{ guide, chapterOf },
+  };
   const byLine = new Map(roles.map((role) => [role.line, role]));
   for (const line of file.lines) {
     const role = byLine.get(line.id);
@@ -198,7 +237,7 @@ export function assemble(file: FileLines, roles: readonly LineRole[]): DraftQues
     READ[role.role](state, line, role);
     state.keyOpen = KEEPS_KEY.has(role.role) && (state.keyOpen || role.role === 'key_table');
   }
-  applyKeys(state.questions, state.keys);
+  applyKeys(state.questions, state.keys, chapterOf);
   answerCircled(byLine, state.questions);
   answerLoneOptions(file, state.questions);
   return state.questions;

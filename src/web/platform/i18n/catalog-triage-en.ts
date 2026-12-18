@@ -16,7 +16,7 @@ export const triageEn = {
   'triage.role.improver': 'Organizing and improving',
   'triage.recheck': 'Check again with AI',
   'triage.recheck.lead':
-    'Your AI goes through this file’s saved questions again: it organizes them and makes the improvements you choose. Answers you set yourself are never changed.',
+    'Your AI goes through this file’s saved questions again: it organizes them and makes the improvements you choose. It does not read the book again; for that, use “Read the book again”. Answers you set yourself are never changed.',
   'triage.recheck.start': 'Start the check',
   'triage.fileSaid': 'The file said:',
   'triage.why': 'Why:',
@@ -53,9 +53,12 @@ export const triageEn = {
   'enhance.polishText': 'Polish the wording',
   'enhance.polishText.hint':
     'Spelling, grammar and clarity. Every number, unit and negation (NOT, EXCEPT) is kept, and a rewrite that changes the answer is undone.',
-  'enhance.verifyAnswers': 'Check and verify the answers',
+  'enhance.verifyAnswers': 'Check the book’s answers',
   'enhance.verifyAnswers.hint':
-    'Two models answer each question on their own, a stronger one settles disagreements; only real disputes come to you.',
+    'For questions the book answers: two models answer each on their own, a stronger one settles disagreements. The book’s answer is never replaced; a disagreement is shown beside it.',
+  'enhance.findAnswer': 'Suggest answers the book does not give',
+  'enhance.findAnswer.hint':
+    'For questions with no printed answer only: the same team proposes one. It stays a suggestion until you accept it.',
   'enhance.topicReview': 'Topic review for incomplete questions',
   'enhance.topicReview.hint':
     'For a question that is only notes, missing data, or unclear: a short review of its topic from authoritative sources found on the web, with "if it were… then…" variations.',

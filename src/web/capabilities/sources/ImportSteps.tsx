@@ -2,7 +2,7 @@ import type { StepReport } from '../../../contracts/sources.js';
 import { Badge, MutedText, Row, Spinner } from '../../design-system/index.js';
 import { useI18n, type MessageKey } from '../../platform/i18n/i18n.js';
 
-const DETECTION = ['inspect', 'read', 'roles', 'link', 'check', 'assist', 'save'] as const;
+const DETECTION = ['map', 'inspect', 'read', 'roles', 'link', 'check', 'assist', 'save'] as const;
 /** The AI improvements (M41), each listed once it reported what it did or why not. */
 const IMPROVEMENTS = [
   'improve',

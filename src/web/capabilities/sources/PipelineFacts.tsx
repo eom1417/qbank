@@ -7,14 +7,14 @@ import { DocumentMapFacts } from './DocumentMapFacts.js';
 const known = (key: string): key is MessageKey => key in en;
 
 /** A code's words when the catalog has them; an unknown code (a newer server) as it is. */
-function said(t: (key: MessageKey) => string, prefix: string, code: string) {
+export function said(t: (key: MessageKey) => string, prefix: string, code: string) {
   const key = `${prefix}.${code}`;
   return known(key) ? t(key) : code;
 }
 
 /**
  * What a pipeline import learnt of its file (M34 P6): the tier it started with, the document
- * type and whether it has been measured (Q59), pages of unknown shape, and review by reason.
+ * type and whether it has been measured (Q59) and pages of unknown shape.
  */
 export function PipelineFacts({ job }: { job: ImportResponse }) {
   const { t } = useI18n();
@@ -38,16 +38,8 @@ export function PipelineFacts({ job }: { job: ImportResponse }) {
           {t('import.report.unknownPages')}: <bdi>{facts.unknownPages.join(', ')}</bdi>
         </MutedText>
       )}
+      {/* Review by reason is the outcome's (M50), for every import, not only the pipeline's. */}
       {facts.map && <DocumentMapFacts map={facts.map} />}
-      {facts.reviewReasons.length > 0 && (
-        <ul className="qb-list" aria-label={t('import.report.reasons')}>
-          {facts.reviewReasons.map((row) => (
-            <li key={row.reason} className="qb-list__item">
-              {said(t, 'review.reason', row.reason)}: {row.count}
-            </li>
-          ))}
-        </ul>
-      )}
     </>
   );
 }

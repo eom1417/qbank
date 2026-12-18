@@ -27,6 +27,8 @@ export const ErrorCode = z.enum([
   'exam_ended',
   'question_locked',
   'original_deleted',
+  /** "Read the book again" with a file other than the one the book was imported from (M50). */
+  'different_file',
   'too_many_attempts',
   'page_too_large',
   'backup_too_new',
