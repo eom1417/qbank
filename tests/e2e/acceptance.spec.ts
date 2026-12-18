@@ -93,11 +93,12 @@ test('choosing an AI for an import says what it sends first (FR-20-003, UAT-077)
   await expect(page.getByLabel('دع الذكاء الاصطناعي يقرأ الصفحات كاملة')).toHaveCount(0);
   // How thorough, and improvement mode on by default (DEC-33, DEC-04).
   await expect(page.getByLabel('مستوى التدقيق')).toHaveValue('balanced');
-  // The AI helps the detection where it doubts (M39), and the defaults are on (DEC-34).
+  // Each AI help is offered on its own, and choosing a provider turns none on (DEC-54 §9).
   await expect(page.getByText('تحسين الأسئلة بمساعدة AI')).toBeVisible();
-  await expect(page.getByLabel('تحسين الالتقاط بالذكاء الاصطناعي')).toBeChecked();
-  await expect(page.getByLabel('مراجعة الإجابات والتحقق منها')).toBeChecked();
-  await expect(page.getByLabel('ملخص الموضوع للأسئلة الناقصة')).toBeChecked();
+  await expect(page.getByLabel('تحسين الالتقاط بالذكاء الاصطناعي')).not.toBeChecked();
+  await expect(page.getByLabel('التحقق من إجابات الكتاب')).not.toBeChecked();
+  await expect(page.getByLabel('اقتراح إجابات لا يذكرها الكتاب')).not.toBeChecked();
+  await expect(page.getByLabel('ملخص الموضوع للأسئلة الناقصة')).not.toBeChecked();
   await expect(page.getByLabel('كشف الأسئلة المتشابهة في المعنى')).not.toBeChecked();
 });
 

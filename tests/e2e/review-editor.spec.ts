@@ -170,7 +170,7 @@ test('import: light or strong among the approved models, and the pipeline report
   await expect(page.getByText('نوع المستند: أسئلة بمفتاح مطبوع')).toBeVisible();
   await expect(page.getByText('هذا النوع من المستندات لم يُقس بعد', { exact: false })).toBeVisible();
   await expect(page.getByText('صفحات بشكل مجهول: 3')).toBeVisible();
-  await expect(page.getByRole('list', { name: 'ما ذهب للمراجعة حسب السبب' })).toContainText(
+  await expect(page.getByRole('list', { name: 'لماذا تنتظر الأسئلة' })).toContainText(
     'تعذّرت قراءة الخيار المعلَّم: 2',
   );
 });
@@ -207,8 +207,14 @@ function pipelineJob() {
         family: 'printed_key',
         measured: false,
         unknownPages: [3],
-        reviewReasons: [{ reason: 'mark_unclear', count: 2 }],
       },
+    },
+    // M50: what the file holds now, counted from its saved questions.
+    outcome: {
+      ...{ operation: 'import', retried: false, questions: 4, ready: 2, held: 2, excluded: 0 },
+      ...{ setAside: 0, notFoundAgain: 0, withSourceAnswer: 4, withExplanation: 4 },
+      ...{ withPictures: 0, aiChanged: 0 },
+      heldReasons: [{ reason: 'mark_unclear', count: 2 }],
     },
     createdAt: '2026-11-17T10:00:00.000Z',
     finishedAt: '2026-11-17T10:05:00.000Z',
