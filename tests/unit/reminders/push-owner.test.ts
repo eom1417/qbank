@@ -28,7 +28,13 @@ function fakeBrowser() {
     setItem: (key: string, value: string) => void store.set(key, value),
     removeItem: (key: string) => void store.delete(key),
   });
-  vi.stubGlobal('navigator', { serviceWorker: { ready: Promise.resolve({ pushManager }) } });
+  const registration = { pushManager };
+  vi.stubGlobal('navigator', {
+    serviceWorker: {
+      ready: Promise.resolve(registration),
+      getRegistration: () => Promise.resolve(registration),
+    },
+  });
   vi.stubGlobal('window', { PushManager: {}, Notification: {} });
   vi.stubGlobal('Notification', { requestPermission: () => Promise.resolve('granted') });
   vi.stubGlobal('atob', (text: string) => Buffer.from(text, 'base64').toString('binary'));
@@ -61,5 +67,21 @@ describe("a browser's reminders (M49)", () => {
     await push.forgetPushHere();
     expect(browser.subscribed).toBe(false);
     expect(removed).toEqual(['https://fcm.googleapis.com/fcm/send/x']);
+  });
+});
+
+describe('signing out where no service worker was ever registered (M49)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('never waits for one: the sign-out goes on', async () => {
+    fakeBrowser();
+    const never = new Promise<never>(() => undefined);
+    const none = () => Promise.resolve(undefined);
+    vi.stubGlobal('navigator', { serviceWorker: { ready: never, getRegistration: none } });
+    const done = await Promise.race([
+      push.forgetPushHere().then(() => 'done'),
+      new Promise((resolve) => setTimeout(() => resolve('hung'), 200)),
+    ]);
+    expect(done).toBe('done');
   });
 });

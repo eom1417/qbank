@@ -6,10 +6,14 @@ export const pushSupported = () =>
 
 const registration = () => navigator.serviceWorker.ready;
 
-/** This browser's subscription, when it has one. */
+/**
+ * This browser's subscription, when it has one. Reads the registration without waiting for
+ * one: where no service worker was ever registered, `ready` never settles (M49).
+ */
 export async function currentPush() {
   if (!pushSupported()) return null;
-  return (await registration()).pushManager.getSubscription();
+  const found = await navigator.serviceWorker.getRegistration();
+  return found ? found.pushManager.getSubscription() : null;
 }
 
 const keyBytes = (base64url: string) => {
