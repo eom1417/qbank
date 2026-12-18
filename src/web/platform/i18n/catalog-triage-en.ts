@@ -16,7 +16,7 @@ export const triageEn = {
   'triage.role.improver': 'Organizing and improving',
   'triage.recheck': 'Check again with AI',
   'triage.recheck.lead':
-    'Your AI goes through this file’s saved questions again: it organizes them and makes the improvements you choose. It does not read the book again; for that, use “Read the book again”. Answers you set yourself are never changed.',
+    'Your AI goes through this file’s saved questions again: it organizes them and makes the improvements you choose. It does not read the book again; for that, use “Read the book again”. Answers you set yourself are never changed. To reclassify only, choose just “Classify”: your own classifications and tags stay as they are.',
   'triage.recheck.start': 'Start the check',
   'triage.fileSaid': 'The file said:',
   'triage.why': 'Why:',
@@ -68,9 +68,9 @@ export const triageEn = {
   'enhance.updateNotes': 'Note outdated answers',
   'enhance.updateNotes.hint':
     'When the book’s answer follows an older guideline, a separate note says what current guidance says. The book’s answer is not changed.',
-  'enhance.classify': 'Suggest chapter, topic and difficulty',
+  'enhance.classify': 'Classify: subject, main category, subtopic, chapter and difficulty',
   'enhance.classify.hint':
-    'From your bank’s own chapters and topics; your own choices are never replaced.',
+    'Names come from your library and the book; a name you already use is reused as you left it. Your own choices are never replaced.',
   'enhance.duplicates': 'Find questions that ask the same thing',
   'enhance.duplicates.hint': 'Listed for you to compare, never merged.',
   'change.organized': 'organized by AI',
