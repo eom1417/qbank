@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { registeredBrowser, type createClient } from '../support/client.js';
 import { acceptInvite, invitedLearner } from '../support/invites.js';
 import { useReviewSuite } from '../support/questions.js';
-import { answer } from '../support/study.js';
+import { answer, itemAt, startTutor } from '../support/study.js';
 
 // M45–M46 (DEC-53): an owner's round over a bank, for them and the people they invited. Each
 // week one shared review set (Tutor), each month one assessment (a timed exam), the same for
@@ -13,8 +13,8 @@ type Browser = ReturnType<typeof createClient>;
 let now = new Date('2026-12-15T10:00:00Z');
 const suite = useReviewSuite({ clock: { now: () => now } });
 
-async function roundWithLearner(size = 3) {
-  const world = await invitedLearner(suite, { count: 4 });
+async function roundWithLearner(size = 3, count = 4) {
+  const world = await invitedLearner(suite, { count });
   await acceptInvite(world.learner, world.inviteId, world.code);
   const created = await world.owner.post('/api/study/rounds', {
     name: 'Cardio circle',
@@ -140,5 +140,104 @@ describe('a weekly review keeps each member’s answers private (M45)', () => {
     const shown = (await third.get(`/api/study/rounds/${roundId}/weekly`)).json();
     expect(shown.shown).toBe('shown');
     expect(shown.questions).toHaveLength(1);
+  });
+});
+
+const choose = (browser: Browser, roundId: string, choices: object) =>
+  browser.put(`/api/study/rounds/${roundId}/me`, choices);
+
+const questionIdsOf = async (browser: Browser, sessionId: string, total: number) =>
+  Promise.all(
+    Array.from(
+      { length: total },
+      async (_, position) => (await itemAt(browser, sessionId, position)).json().questionId,
+    ),
+  );
+
+async function submitMonthly(browser: Browser, roundId: string) {
+  const exam = (await start(browser, roundId, 'monthly')).json();
+  const at = `/api/study/sessions/${exam.id}`;
+  await browser.post(`${at}/items/0/open`, {});
+  await browser.put(`${at}/items/0/choice`, { chosen: ['B'] });
+  await browser.post(`${at}/submit`, { confirm: true });
+}
+
+describe('members’ own choices in a round (M51)', () => {
+  it('starts with both choices off and keeps what the member sets', async () => {
+    const { learner, roundId } = await roundWithLearner();
+    const mine = (browser: Browser) => browser.get(`/api/study/rounds/${roundId}/me`);
+    expect((await mine(learner)).json()).toEqual({ shareFlags: false, compare: false });
+    expect((await choose(learner, roundId, { compare: true })).json()).toEqual({
+      shareFlags: false,
+      compare: true,
+    });
+    await choose(learner, roundId, { shareFlags: true });
+    expect((await mine(learner)).json()).toEqual({ shareFlags: true, compare: true });
+    expect((await choose(learner, roundId, { compare: 'yes' })).statusCode).toBe(400);
+  });
+
+  it('puts a sharing member’s flagged question into the next weekly set, without who', async () => {
+    const { owner, learner, bankId, roundId } = await roundWithLearner(2, 8);
+    await choose(learner, roundId, { shareFlags: true });
+    const scope = { bankIds: [bankId] };
+    const body = { scope, kind: 'random', size: 3, mode: 'exam', timing: { kind: 'none' } };
+    const exam = (await learner.post('/api/study/sessions', body)).json().id as string;
+    await learner.put(`/api/study/sessions/${exam}/items/1/flag`, { flagged: true });
+    const [, flagged] = await questionIdsOf(learner, exam, 2);
+    const weekly = (await start(owner, roundId, 'weekly')).json();
+    expect(await questionIdsOf(owner, weekly.id, 2)).toContain(flagged);
+    const shown = await owner.get(`/api/study/rounds/${roundId}/weekly`);
+    expect(JSON.stringify(shown.json())).not.toContain('flag');
+  });
+
+  it('shows two members the weekly counts only when both consent', async () => {
+    const { owner, learner, roundId } = await roundWithLearner(2);
+    const review = async (browser: Browser) =>
+      (await browser.get(`/api/study/rounds/${roundId}/weekly`)).json();
+    await choose(learner, roundId, { compare: true });
+    await answerAll(owner, (await start(owner, roundId, 'weekly')).json().id, 2);
+    await answerAll(learner, (await start(learner, roundId, 'weekly')).json().id, 2, 'A');
+    expect((await review(learner)).shown).toBe('too_few');
+    await choose(owner, roundId, { compare: true });
+    const shown = await review(learner);
+    expect(shown).toMatchObject({ shown: 'shown', participants: 2 });
+    expect(shown.questions[0]).toMatchObject({ answered: 2, correct: 1, mineCorrect: false });
+    await choose(owner, roundId, { compare: false });
+    expect((await review(owner)).shown).toBe('too_few');
+  });
+});
+
+describe('a formal monthly assessment (M51)', () => {
+  it('draws questions no member has answered yet', async () => {
+    const { owner, learner, bankId, roundId } = await roundWithLearner();
+    const tutor = await startTutor(learner, bankId, 2);
+    await answerAll(learner, tutor, 2);
+    const answered = await questionIdsOf(learner, tutor, 2);
+    const exam = (await start(owner, roundId, 'monthly')).json();
+    const drawn = await questionIdsOf(owner, exam.id, 2);
+    expect(drawn.filter((id) => answered.includes(id))).toEqual([]);
+  });
+
+  it('compares scores only among members who submitted and consented, never names', async () => {
+    const { owner, learner, inviteId, roundId } = await roundWithLearner();
+    const compare = (browser: Browser) =>
+      browser.get(`/api/study/rounds/${roundId}/monthly/compare`);
+    await submitMonthly(learner, roundId);
+    await submitMonthly(owner, roundId);
+    await choose(learner, roundId, { compare: true });
+    expect((await compare(learner)).json()).toEqual({ shown: 'not_shared' });
+    expect((await compare(owner)).json()).toEqual({ shown: 'not_shared' });
+    await choose(owner, roundId, { compare: true });
+    const shown = (await compare(learner)).json();
+    expect(shown).toMatchObject({ shown: 'shown', mine: { correct: 1, total: 2 } });
+    expect(shown.others).toEqual([{ correct: 1, total: 2 }]);
+    expect(JSON.stringify(shown)).not.toContain('@');
+    const { browser: stranger } = await registeredBrowser(suite.app());
+    expect((await compare(stranger)).statusCode).toBe(404);
+    expect((await stranger.get(`/api/study/rounds/${roundId}/me`)).statusCode).toBe(404);
+    await owner.post(`/api/study/invites/${inviteId}/revoke`, {});
+    expect((await compare(learner)).statusCode).toBe(404);
+    expect((await choose(learner, roundId, { compare: false })).statusCode).toBe(404);
+    expect((await compare(owner)).json()).toEqual({ shown: 'not_shared' });
   });
 });
