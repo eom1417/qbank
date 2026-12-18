@@ -22,18 +22,19 @@ async function imported(file: string, language: string) {
 
 // M26: a phone photo of a photocopy (blurred, washed out, a little crooked). At the usual 200 dpi
 // Tesseract read nothing from the Arabic page, and the import said it was complete.
+// Real OCR of whole pages: seconds each, more when the machine is busy (as ocr-gaps).
 describe('poor scans (M26)', () => {
   it('reads a poor Arabic scan, its question and options', async () => {
     const { rows } = await imported(fixtures().arabicPoorScan, 'ar');
     expect(rows[0]?.stem).toBe('ما العضو المسؤول عن ضخ الدم؟');
     expect((rows[0]?.options as unknown[]).length).toBe(4);
-  });
+  }, 20_000);
 
   it('reads as many questions from a poor English scan as from a clean one', async () => {
     const clean = await imported(fixtures().scanned, 'en');
     const poor = await imported(fixtures().poorScan, 'en');
     expect(poor.rows.length).toBeGreaterThanOrEqual(clean.rows.length);
-  });
+  }, 20_000);
 });
 
 describe('a file with no questions (M26)', () => {
