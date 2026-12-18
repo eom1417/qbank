@@ -16,7 +16,7 @@ const MARKS: Record<string, RegExp> = {
   explainOptions: /^You write a study note(?![\s\S]*Search the web)/,
   topicReview: /^You write a study note[\s\S]*Search the web/,
   updateNotes: /^For each exam question with its keyed answer/,
-  classify: /^Place each exam question/,
+  classify: /^Organize each exam question/,
   duplicates: /^Each pair below/,
 };
 /** Requests an improvement makes for its own safety: new options are checked once (DEC-34). */

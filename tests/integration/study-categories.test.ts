@@ -88,35 +88,33 @@ describe('study by main category and subtopic (M50)', () => {
 
 type Facet = { id: string; kind: string | null; parentIds: string[] };
 
-describe('the filter choices by kind and parent (M50)', () => {
-  it('places listed names and aliases, and keeps other tags ungrouped', async () => {
+/** The owner gives a classification its level and parents (M51: names alone place nothing). */
+const place = (owner: Browser, id: string | undefined, kind: string, parentIds: string[] = []) =>
+  owner.patch(`/api/tags/${id}`, { kind, parentIds });
+
+describe('the filter choices by kind and parent (M51)', () => {
+  it('places nothing by its name alone: every tag is ungrouped until the owner places it', async () => {
+    const { owner, bankId } = await build();
+    const facets = (await owner.post('/api/study/facets', { scope: { bankIds: [bankId] } })).json();
+    expect(facets.tags.length).toBe(NAMES.length);
+    for (const facet of facets.tags as Facet[])
+      expect(facet).toMatchObject({ kind: null, parentIds: [] });
+  });
+
+  it('shows the levels and parents the owner gave, a subtopic under two categories', async () => {
     const { owner, bankId, tag, dsd } = await build();
+    const endocrine = tag['Endocrinology'] ?? '';
+    expect((await place(owner, endocrine, 'system')).statusCode).toBe(204);
+    await place(owner, dsd, 'category', [endocrine]);
+    await place(owner, tag['Adrenal Disorders'], 'category', [endocrine]);
+    await place(owner, tag['CAH'], 'subtopic', [dsd, tag['Adrenal Disorders'] ?? '']);
     const facets = (await owner.post('/api/study/facets', { scope: { bankIds: [bankId] } })).json();
     const of = (id: string | undefined) => facets.tags.find((t: Facet) => t.id === id) as Facet;
-    expect(of(tag['Endocrinology'])).toMatchObject({ kind: 'system', parentIds: [] });
-    expect(of(dsd)).toMatchObject({ kind: 'category', parentIds: [tag['Endocrinology']] });
+    expect(of(endocrine)).toMatchObject({ kind: 'system', parentIds: [] });
+    expect(of(dsd)).toMatchObject({ kind: 'category', parentIds: [endocrine] });
     expect(of(tag['CAH']).kind).toBe('subtopic');
     expect(of(tag['CAH']).parentIds.sort()).toEqual([dsd, tag['Adrenal Disorders']].sort());
     expect(of(tag['Heart failure'])).toMatchObject({ kind: null, parentIds: [] });
-  });
-
-  it('lets a recorded kind and link win over the listed placement', async () => {
-    const { owner, bankId, tag } = await build();
-    const failure = tag['Heart failure'] ?? '';
-    const db = suite.app.db();
-    await db.updateTable('tag').set({ kind: 'category' }).where('id', '=', failure).execute();
-    const ownerId = (
-      await db
-        .selectFrom('tag')
-        .select('owner_id')
-        .where('id', '=', failure)
-        .executeTakeFirstOrThrow()
-    ).owner_id;
-    const link = { owner_id: ownerId, child_id: failure, parent_id: tag['Cardiology'] ?? '' };
-    await db.insertInto('tag_link').values(link).execute();
-    const facets = (await owner.post('/api/study/facets', { scope: { bankIds: [bankId] } })).json();
-    const placed = facets.tags.find((t: Facet) => t.id === failure);
-    expect(placed).toMatchObject({ kind: 'category', parentIds: [tag['Cardiology']] });
   });
 });
 

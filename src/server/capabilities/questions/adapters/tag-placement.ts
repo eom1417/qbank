@@ -1,15 +1,15 @@
 import type { Db } from '../../../platform/db/index.js';
-import { isMetadataTag } from '../../../../contracts/medical-systems.js';
-import { placementOf, type TagKind } from '../../../../contracts/medical-categories.js';
+import type { TagKind } from '../../../../contracts/library.js';
+import { isMetadataTag } from '../../../../contracts/tag-metadata.js';
 
-/** A tag as a study filter offers it (M50): its kind and the tags it sits under. */
+/** A tag as a study filter offers it (M51): its stored level and the tags it sits under. */
 export interface PlacedTag {
   name: string;
   kind: TagKind | null;
   parentIds: string[];
 }
 
-/** The owner's exam, year and source tags: metadata, not medical labels (M42). */
+/** The owner's exam, year and source tags: metadata, not classifications (M42). */
 export async function metadataTagIds(db: Db, ownerId: string) {
   const tags = await db
     .selectFrom('tag')
@@ -19,27 +19,10 @@ export async function metadataTagIds(db: Db, ownerId: string) {
   return tags.filter((tag) => isMetadataTag(tag.name)).map((tag) => tag.id);
 }
 
-type TagRow = { id: string; name: string; kind: TagKind | null };
-
-/** A name by its listed form, so "Disorders of Sex Development" is found as DSD's parent too. */
-const keyOf = (name: string) => (placementOf(name)?.name ?? name).toLowerCase();
-
 /**
- * Where a tag sits: its recorded kind and links first; a tag with none recorded is placed by its
- * name in the controlled list (plan §10), under the owner's tags its listed parents name. A tag
- * the list does not name stays outside the hierarchy (an ungrouped topic).
+ * The owner's tags with their stored level and parents (M51). Nothing is inferred from a name:
+ * a tag with no level recorded stays ungrouped until the owner or their AI places it.
  */
-function placed(tag: TagRow, byName: Map<string, string>, links: readonly string[]): PlacedTag {
-  const listed = placementOf(tag.name);
-  const named = (listed?.parents ?? []).flatMap((parent) => {
-    const id = byName.get(parent.toLowerCase());
-    return id ? [id] : [];
-  });
-  const parentIds = links.length > 0 ? [...links] : named;
-  return { name: tag.name, kind: tag.kind ?? listed?.kind ?? null, parentIds };
-}
-
-/** The owner's tags with their kind and parents (M50), for the study filter. */
 export async function placedTags(db: Db, ownerId: string): Promise<Map<string, PlacedTag>> {
   const [tags, links] = await Promise.all([
     db.selectFrom('tag').select(['id', 'name', 'kind']).where('owner_id', '=', ownerId).execute(),
@@ -49,8 +32,59 @@ export async function placedTags(db: Db, ownerId: string): Promise<Map<string, P
       .where('owner_id', '=', ownerId)
       .execute(),
   ]);
-  const byName = new Map(tags.map((tag) => [keyOf(tag.name), tag.id]));
-  const linked = (id: string) =>
+  const parentsOf = (id: string) =>
     links.filter((link) => link.child_id === id).map((link) => link.parent_id);
-  return new Map(tags.map((tag) => [tag.id, placed(tag, byName, linked(tag.id))]));
+  return new Map(
+    tags.map((tag) => [tag.id, { name: tag.name, kind: tag.kind, parentIds: parentsOf(tag.id) }]),
+  );
+}
+
+/** Whose names a classifier is shown (M51): a classification, its level and its parents' names. */
+interface KnownClass {
+  name: string;
+  kind: TagKind | null;
+  parents: string[];
+}
+
+/** Most classifications shown to a classifier at once. */
+const MOST_KNOWN = 300;
+
+/** The tags and their ancestors, by id. */
+function withAncestors(ids: Iterable<string>, placed: Map<string, PlacedTag>) {
+  const all = new Set(ids);
+  const open = [...all];
+  for (let id = open.pop(); id !== undefined; id = open.pop())
+    for (const parent of placed.get(id)?.parentIds ?? [])
+      if (!all.has(parent)) {
+        all.add(parent);
+        open.push(parent);
+      }
+  return all;
+}
+
+/**
+ * The classifications this bank's questions already carry, with what they sit under (M51): a
+ * new bank has none, so other libraries' names never flow into it. Exam, year and source aside.
+ */
+export async function bankClassification(db: Db, ownerId: string, bankId: string) {
+  const used = await db
+    .selectFrom('question_tag as t')
+    .innerJoin('question as q', 'q.id', 't.question_id')
+    .select('t.tag_id')
+    .distinct()
+    .where('q.owner_id', '=', ownerId)
+    .where('q.bank_id', '=', bankId)
+    .execute();
+  const placed = await placedTags(db, ownerId);
+  const ids = withAncestors(
+    used.map((row) => row.tag_id),
+    placed,
+  );
+  const known: KnownClass[] = [...ids].flatMap((id) => {
+    const tag = placed.get(id);
+    if (!tag || isMetadataTag(tag.name)) return [];
+    const parents = tag.parentIds.flatMap((parent) => placed.get(parent)?.name ?? []);
+    return [{ name: tag.name, kind: tag.kind, parents }];
+  });
+  return known.slice(0, MOST_KNOWN);
 }

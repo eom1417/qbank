@@ -4,6 +4,9 @@ import type { ReviewReason } from '../domain/imported.js';
 import { statusNow, triagedValues, type TriageChange } from '../domain/triaged.js';
 import type { PairRepository } from '../adapters/pair-repository.js';
 import type { EnsureTags } from '../adapters/import-extras.js';
+import { classKey, type ClassEntry } from '../../../../contracts/library.js';
+import type { Db } from '../../../platform/db/index.js';
+import { bankClassification } from '../adapters/tag-placement.js';
 import type { ChapterNames } from '../domain/classify.js';
 import type { FoundPair } from '../domain/duplicates.js';
 import { exactKey, jaccard, SIMILAR_AT, wordsOf } from '../domain/similarity.js';
@@ -22,7 +25,15 @@ interface AdditionDeps {
   chaptersOf(ownerId: string, bankId: string): Promise<readonly ChapterNames[]>;
   tagsOf(ownerId: string): Promise<readonly { id: string; name: string }[]>;
   ensureTags: EnsureTags;
+  ensureClassification: EnsureClassification;
+  db: Db;
 }
+
+/** The library's classifications by name, created when missing (M51): name key → id. */
+export type EnsureClassification = (
+  ownerId: string,
+  entries: readonly ClassEntry[],
+) => Promise<Map<string, string>>;
 
 const withChange = (row: QuestionRow, change: string) => [...new Set([...row.ai_changes, change])];
 
@@ -115,16 +126,19 @@ export function aiAdditions(deps: AdditionDeps) {
     chaptersOfBank: (ownerId: string, bankId: string) => deps.chaptersOf(ownerId, bankId),
     applyPlace: (owner: Owner, row: QuestionRow, place: Place) =>
       save(owner, row, placeValues(row, place)),
-    /** The account's tags, for the classifier to reuse their names (M41). */
+    /** The bank's classifications with level and parents, for the classifier to reuse (M51). */
+    bankClassification: (ownerId: string, bankId: string) =>
+      bankClassification(deps.db, ownerId, bankId),
+    /** The account's tag names, so a new name is written as an existing one is (M41). */
     accountTags: (ownerId: string) => deps.tagsOf(ownerId),
     /**
-     * The AI's labels as the account's tags (M41): one tag per name whatever its case, created
-     * when missing, added as suggested; the owner's and the file's tags on the question stay.
+     * The classifier's classifications on the question (M51): each made or reused by name, added
+     * as suggested; the owner's own tags on the question stay as they are.
      */
-    applyLabels: async (owner: Owner, row: QuestionRow, names: readonly string[]) => {
-      if (names.length === 0) return;
-      const ids = await deps.ensureTags(owner.ownerId, names);
-      const tagIds = [...new Set(names.flatMap((name) => ids.get(name.toLocaleLowerCase()) ?? []))];
+    applyClassification: async (owner: Owner, row: QuestionRow, entries: readonly ClassEntry[]) => {
+      if (entries.length === 0) return;
+      const ids = await deps.ensureClassification(owner.ownerId, entries);
+      const tagIds = [...new Set(entries.flatMap((e) => ids.get(classKey(e.name)) ?? []))];
       await deps.questions.addSuggestedTags(owner.ownerId, row.id, tagIds);
     },
     similarCandidates: (ownerId: string, bankId: string, ids: readonly string[]) =>

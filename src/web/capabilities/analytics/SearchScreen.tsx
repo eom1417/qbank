@@ -18,6 +18,7 @@ import {
 import { useAction } from '../../platform/forms/use-submit.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
 import { BankSelect } from '../library/BankSelect.js';
+import { BulkTagBar } from '../library/BulkTagBar.js';
 import { searchQuestions } from './api.js';
 
 const STATUSES = ['', 'eligible', 'needs_review', 'detected', 'excluded'] as const;
@@ -101,14 +102,35 @@ function Results({ found, onClear }: { found: SearchResponse; onClear(): void })
         }
       />
     );
+  return <Found found={found} />;
+}
+
+/** The results, each one choosable for putting a classification on many at once (M51). */
+function Found({ found }: { found: SearchResponse }) {
+  const { t } = useI18n();
+  const [chosen, setChosen] = useState<string[]>([]);
+  const shown = found.results.map((r) => r.id);
+  const toggle = (id: string) =>
+    setChosen((now) => (now.includes(id) ? now.filter((c) => c !== id) : [...now, id]));
   return (
     <Stack>
       <MutedText>
         {t('search.count')} {found.total}
       </MutedText>
+      <Checkbox
+        label={t('classes.bulk.all')}
+        checked={shown.length > 0 && shown.every((id) => chosen.includes(id))}
+        onChange={(e) => setChosen(e.target.checked ? shown : [])}
+      />
+      <BulkTagBar questionIds={chosen} />
       {found.results.map((r) => (
         <Card key={r.id}>
           <Row>
+            <Checkbox
+              label={t('classes.bulk.pick')}
+              checked={chosen.includes(r.id)}
+              onChange={() => toggle(r.id)}
+            />
             <p dir="auto">{r.excerpt}</p>
             <Link className={buttonClass('secondary')} to={`/questions/${r.id}/read`}>
               {t('search.read')}

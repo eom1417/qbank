@@ -231,10 +231,10 @@ One additive migration:
 Down migration drops the two tables and the column; no existing row is changed, so rollback loses
 only the grouping. Existing tags keep their ids, so saved scopes and manual tags keep working.
 
-Canonical categories come from a controlled list in a contract beside `medical-systems.ts`
-(clinically coherent, no quota). Local placement at migration time: an existing tag whose name or
-alias equals a canonical category or listed subtopic gets its kind and links; every other tag
-stays as it is, shown as ungrouped. No manual classification is overwritten.
+Superseded by M51 (DEC-54 amendment): the app ships no list of names. The AI names classes from
+the book and reuses the library's own names (case, spacing, aliases); the owner sets levels and
+parents by hand. An existing tag with no kind stays ungrouped; no manual classification is ever
+overwritten, merged or renamed by the AI.
 
 A question carries the tags themselves: its system(s), its main category or categories, and
 optional subtopics. Multiple categories are multiple `question_tag` rows on one question. A CAH

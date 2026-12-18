@@ -38,6 +38,7 @@ import { inferredDifficulty } from './domain/difficulty.js';
 import { aiAdditions } from './use-cases/ai-additions.js';
 import { setInferredDifficulty } from './adapters/insights.js';
 import { saveImportExtras, type EnsureTags, type ImportExtras } from './adapters/import-extras.js';
+import type { EnsureClassification } from './use-cases/ai-additions.js';
 import { placeMedia, type PicturePlace } from './adapters/media-placement.js';
 import { editQuestion } from './use-cases/edit.js';
 import type { EditQuestionRequest } from '../../../contracts/questions.js';
@@ -81,6 +82,8 @@ interface QuestionsSettings {
   deleteBlob(key: string): Promise<void>;
   /** The account's tags by name, created when missing (library; import tags, Q67). */
   ensureTags: EnsureTags;
+  /** A classifier's classifications, created when missing with level and parent (M51). */
+  ensureClassification: EnsureClassification;
 }
 
 /** The repositories and lookups every questions use case receives. */
@@ -99,6 +102,8 @@ function questionDeps(settings: QuestionsSettings) {
     chaptersOf: settings.chaptersOf,
     tagsOf: settings.tagsOf,
     ensureTags: settings.ensureTags,
+    ensureClassification: settings.ensureClassification,
+    db: settings.db,
   };
 }
 

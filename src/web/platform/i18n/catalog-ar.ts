@@ -24,9 +24,11 @@ import { operatorAr } from './catalog-operator-ar.js';
 import { pipelineAr } from './catalog-pipeline-ar.js';
 import { pageReadingAr } from './catalog-page-reading-ar.js';
 import { outcomeAr } from './catalog-outcome-ar.js';
+import { classesAr } from './catalog-classes-ar.js';
 
 export const ar: Record<MessageKey, string> = {
   ...outcomeAr,
+  ...classesAr,
   ...providersAr,
   ...triageAr,
   ...channelsAr,
@@ -191,8 +193,9 @@ export const ar: Record<MessageKey, string> = {
   'settings.password.new': 'كلمة المرور الجديدة',
   'settings.password.submit': 'تغيير كلمة المرور',
   'settings.password.done': 'تغيّرت كلمة المرور، وسُجّل خروج الأجهزة الأخرى.',
-  'tags.title': 'الوسوم',
-  'tags.intro': 'الوسوم مشتركة بين كل بنوكك: للمواضيع أو الصعوبة أو ملاحظات المذاكرة.',
+  'tags.title': 'التصنيفات والوسوم',
+  'tags.intro':
+    'تصنيفاتك مشتركة بين كل بنوكك. حدّد لكل تصنيف مستواه وما يندرج تحته؛ الأسماء منك أو من ذكائك الاصطناعي.',
   'tags.add': 'إضافة وسم',
   'tags.name': 'اسم الوسم',
   'tags.empty': 'لا توجد وسوم بعد.',

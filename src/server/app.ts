@@ -68,6 +68,7 @@ function registerLibrary(
       chaptersOf: shelf.chaptersOf,
       tagsOf: shelf.tagsOf,
       ensureTags: shelf.ensureTags,
+      ensureClassification: shelf.ensureClassification,
       ownsBank: shelf.ownsBank,
       deleteBlob: (key) => blobs.remove(key),
     });
