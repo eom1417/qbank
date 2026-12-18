@@ -1,0 +1,79 @@
+import type { ColumnType } from 'kysely';
+
+/** An invitation to study an owner's banks, read only (M43, DEC-51). */
+interface StudyInviteTable {
+  id: string;
+  owner_id: string;
+  /** The invited e-mail, lower case; the account that accepts it signs in with it. */
+  email: string;
+  /** Set when that account accepts; only it may then study the banks. */
+  invitee_id: ColumnType<string | null, string | null | undefined, string | null>;
+  bank_ids: ColumnType<string[], string[], string[]>;
+  created_at: Date;
+  expires_at: Date;
+  accepted_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
+  declined_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
+  revoked_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
+}
+
+/** An account's weekly goal of answered questions (M44, DEC-52). */
+interface WeeklyGoalTable {
+  owner_id: string;
+  questions: number;
+  updated_at: Date;
+  /** The week (its Monday, YYYY-MM-DD) the account was last reminded of the goal. */
+  reminded_week: ColumnType<string | null, string | null | undefined, string | null>;
+}
+
+/** A browser that asked to be reminded by Web Push (M44): its endpoint and keys. */
+interface PushSubscriptionTable {
+  id: string;
+  owner_id: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  created_at: Date;
+}
+
+/** An owner's study round over chosen banks (M45–M46, DEC-53). */
+interface StudyRoundTable {
+  id: string;
+  owner_id: string;
+  name: string;
+  bank_ids: ColumnType<string[], string[], string[]>;
+  weekly_size: number;
+  monthly_size: number;
+  monthly_minutes: number;
+  created_at: Date;
+  archived_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
+}
+
+export type RoundKind = 'weekly' | 'monthly';
+
+/** The one question set of a round for a week or a month, drawn once and kept. */
+interface StudyRoundSetTable {
+  round_id: string;
+  kind: RoundKind;
+  /** The week's Monday (YYYY-MM-DD) or the month (YYYY-MM), UTC. */
+  period: string;
+  question_ids: ColumnType<string[], string[], string[]>;
+  created_at: Date;
+}
+
+/** A member's one session of a round's period. */
+interface StudyRoundSessionTable {
+  round_id: string;
+  kind: RoundKind;
+  period: string;
+  account_id: string;
+  session_id: string;
+}
+
+export interface StudyTables {
+  study_round: StudyRoundTable;
+  study_round_set: StudyRoundSetTable;
+  study_round_session: StudyRoundSessionTable;
+  study_invite: StudyInviteTable;
+  weekly_goal: WeeklyGoalTable;
+  push_subscription: PushSubscriptionTable;
+}

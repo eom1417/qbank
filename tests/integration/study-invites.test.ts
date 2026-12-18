@@ -1,0 +1,129 @@
+import { describe, expect, it } from 'vitest';
+import { registeredBrowser, type createClient } from '../support/client.js';
+import { bankWith } from '../support/channels.js';
+import { invitedLearner } from '../support/invites.js';
+import { useReviewSuite } from '../support/questions.js';
+import { answer, itemAt, previewStatus, startTutor } from '../support/study.js';
+
+// M43 (DEC-51): an owner invites one registered person to study chosen banks, read only. Only
+// the invited account may accept, only after accepting may it study, and the owner's withdrawal
+// or the expiry stops new sessions at once. Everyone else gets the neutral not-found.
+
+type Browser = ReturnType<typeof createClient>;
+const suite = useReviewSuite();
+const app = () => suite.app();
+
+const invited = (days = 30) => invitedLearner(suite, { days });
+
+const expire = (id: string) =>
+  suite.app
+    .db()
+    .updateTable('study_invite')
+    .set({ expires_at: new Date(Date.now() - 1000) })
+    .where('id', '=', id)
+    .execute();
+
+const received = async (browser: Browser) =>
+  (await browser.get('/api/study/invites')).json().received as { id: string; status: string }[];
+
+describe('inviting a person to study (M43)', () => {
+  it('lets only the invited account accept, then study the bank in its own record', async () => {
+    const { owner, bankId, learner, inviteId } = await invited();
+    const { browser: stranger } = await registeredBrowser(app());
+    expect(await received(stranger)).toEqual([]);
+    expect((await stranger.post(`/api/study/invites/${inviteId}/accept`)).statusCode).toBe(404);
+    expect(await received(learner)).toMatchObject([{ id: inviteId, status: 'pending' }]);
+    expect(
+      (await learner.post('/api/study/preview', { scope: { bankIds: [bankId] }, kind: 'random' }))
+        .statusCode,
+    ).toBe(404);
+    expect((await learner.post(`/api/study/invites/${inviteId}/accept`)).statusCode).toBe(204);
+    const sessionId = await startTutor(learner, bankId, 2);
+    expect((await itemAt(learner, sessionId, 0)).statusCode).toBe(200);
+    expect((await answer(learner, sessionId, 0, ['B'])).statusCode).toBe(200);
+    expect((await owner.get(`/api/study/sessions/${sessionId}`)).statusCode).toBe(404);
+    const ownerSessions = (await owner.get('/api/study/sessions')).json();
+    expect(JSON.stringify(ownerSessions)).not.toContain(sessionId);
+    expect(await previewStatus(stranger, bankId)).toBe(404);
+  });
+
+  it('keeps the library read only: no question, edit, source or export for the learner', async () => {
+    const { owner, bankId, ids, learner, inviteId } = await invited();
+    await learner.post(`/api/study/invites/${inviteId}/accept`);
+    const id = ids[0] ?? '';
+    const expectedVersion = (await owner.get(`/api/questions/${id}`)).json().version as number;
+    expect((await learner.get(`/api/questions/${id}`)).statusCode).toBe(404);
+    const edit = { expectedVersion, stem: 'Changed?' };
+    expect((await learner.patch(`/api/questions/${id}`, edit)).statusCode).toBe(404);
+    expect((await owner.get(`/api/questions/${id}`)).json().stem).not.toBe('Changed?');
+    expect((await learner.get(`/api/banks/${bankId}/sources`)).statusCode).toBe(404);
+    expect((await learner.get(`/api/banks/${bankId}/export`)).statusCode).toBe(404);
+    expect(
+      (await learner.post('/api/study/invites', { email: 'x@example.test', bankIds: [bankId] }))
+        .statusCode,
+    ).toBe(404);
+  });
+});
+
+describe('who may be invited (M43)', () => {
+  it("refuses inviting oneself or to a bank that is not the owner's", async () => {
+    const { owner, bankId } = await bankWith(suite, 1);
+    const me = (await owner.get('/api/auth/me')).json().email as string;
+    const self = await owner.post('/api/study/invites', { email: me, bankIds: [bankId] });
+    expect(self.statusCode).toBe(400);
+    const { bankId: other } = await bankWith(suite, 1);
+    const foreign = await owner.post('/api/study/invites', {
+      email: 'a@example.test',
+      bankIds: [other],
+    });
+    expect(foreign.statusCode).toBe(404);
+  });
+});
+
+describe('ending an invitation (M43)', () => {
+  it('stops new sessions when the owner withdraws it, and keeps the past record', async () => {
+    const { owner, bankId, learner, inviteId } = await invited();
+    await learner.post(`/api/study/invites/${inviteId}/accept`);
+    const past = await startTutor(learner, bankId, 1);
+    expect((await owner.post(`/api/study/invites/${inviteId}/revoke`)).statusCode).toBe(204);
+    expect((await learner.post(`/api/study/invites/${inviteId}/revoke`)).statusCode).toBe(404);
+    const start = await learner.post('/api/study/sessions', {
+      scope: { bankIds: [bankId] },
+      kind: 'random',
+      size: 1,
+      mode: 'tutor',
+    });
+    expect(start.statusCode).toBe(404);
+    expect((await learner.get(`/api/study/sessions/${past}`)).statusCode).toBe(200);
+    expect(await received(learner)).toMatchObject([{ id: inviteId, status: 'revoked' }]);
+  });
+
+  it('stops new sessions once it expires, and cannot be accepted after', async () => {
+    const { bankId, learner, inviteId } = await invited(1);
+    await learner.post(`/api/study/invites/${inviteId}/accept`);
+    const scope = { scope: { bankIds: [bankId] } };
+    expect((await learner.post('/api/study/facets', scope)).statusCode).toBe(200);
+    await expire(inviteId);
+    expect((await learner.post('/api/study/facets', scope)).statusCode).toBe(404);
+    expect(await received(learner)).toMatchObject([{ id: inviteId, status: 'expired' }]);
+    const late = await invited(1);
+    await expire(late.inviteId);
+    expect((await late.learner.post(`/api/study/invites/${late.inviteId}/accept`)).statusCode).toBe(
+      404,
+    );
+  });
+
+  it("serves no picture outside the learner's own session", async () => {
+    const { bankId, learner, inviteId } = await invited();
+    await learner.post(`/api/study/invites/${inviteId}/accept`);
+    const sessionId = await startTutor(learner, bankId, 1);
+    const unknown = '00000000-0000-4000-8000-000000000000';
+    expect(
+      (await learner.get(`/api/study/sessions/${sessionId}/pictures/${unknown}`)).statusCode,
+    ).toBe(404);
+    const { browser: stranger } = await registeredBrowser(app());
+    expect(
+      (await stranger.get(`/api/study/sessions/${sessionId}/pictures/${unknown}`)).statusCode,
+    ).toBe(404);
+  });
+});

@@ -58,7 +58,9 @@ export type PreviewResponse = z.infer<typeof PreviewResponse>;
 export const FacetsRequest = z.object({ scope: StudyScope }).strict();
 export const FacetsResponse = z
   .object({
-    tags: z.array(z.object({ id: z.uuid(), questions: z.number().int() }).strict()),
+    tags: z.array(
+      z.object({ id: z.uuid(), name: z.string(), questions: z.number().int() }).strict(),
+    ),
     untagged: z.number().int(),
   })
   .strict();

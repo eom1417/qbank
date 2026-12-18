@@ -15,22 +15,17 @@ import { settleOverdue } from './submission.js';
 import { candidatesFor, mixGroups, smartMix, withSameQuestions } from '../domain/selection.js';
 import { DEFAULT_SHARES } from '../domain/smart-mix.js';
 import type { StudyDeps } from './deps.js';
+import { libraryOf } from './library-scope.js';
 
-/** Every bank in the scope must be the account's; anyone else's is the neutral not-found. */
-async function checkScope(deps: StudyDeps, actor: Actor, scope: StudyScope) {
-  for (const bankId of scope.bankIds)
-    if (!(await deps.ownsBank(actor.accountId, bankId))) throw notFound();
-}
-
-/** The scope's eligible questions and the owner's whole record, read once. */
+/** The scope's eligible questions, from its library, and the learner's own record, read once. */
 async function poolAndHistory(deps: StudyDeps, actor: Actor, scope: StudyScope, kind: StudyKind) {
-  await checkScope(deps, actor, scope);
-  const pool = await deps.questions.studyPool(actor.accountId, {
+  const library = await libraryOf(deps, actor, scope);
+  const pool = await deps.questions.studyPool(library, {
     ...scope,
     flaggedOnly: kind === 'flagged' || scope.flaggedOnly === true,
   });
   const history = await deps.sessions.attemptHistory(actor.accountId);
-  const sameAs = await deps.questions.sameAsOf(actor.accountId, [...history.keys()]);
+  const sameAs = await deps.questions.sameAsOf(library, [...history.keys()]);
   return { pool, history: withSameQuestions(pool, history, sameAs) };
 }
 
@@ -60,8 +55,13 @@ export async function preview(deps: StudyDeps, actor: Actor, scope: StudyScope, 
 
 /** The tags the scope's questions have, with counts, and how many have none (M42). */
 export async function facets(deps: StudyDeps, actor: Actor, scope: StudyScope) {
-  await checkScope(deps, actor, scope);
-  return deps.questions.facetsOf(actor.accountId, scope);
+  return deps.questions.facetsOf(await libraryOf(deps, actor, scope), scope);
+}
+
+/** The books of the scope's banks, from whichever library they are (M43). */
+export async function books(deps: StudyDeps, actor: Actor, bankIds: readonly string[]) {
+  const library = await libraryOf(deps, actor, { bankIds: [...bankIds] });
+  return { books: await deps.questions.booksOf(library, bankIds) };
 }
 
 /** The questions a new session asks, with the real Smart Mix counts when it is one. */
@@ -122,21 +122,45 @@ function timingOf(timing: ExamTiming, now: Date) {
  * Starts a session (FR-12-001, FR-12-002): with fewer questions than asked it is refused with
  * the number available, so the owner chooses; it never fills up by repeating (FR-14-006).
  */
-export async function startSession(deps: StudyDeps, actor: Actor, request: StartSessionRequest) {
-  const { picks, mix } = await pickQuestions(deps, actor, request);
+/** What a new session holds: its questions in order, and how it runs. */
+export interface SessionPlan {
+  scope: StartSessionRequest['scope'];
+  mode: StartSessionRequest['mode'];
+  kind: StudyKind;
+  timing?: ExamTiming | undefined;
+  picks: readonly { q: PoolQuestion; reason: Snapshot['reason'] }[];
+  mix?: unknown;
+  shares?: StartSessionRequest['shares'];
+}
+
+/** Opens a session over chosen questions, each snapshotted now; returns its id. */
+export async function openSession(deps: StudyDeps, actor: Actor, plan: SessionPlan) {
+  const library = await libraryOf(deps, actor, plan.scope);
   const id = deps.newId();
-  const items = picks.map((p) => ({ questionId: p.q.id, snapshot: snapshotOf(p.q, p.reason) }));
+  const items = plan.picks.map((p) => ({
+    questionId: p.q.id,
+    snapshot: snapshotOf(p.q, p.reason),
+  }));
   const now = deps.clock.now();
+  const { mix } = plan;
   await deps.sessions.createSession({
     id,
     ownerId: actor.accountId,
-    mode: request.mode,
-    kind: request.kind,
-    scope: { ...request.scope, ...(mix ? { mix, shares: request.shares ?? DEFAULT_SHARES } : {}) },
+    libraryOwnerId: library === actor.accountId ? null : library,
+    mode: plan.mode,
+    kind: plan.kind,
+    scope: { ...plan.scope, ...(mix ? { mix, shares: plan.shares ?? DEFAULT_SHARES } : {}) },
     now,
     items,
-    ...(request.mode === 'exam' ? { timing: timingOf(request.timing, now) } : {}),
+    ...(plan.mode === 'exam' && plan.timing ? { timing: timingOf(plan.timing, now) } : {}),
   });
+  return id;
+}
+
+export async function startSession(deps: StudyDeps, actor: Actor, request: StartSessionRequest) {
+  const { picks, mix } = await pickQuestions(deps, actor, request);
+  const timing = request.mode === 'exam' ? request.timing : undefined;
+  const id = await openSession(deps, actor, { ...request, timing, picks, mix });
   return getSession(deps, actor, id);
 }
 

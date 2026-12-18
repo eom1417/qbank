@@ -2,6 +2,9 @@ import { localEn } from './catalog-local-en.js';
 import { reviewEn } from './catalog-review-en.js';
 import { duplicatesEn } from './catalog-duplicates-en.js';
 import { studyEn } from './catalog-study-en.js';
+import { goalsEn } from './catalog-goals-en.js';
+import { roundsEn } from './catalog-rounds-en.js';
+import { invitesEn } from './catalog-invites-en.js';
 import { scopeEn } from './catalog-scope-en.js';
 import { examEn } from './catalog-exam-en.js';
 import { planEn } from './catalog-plan-en.js';
@@ -33,6 +36,9 @@ export const en = {
   ...reviewEn,
   ...duplicatesEn,
   ...studyEn,
+  ...invitesEn,
+  ...goalsEn,
+  ...roundsEn,
   ...scopeEn,
   ...examEn,
   ...planEn,

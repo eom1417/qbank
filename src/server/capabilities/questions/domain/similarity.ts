@@ -97,6 +97,13 @@ export function sameAnsweredKey(
   return [exactKey(question), ...right].join('\u0001');
 }
 
+/**
+ * A question's identity among the copies of one draw (M43): copies of the same answered question
+ * (`sameAs`) are one; a question that may differ (another key, a picture, a case) is only itself.
+ */
+export const copyKeyOf = (question: { id: string; sameAs: string | null }): string =>
+  question.sameAs ?? question.id;
+
 export function jaccard(a: ReadonlySet<string>, b: ReadonlySet<string>): number {
   let shared = 0;
   for (const word of a) if (b.has(word)) shared += 1;

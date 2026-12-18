@@ -9,6 +9,7 @@ import {
   picturesWithExplanation,
   type Snapshot,
 } from '../../exam-rules/index.js';
+import { audienceOf, solutionShown } from '../domain/session-view.js';
 import type { StudyDeps } from './deps.js';
 import { noteDifficulty } from './difficulty.js';
 import { getSession, ownedSession } from './sessions.js';
@@ -20,13 +21,6 @@ async function itemAt(deps: StudyDeps, actor: Actor, sessionId: string, position
   if (!item) throw notFound();
   return { session, item, total: items.length };
 }
-
-/**
- * When the solution may be seen: in Tutor once this item is answered (FR-12-003), in an exam
- * only after it was submitted (FR-13-006, FR-07-010, UAT-051).
- */
-const solutionShown = (session: SessionRow, item: ItemRow) =>
-  session.mode === 'exam' ? session.status === 'finished' : item.answered_at !== null;
 
 function changeableNow(deps: StudyDeps, session: SessionRow, item: ItemRow) {
   if (session.mode === 'tutor') return item.answered_at === null;
@@ -63,7 +57,7 @@ async function toItem(
   const [mark] = item.question_id
     ? await deps.questions.marksOf(actor.accountId, [item.question_id])
     : [];
-  const pictures = picturesBeforeReveal(snapshot, 'owner');
+  const pictures = picturesBeforeReveal(snapshot, audienceOf(session));
   const shown = solutionShown(session, item);
 
   return {

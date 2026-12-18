@@ -19,7 +19,7 @@ export const skinOf = (value: string): Skin => Skin.catch(DEFAULT_SKIN).parse(va
 /** When the source explanation is shown in Tutor mode (FR-22-001). */
 const ExplanationMode = z.enum(['after_answer', 'on_request']);
 
-const Email = z.string().trim().toLowerCase().pipe(z.email()).pipe(z.string().max(254));
+export const Email = z.string().trim().toLowerCase().pipe(z.email()).pipe(z.string().max(254));
 const NewPassword = z.string().min(10).max(200);
 const DisplayName = z.string().trim().min(1).max(80);
 const SessionSize = z.number().int().min(1).max(200);

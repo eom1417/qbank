@@ -9,7 +9,13 @@ import { StudyNoteCard } from '../review/StudyNoteCard.js';
 type Solution = NonNullable<ItemResponse['solution']>;
 
 /** After the answer: right or not, the right answer, and the book's explanation (FR-12-004). */
-export function SolutionView({ solution }: { solution: Solution }) {
+export function SolutionView({
+  solution,
+  pictureUrl,
+}: {
+  solution: Solution;
+  pictureUrl(id: string): string;
+}) {
   const { t } = useI18n();
   const { state } = useSession();
   // The owner's choice (FR-22-001): the book's explanation at once, or only when asked for.
@@ -24,7 +30,7 @@ export function SolutionView({ solution }: { solution: Solution }) {
         startOpen={mode === 'after_answer'}
         emptyText={t('study.explanation.none')}
       />
-      <PictureGrid ids={solution.pictureIds} pictureUrl={(id) => `/api/media/${id}`} />
+      <PictureGrid ids={solution.pictureIds} pictureUrl={pictureUrl} />
       <StudyNoteCard note={solution.studyNote} />
     </Stack>
   );

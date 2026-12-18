@@ -6,6 +6,8 @@ import type { Snapshot } from '../../exam-rules/index.js';
 export interface NewSession {
   id: string;
   ownerId: string;
+  /** The library's owner when the learner studies banks they were invited to (M43). */
+  libraryOwnerId?: string | null;
   mode: 'tutor' | 'exam';
   kind: StudyKind;
   scope: unknown;
@@ -27,6 +29,7 @@ async function createSession(db: Db, session: NewSession) {
       .values({
         id: session.id,
         owner_id: session.ownerId,
+        library_owner_id: session.libraryOwnerId ?? null,
         mode: session.mode,
         kind: session.kind,
         scope: JSON.stringify(session.scope),
@@ -279,6 +282,18 @@ async function forgetQuestions(db: Db, ownerId: string, questionIds: readonly st
 }
 
 /** Owner-scoped store of study sessions and their answered items (M9). */
+/** How many questions the account answered in [from, to) (M44 weekly goal). */
+export async function answeredBetween(db: Db, ownerId: string, from: Date, to: Date) {
+  const row = await db
+    .selectFrom('study_item')
+    .select((eb) => eb.fn.countAll<string>().as('n'))
+    .where('owner_id', '=', ownerId)
+    .where('answered_at', '>=', from)
+    .where('answered_at', '<', to)
+    .executeTakeFirstOrThrow();
+  return Number(row.n);
+}
+
 export function createSessionRepository(db: Db) {
   const update = (ownerId: string, id: string, changes: Record<string, unknown>) =>
     db

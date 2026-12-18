@@ -1,12 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { SourceListResponse } from '../../../contracts/sources.js';
+import type { BooksResponse } from '../../../contracts/study-invites.js';
 import type { FacetsResponse, StudyScope } from '../../../contracts/study.js';
 import { isSystemTag } from '../../../contracts/medical-systems.js';
-import { fetchTags } from '../library/taxonomy-api.js';
-import { fetchSources } from '../sources/api.js';
-import { fetchFacets } from './api.js';
+import { fetchBooks, fetchFacets } from './api.js';
 
-type Source = SourceListResponse['sources'][number];
+type Book = BooksResponse['books'][number];
 /** A tag the chosen scope holds, with how many of its questions it is on. */
 interface TagChoice {
   id: string;
@@ -16,21 +14,17 @@ interface TagChoice {
 /** "none" stands for the books whose year is not known. */
 export type YearChoice = number | 'none';
 
-/** The question books of the chosen banks (an answer-key file holds no questions to study). */
+/** The question books of the chosen banks, from whichever library they are (M42, M43). */
 function useBooks(bankIds: readonly string[]) {
-  const [books, setBooks] = useState<Source[]>([]);
+  const [books, setBooks] = useState<Book[]>([]);
   useEffect(() => {
     let active = true;
-    Promise.all(
-      bankIds.map((id) =>
-        fetchSources(id).then(
-          (r) => r.sources,
-          () => [],
-        ),
-      ),
-    ).then(
-      (lists) => active && setBooks(lists.flat().filter((s) => s.sourceType !== 'answer_key')),
-    );
+    if (bankIds.length === 0) setBooks([]);
+    else
+      fetchBooks(bankIds).then(
+        (r) => active && setBooks(r.books),
+        () => active && setBooks([]),
+      );
     return () => {
       active = false;
     };
@@ -40,7 +34,7 @@ function useBooks(bankIds: readonly string[]) {
 
 /** The books chosen by name and by year together; null when the years match no chosen book. */
 export function chosenSources(
-  books: readonly Source[],
+  books: readonly Book[],
   sourceIds: readonly string[],
   years: readonly YearChoice[],
 ) {
@@ -53,13 +47,6 @@ export function chosenSources(
 /** The tags the chosen banks and books hold, split into systems and topics (M42). */
 function useTagChoices(scope: StudyScope | null) {
   const [facets, setFacets] = useState<FacetsResponse>({ tags: [], untagged: 0 });
-  const [names, setNames] = useState(new Map<string, string>());
-  useEffect(() => {
-    fetchTags().then(
-      (r) => setNames(new Map(r.tags.map((t) => [t.id, t.name]))),
-      () => {},
-    );
-  }, []);
   useEffect(() => {
     let active = true;
     if (scope)
@@ -74,14 +61,14 @@ function useTagChoices(scope: StudyScope | null) {
   }, [scope]);
   return useMemo(() => {
     const all: TagChoice[] = facets.tags
-      .flatMap((t) => (names.has(t.id) ? [{ ...t, name: names.get(t.id) ?? '' }] : []))
+      .filter((t) => t.name !== '')
       .sort((a, b) => a.name.localeCompare(b.name));
     return {
       systems: all.filter((t) => isSystemTag(t.name)),
       topics: all.filter((t) => !isSystemTag(t.name)),
       untagged: facets.untagged,
     };
-  }, [facets, names]);
+  }, [facets]);
 }
 
 /** The chosen ids still held; the same array when none is dropped, so no render loops. */

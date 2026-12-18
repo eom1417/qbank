@@ -14,6 +14,7 @@ import { createInsights } from './adapters/insights.js';
 import { createPortability, type RestoredQuestion } from './adapters/portability.js';
 import { searchQuestions, type SearchFilter } from './adapters/search.js';
 import { placedPicturesById } from './adapters/placed-pictures.js';
+import { booksOf } from './adapters/library-choices.js';
 import {
   createMarkRepository,
   facetsOf,
@@ -23,6 +24,7 @@ import {
 } from './adapters/study-pool.js';
 import { detectDuplicates } from './use-cases/duplicates.js';
 import type { ImportedQuestion } from './domain/imported.js';
+export { copyKeyOf } from './domain/similarity.js';
 import type { Place } from './adapters/question-writes.js';
 import { createNoteRepository } from './adapters/note-repository.js';
 import { createReportRepository } from './adapters/report-repository.js';
@@ -109,6 +111,9 @@ function sharedInterface(settings: QuestionsSettings, deps: Deps) {
     studyPool: (ownerId: string, filter: PoolFilter) => studyPool(settings.db, ownerId, filter),
     sameAsOf: (ownerId: string, ids: readonly string[]) => sameAsOf(settings.db, ownerId, ids),
     facetsOf: (ownerId: string, filter: PoolFilter) => facetsOf(settings.db, ownerId, filter),
+    /** The question books of these banks, with their years (M42, M43). */
+    booksOf: (ownerId: string, bankIds: readonly string[]) =>
+      booksOf(settings.db, ownerId, bankIds),
     /** Pictures of these questions by placement, with their shared cases (M34). */
     placedPicturesOf: (ownerId: string, questionIds: readonly string[]) =>
       placedPicturesById(settings.db, ownerId, questionIds),
