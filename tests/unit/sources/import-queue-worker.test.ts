@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { JobRow } from '../../../src/server/capabilities/sources/adapters/import-repository.js';
 import type { SourcesDeps } from '../../../src/server/capabilities/sources/use-cases/deps.js';
 import { createImportWorker } from '../../../src/server/capabilities/sources/worker.js';
-import { LEASE_MS } from '../../../src/server/capabilities/sources/use-cases/run-import.js';
+import { LEASE_MS } from '../../../src/server/capabilities/sources/use-cases/read-pages.js';
 
 /** The worker's dependencies around a fake job store. */
 const depsWith = (imports: object, workers: number) =>

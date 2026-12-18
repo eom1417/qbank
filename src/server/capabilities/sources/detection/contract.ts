@@ -75,6 +75,8 @@ export interface LineRole {
   confidence: number;
   /** Set by the AI step: the role came from the model, not the rules. */
   byModel?: boolean;
+  /** A printed "Question: N" after the options names the question just read (DEC-54). */
+  refers?: boolean;
 }
 
 /** Step 4 output: a question as line ids, before any text is joined. */
@@ -116,7 +118,9 @@ export type CheckId =
   /** A printed answer no question holds: its question was lost or misread (A1). */
   | 'answer_unowned'
   /** A numbered list in an explanation goes on as the next question's label (A1). */
-  | 'list_into_question';
+  | 'list_into_question'
+  /** A number the map's section prints in its range has no question here (DEC-54 §4). */
+  | 'expected_question';
 
 /** Step 5 output: one place the detection is not sure of, with its lines. */
 export interface Doubt {
@@ -144,7 +148,7 @@ export interface Detection {
 
 /** The detection's seven steps (M39 §5), then the AI work on the saved questions (M41). */
 export type StepId =
-  'inspect' | 'read' | 'roles' | 'link' | 'check' | 'assist' | 'save' | EnhanceStepId;
+  'inspect' | 'map' | 'read' | 'roles' | 'link' | 'check' | 'assist' | 'save' | EnhanceStepId;
 
 /** One step per improvement the owner may choose (M41): each says what it did, or why not. */
 export type EnhanceStepId =

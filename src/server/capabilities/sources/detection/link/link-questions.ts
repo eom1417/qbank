@@ -1,4 +1,5 @@
 import type { DraftQuestion, FileLines, LineRole } from '../contract.js';
+import { noGuide, type GuideAt } from '../../domain/document-map/guide.js';
 import { assemble } from './assemble.js';
 import { attachMedia, type MediaRender } from './media.js';
 
@@ -11,6 +12,7 @@ export async function linkQuestions(
   file: FileLines,
   roles: LineRole[],
   render?: MediaRender,
+  guide: GuideAt = noGuide,
 ): Promise<DraftQuestion[]> {
-  return attachMedia(fileName, file, roles, assemble(file, roles), render);
+  return attachMedia(fileName, file, roles, assemble(file, roles, guide), render);
 }

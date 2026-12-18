@@ -1,11 +1,8 @@
 import { runStep } from '../detection/progress.js';
-import type { OnStep } from '../detection/contract.js';
-import type { SourceLanguage } from '../../../../contracts/sources.js';
+import type { OnStep, StepReport } from '../detection/contract.js';
 import type { ImportStage } from '../../../platform/db/schema.js';
 import type { JobRow, PageRow, SourceRow } from '../adapters/import-repository.js';
-import { readScan, readTextLayer } from '../adapters/readers.js';
 import type { PageText } from '../domain/page.js';
-import { hasUnreadableText, repairWithOcr } from '../domain/repair.js';
 import { screenQuestions, type PageReading } from '../domain/screening.js';
 import type { SourcesDeps } from './deps.js';
 import { applyAnswerFile } from './apply-answer-file.js';
@@ -22,71 +19,11 @@ import {
 import { aiFailed, readKeeping } from './pipeline-stops.js';
 import { keepBlocks, tierOf } from './pipeline-report.js';
 import { stepRecorder } from './import-steps.js';
-import { enhanceOf, jobMay, jobPermits } from './job-permits.js';
+import { jobMay, jobPermits } from './job-permits.js';
 import { revokedKey } from '../adapters/measurements.js';
-
-/** A page with fewer words than this has no usable text layer: it is read as a scan. */
-const MIN_TEXT_WORDS = 6;
-/** OCR that finds fewer words than this could not read the page: it is reported, not guessed. */
-const MIN_OCR_WORDS = 3;
-/** How long a worker owns a job between heartbeats; a crashed worker's job is taken again. */
-export const LEASE_MS = 10 * 60_000;
-
-type PageResult = Pick<PageRow, 'status' | 'reading' | 'warning'> & { page: PageText };
-
-/** Reads one page: its text layer, or OCR when it is a scan (FR-05-001), never a guess (FR-23-002). */
-async function readPage(
-  file: string,
-  pageNo: number,
-  text: PageText | undefined,
-  language: SourceLanguage,
-): Promise<PageResult> {
-  if (text && text.words.length >= MIN_TEXT_WORDS) {
-    const page = hasUnreadableText(text)
-      ? repairWithOcr(text, await readScan(file, pageNo, language))
-      : text;
-    return { status: 'done', reading: 'text', warning: null, page };
-  }
-  const page = await readScan(file, pageNo, language);
-  if (page.words.length < MIN_OCR_WORDS)
-    return { status: 'unreadable', reading: 'ocr', warning: 'unreadable_page', page };
-  return { status: 'done', reading: 'ocr', warning: 'ocr', page };
-}
-
-const heartbeat = (deps: SourcesDeps) => ({
-  updated_at: deps.clock.now(),
-  locked_until: new Date(deps.clock.now().getTime() + LEASE_MS),
-});
-
-/** Stage 1: every page of the range not read yet, with a checkpoint after each (M4.7). */
-async function readPages(deps: SourcesDeps, job: JobRow, source: SourceRow, file: string) {
-  const done = new Set((await deps.imports.pages(job.id)).map((page) => page.page_no));
-  const range = { from: source.page_from, to: source.page_to };
-  const textLayer = await readTextLayer(file, range).catch(() => [] as PageText[]);
-  const textOf = new Map(textLayer.map((page) => [page.page, page]));
-  for (let pageNo = range.from; pageNo <= range.to; pageNo++) {
-    if (done.has(pageNo)) continue;
-    const result = await readPage(file, pageNo, textOf.get(pageNo), source.language).catch(
-      (): PageResult => ({
-        status: 'failed',
-        reading: 'text',
-        warning: 'read_failed',
-        page: { page: pageNo, width: 0, height: 0, words: [] },
-      }),
-    );
-    const { page, ...checkpoint } = result;
-    await deps.imports.savePage({
-      job_id: job.id,
-      page_no: pageNo,
-      ...checkpoint,
-      content: JSON.stringify(page),
-    });
-    await deps.imports.update(job.id, {
-      pages_done: await deps.imports.countPages(job.id),
-      ...heartbeat(deps),
-    });
-  }
-}
+import type { DocumentMap } from '../../../../contracts/document-map.js';
+import { mapFirst } from './map-first.js';
+import { heartbeat, readPages } from './read-pages.js';
 
 function finalStage(pages: readonly PageRow[], review: number, aiOutcome: string): ImportStage {
   const read = pages.filter((page) => page.status !== 'failed');
@@ -159,11 +96,21 @@ async function countsOf(deps: SourcesDeps, job: JobRow, pages: PageRow[], found:
   return { review, stage: (aiOutcome: string) => finalStage(pages, review, aiOutcome), found };
 }
 
+/** The map made first (none for an answer file or a legacy read) and its step's report. */
+type Mapped = { map: DocumentMap | null; steps: StepReport[] };
+
+/** Whole-page AI reading (M33) is the detection with the AI on its doubts since M39. */
+const detectedBy = (job: JobRow) =>
+  job.ai_mode === 'pipeline' || (job.ai_mode === 'read' && !!job.ai_provider_id);
+
 /** Stages 2–4 for a question source: the job's final counts and stage. */
-async function questionsOutcome(deps: SourcesDeps, job: JobRow, source: SourceRow, file: string) {
-  // Whole-page AI reading (M33) is the detection with the AI on its doubts since M39.
-  const detected = job.ai_mode === 'pipeline' || (job.ai_mode === 'read' && !!job.ai_provider_id);
-  if (detected) return pipelineOutcome(deps, job, source, file);
+async function questionsOutcome(
+  deps: SourcesDeps,
+  job: JobRow,
+  source: SourceRow,
+  { file, mapped }: { file: string; mapped: Mapped },
+) {
+  if (detectedBy(job)) return pipelineOutcome(deps, job, source, { file, mapped });
   const { pages, questions, aiOutcome } = await extractAndSave(deps, job, source, file);
   const counts = await countsOf(deps, job, pages, questions.length);
   const stage = counts.stage(aiOutcome);
@@ -263,29 +210,34 @@ const readingsOf = (rows: readonly PageRow[]) =>
   );
 
 /** What the reading of a job may ask its AI (A2), how it maps the file (B), and its card. */
-function readingChoices(deps: SourcesDeps, job: JobRow, rows: PageRow[]) {
+function readingChoices(deps: SourcesDeps, job: JobRow, rows: PageRow[], mapped: Mapped) {
   const permits = jobPermits(job);
   const assistUses = { detect: jobMay(permits, 'detect'), ocr: jobMay(permits, 'ocr') };
   return {
-    onStep: stepRecorder(deps, job.id),
+    onStep: stepRecorder(deps, job.id, mapped.steps),
     captureAi: assistUses.detect || assistUses.ocr,
     assistUses,
     answerAi: jobMay(permits, 'marks'),
     recoverAi: jobMay(permits, 'recover'),
-    mapping: { strategy: enhanceOf(job).mapping ?? 'local', ai: jobMay(permits, 'map') },
+    map: mapped.map,
     sourcePages: contentOf(rows, ['done', 'unreadable']),
   };
 }
 
 /** M34: a question source read by the pipeline with the user's AI (Z4, Q16). */
-async function pipelineOutcome(deps: SourcesDeps, job: JobRow, source: SourceRow, file: string) {
+async function pipelineOutcome(
+  deps: SourcesDeps,
+  job: JobRow,
+  source: SourceRow,
+  { file, mapped }: { file: string; mapped: Mapped },
+) {
   await setStage(deps, job, 'extracting');
   const lessons = await lessonsForJob(deps, job);
   if (!lessons) return aiFailed('ai_not_ready', 'not_ready');
   const rows = await deps.imports.pages(job.id);
   const readings = readingsOf(rows);
   const pages = { from: source.page_from, to: source.page_to };
-  const steps = readingChoices(deps, job, rows);
+  const steps = readingChoices(deps, job, rows, mapped);
   const reading = await readKeeping(deps, job, lessons, { file, pages, readings, ...steps });
   if (reading === null) return null;
   if ('failed' in reading) return reading.failed;
@@ -359,6 +311,14 @@ async function recheck(deps: SourcesDeps, job: JobRow, finish: Finish) {
   }
 }
 
+/** A book read by the detection is mapped first (DEC-54); an answer file or legacy read is not. */
+async function mappedFirst(deps: SourcesDeps, job: JobRow, source: SourceRow, file: string) {
+  if (source.answers_for_source_id || !detectedBy(job))
+    return { job, map: null, textLayer: null, steps: [] };
+  const lessons = jobMay(jobPermits(job), 'map') ? await lessonsForJob(deps, job) : null;
+  return mapFirst(deps, job, source, file, lessons);
+}
+
 /** Runs (or resumes) one import job to its end; failures are recorded on the job, never thrown. */
 export async function runImport(deps: SourcesDeps, job: JobRow): Promise<void> {
   const source = await deps.imports.findSource(job.owner_id, job.source_id);
@@ -375,10 +335,12 @@ export async function runImport(deps: SourcesDeps, job: JobRow): Promise<void> {
   const file = deps.blobs.pathOf(source.blob_key);
   try {
     await setStage(deps, job, 'reading');
-    await readPages(deps, job, source, file);
+    const mapped = await mappedFirst(deps, job, source, file);
+    const current = mapped.job;
+    await readPages(deps, current, source, { file, surveyed: mapped.textLayer });
     const outcome = source.answers_for_source_id
-      ? await answerFileOutcome(deps, job, source)
-      : await questionsOutcome(deps, job, source, file);
+      ? await answerFileOutcome(deps, current, source)
+      : await questionsOutcome(deps, current, source, { file, mapped });
     // A paused pipeline job keeps its stage and lease until its subscription renews (Q16).
     if (outcome === null) return;
     await finish(outcome);

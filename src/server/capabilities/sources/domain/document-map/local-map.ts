@@ -1,96 +1,91 @@
 import type { MappedPage, PageKind } from '../../../../../contracts/document-map.js';
-import type { FileLines, LineRole, Role } from '../../detection/contract.js';
 import { splitColumns } from '../columns.js';
+import type { Box, PageText } from '../page.js';
+import { pageSignals, type PageSignals } from './survey-signals.js';
 
-// B (DEC-49): the local map, from what the M39 reading already found: each line's role, where its
-// words came from, and the page's pictures. No page is read again and nothing is sent anywhere.
+// DEC-54 §3.1–3.2: the pages as the survey saw them, before any detailed reading. Text pages are
+// read from their own words; a scanned page from the OCR of the map's sample, or lent the kind
+// of the nearest sampled page of its run. Nothing is sent anywhere.
 
-/** Roles that make a page a page of questions. */
-const QUESTION_ROLES: ReadonlySet<Role> = new Set(['label', 'stem', 'option', 'answer']);
-/** A kind takes the page when its lines are at least this share of the page's own lines. */
-const MAJORITY = 0.5;
-/** Two kinds each at least this share make a mixed page. */
-const SHARE = 0.25;
-
-type Counts = Map<string, number>;
-
-function countsOf(roles: readonly Role[]): Counts {
-  const counts: Counts = new Map();
-  for (const role of roles) {
-    const group = QUESTION_ROLES.has(role) ? 'questions' : role;
-    counts.set(group, (counts.get(group) ?? 0) + 1);
-  }
-  return counts;
+/** What the survey gathered: text-layer words, pictures, scanned pages and the sample read. */
+export interface Survey {
+  pages: PageText[];
+  pictures: ReadonlyMap<number, readonly Box[]>;
+  /** Pages with no usable text layer (their words come from OCR). */
+  scanned: ReadonlySet<number>;
+  /** Scanned pages read by OCR for the map (their words are in `pages`). */
+  sampled: ReadonlySet<number>;
 }
 
-const BY_ROLE: Readonly<Record<string, PageKind>> = {
-  questions: 'questions',
-  key_table: 'answer_key',
-  explanation: 'explanations',
-  case: 'cases',
-  note: 'notes',
-};
+/** Key lines on this many lines make a page of an answer key. */
+const KEY_LINES = 3;
+/** "12. B) …" openings on this many lines (and no options) make an answer section. */
+const OPENINGS = 2;
 
-/** The kind the ranked role groups give: one majority, two strong ones, or none. */
-function kindOfRanked(ranked: readonly [string, number][], total: number, page: number): PageKind {
-  const [top, second] = ranked;
-  if (!top) return 'unknown';
-  const share = (n: number) => n / total;
-  if (second && share(second[1]) >= SHARE && share(top[1]) < MAJORITY + SHARE) return 'mixed';
-  const byRole = share(top[1]) >= MAJORITY ? BY_ROLE[top[0]] : undefined;
-  if (byRole) return byRole;
-  return top[0] === 'heading' && page <= 2 ? 'cover' : 'unknown';
+/** The page's kind from its own signals; prose alone is notes (it carries on a section). */
+export function kindOfSignals(signals: PageSignals, pictures: number): PageKind {
+  if (signals.lines === 0) return pictures > 0 ? 'unknown' : 'blank';
+  if (signals.keyHeading || signals.keyLines >= KEY_LINES) return 'answer_key';
+  const options = Object.values(signals.options).reduce((n, c) => n + c, 0);
+  if (signals.openings >= OPENINGS && options === 0) return 'explanations';
+  const asks = signals.prefixed.length + signals.refs + options + signals.answers;
+  if (asks > 0) return 'questions';
+  return 'notes';
 }
 
-/** The page's kind from its lines' roles (filler aside), its number and its pictures. */
-export function kindOf(roles: readonly Role[], page: number, pictures: number): PageKind {
-  const own = roles.filter((role) => role !== 'filler');
-  if (own.length === 0) return pictures > 0 ? 'unknown' : 'blank';
-  const ranked = [...countsOf(own)].sort((a, b) => b[1] - a[1]);
-  return kindOfRanked(ranked, own.length, page);
+function readingOf(survey: Survey, page: PageText, pictures: number): MappedPage['reading'] {
+  if (survey.scanned.has(page.page)) return 'ocr';
+  if (page.words.length === 0) return pictures > 0 ? 'ocr' : 'none';
+  return pictures > 0 ? 'mixed' : 'text';
 }
 
-function readingOf(sources: readonly string[]): MappedPage['reading'] {
-  const text = sources.includes('text');
-  const ocr = sources.includes('ocr') || sources.includes('picture');
-  if (text && ocr) return 'mixed';
-  if (text) return 'text';
-  return ocr ? 'ocr' : 'none';
-}
-
-function numbersOf(roles: readonly LineRole[]): MappedPage['numbers'] {
-  const numbers = roles.flatMap((role) =>
-    role.role === 'label' && role.number !== undefined ? [role.number] : [],
-  );
+/** Printed numbers that open questions: labels, or bare numbers in a book that prints no labels. */
+const numbersOf = (signals: PageSignals, prefixedBook: boolean): MappedPage['numbers'] => {
+  const numbers = prefixedBook ? signals.prefixed : signals.bare;
   const [first] = numbers;
   const last = numbers.at(-1);
   return first === undefined || last === undefined ? null : { first, last };
+};
+
+/** A scanned page not read for the map: the kind of the nearest page of its run that was. */
+function lend(pages: MappedPage[], survey: Survey): MappedPage[] {
+  return pages.map((page) => {
+    if (!survey.scanned.has(page.page) || survey.sampled.has(page.page)) return page;
+    const near = pages
+      .filter((other) => survey.sampled.has(other.page))
+      .filter((other) => runOf(survey, other.page) === runOf(survey, page.page))
+      .sort((a, b) => Math.abs(a.page - page.page) - Math.abs(b.page - page.page))[0];
+    return near ? { ...page, kind: near.kind, evidence: 'lent' } : { ...page, evidence: 'lent' };
+  });
 }
 
-/** Every page of the read range with what the local reading saw on it. */
-export function localPages(file: FileLines, roles: readonly LineRole[]): MappedPage[] {
-  const roleOf = new Map(roles.map((role) => [role.line, role]));
-  const unitsOf = new Map(file.units.pages.map((units) => [units.size.page, units.units]));
-  return file.pages.map((text) => {
-    const lines = file.lines.filter((line) => line.page === text.page);
-    const pageRoles = lines.flatMap((line) => roleOf.get(line.id) ?? []);
-    const units = unitsOf.get(text.page) ?? [];
-    const images = units.filter((u) => u.kind === 'image' && u.imageClass !== 'handwriting');
-    const tables = images.filter((unit) => unit.imageClass === 'table').length;
-    const pictures = images.length - tables;
+/** The first page of the run of consecutive scanned pages `page` is in. */
+export function runOf(survey: Survey, page: number): number {
+  let first = page;
+  while (survey.scanned.has(first - 1)) first -= 1;
+  return first;
+}
+
+/** Every page of the survey with what its own words say, and the signals behind it. */
+export function localPages(survey: Survey): { pages: MappedPage[]; signals: PageSignals[] } {
+  const signals = survey.pages.map((page) =>
+    pageSignals(page, survey.pictures.get(page.page) ?? []),
+  );
+  const prefixedBook = signals.reduce((n, s) => n + s.prefixed.length, 0) >= 2;
+  const pages = survey.pages.map((page, index): MappedPage => {
+    const own = signals[index] as PageSignals;
+    const pictures = survey.pictures.get(page.page)?.length ?? 0;
     return {
-      page: text.page,
-      kind: kindOf(
-        pageRoles.map((role) => role.role),
-        text.page,
-        images.length,
-      ),
-      columns: Math.min(4, splitColumns(text, text.words).length),
-      reading: readingOf(lines.map((line) => line.source)),
-      numbers: numbersOf(pageRoles),
+      page: page.page,
+      kind: kindOfSignals(own, pictures),
+      columns: Math.min(4, Math.max(1, splitColumns(page, page.words).length)),
+      reading: readingOf(survey, page, pictures),
+      numbers: numbersOf(own, prefixedBook),
       pictures,
-      tables,
-      by: 'local' as const,
+      tables: 0,
+      by: 'local',
+      evidence: 'read',
     };
   });
+  return { pages: lend(pages, survey), signals };
 }

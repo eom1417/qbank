@@ -37,6 +37,7 @@ export const pipelineEn = {
     "The options can't be shown as they are: the book's explanation or an answer line is in them, or a table lost its headers",
   'review.reason.unread_question_text':
     'Text shaped like a question after this one was not read; a question may be missing',
+  'import.step.map': 'Mapping the book',
   'import.step.inspect': 'Inspecting the file',
   'import.step.read': 'Reading the text',
   'import.step.roles': 'Finding the roles',

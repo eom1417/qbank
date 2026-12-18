@@ -8,6 +8,11 @@ import { inQuestion, roleOf, type Walk } from './walk.js';
 /** Filler, the reader's notes, exam tags and section headings (a heading ends the question). */
 export function pageRole(walk: Walk, line: Line, signals: Signals): LineRole | null {
   if (signals.filler) return roleOf(line, 'filler', 0.9);
+  if (signals.ref !== null) {
+    // The map's printed reference: it names the question just read, and opens none (DEC-54).
+    walk.last = signals.ref;
+    return roleOf(line, 'filler', 0.9, { number: signals.ref, refers: true });
+  }
   if (signals.note) return roleOf(line, 'note', 0.95);
   if (signals.tag) return roleOf(line, 'tag', 0.9);
   if (!signals.heading) return null;

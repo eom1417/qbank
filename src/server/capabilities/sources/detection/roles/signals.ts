@@ -17,6 +17,7 @@ import { isTagLine } from '../../domain/pipeline/tags.js';
 import { isSectionLine } from '../../domain/questions.js';
 import { dropRunningLines } from '../../domain/running-lines.js';
 import type { FileLines, Line } from '../contract.js';
+import { noGuide, type GuideAt } from '../../domain/document-map/guide.js';
 import { firstWordGap, toTextLine, type Measure } from './geometry.js';
 
 // M39 step 3: what each line says on its own, before its place in the file decides its role.
@@ -32,6 +33,8 @@ export interface Signals {
   doubtful: boolean;
   explanation: boolean;
   label: QuestionLabel | null;
+  /** A printed "Question: N" the map says names the question just read (DEC-54), or null. */
+  ref: number | null;
   option: OptionLabel | null;
   /** The text after a circled letter OCR read as a symbol ("@)Tricuspid"), or null. */
   circled: string | null;
@@ -101,6 +104,7 @@ function signalOf(line: Line, measure: Measure, filler: boolean): Signals {
     doubtful: isDoubtfulKey(text),
     explanation: explanationStart(text) !== null,
     label: questionNumber(text),
+    ref: null,
     option: optionLabel(text),
     circled: circledLabel(text),
     rowLetter: rowLetter(line, measure),
@@ -108,7 +112,26 @@ function signalOf(line: Line, measure: Measure, filler: boolean): Signals {
   };
 }
 
-export function signalsOf(file: FileLines, measure: Measure): Signals[] {
+/**
+ * A label as the map's section reads it (DEC-54 §4): in a section of printed labels a bare number
+ * is text (a list); in an unnumbered section a printed "Question: N" names the question before;
+ * in an answer section that answers a mapped chapter, a numbered line is an answer, never a label.
+ */
+function guided(signals: Signals, line: Line, guide: GuideAt): Signals {
+  const at = guide(line.page);
+  const label = signals.label;
+  if (!label || !at) return signals;
+  if (at.answersFor !== null) return { ...signals, label: null };
+  const pattern = at.pattern;
+  if (!pattern) return signals;
+  if (!label.prefixed && pattern.questionStart === 'prefixed') return { ...signals, label: null };
+  const refers = pattern.questionStart === 'unnumbered' && pattern.questionRef === 'after_options';
+  return refers && label.prefixed ? { ...signals, label: null, ref: label.number } : signals;
+}
+
+export function signalsOf(file: FileLines, measure: Measure, guide: GuideAt = noGuide): Signals[] {
   const filler = fillerIds(file);
-  return file.lines.map((line) => signalOf(line, measure, filler.has(line.id)));
+  return file.lines.map((line) =>
+    guided(signalOf(line, measure, filler.has(line.id)), line, guide),
+  );
 }

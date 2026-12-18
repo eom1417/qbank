@@ -22,7 +22,8 @@ const Facts = z.object({
   issues: z.array(DetectionIssue).default([]),
   assist: AssistFacts.nullish(),
   /** The document's map (B). */
-  map: DocumentMap.nullish(),
+  // A map stored before DEC-54 lacks its sections' patterns: the report says no map, not no facts.
+  map: DocumentMap.nullish().catch(null),
   /** The OCR the file was read with, so two readings can be compared. */
   ocr: z.object({ version: z.number(), threads: z.number() }).optional(),
 });
@@ -50,6 +51,7 @@ export async function keepBlocks(
 function summaryOf(map: DocumentMap): MapSummary {
   const kinds = new Map<MapSummary['kinds'][number]['kind'], number>();
   for (const page of map.pages) kinds.set(page.kind, (kinds.get(page.kind) ?? 0) + 1);
+  const questions = map.sections.filter((section) => section.kind === 'questions');
   return {
     strategy: map.strategy,
     kinds: [...kinds].map(([kind, pages]) => ({ kind, pages })),
@@ -57,6 +59,8 @@ function summaryOf(map: DocumentMap): MapSummary {
     restarts: map.sections.filter((section) => section.restarts).length,
     unmapped: map.unmapped,
     sampled: map.sampled.length,
+    patterned: questions.filter((section) => section.pattern !== null).length,
+    unresolved: questions.filter((section) => section.pattern === null).length,
   };
 }
 

@@ -166,6 +166,7 @@ export type LessonUsage = z.infer<typeof LessonUsage>;
  */
 export const StepReport = z.object({
   step: z.enum([
+    'map',
     'inspect',
     'read',
     'roles',

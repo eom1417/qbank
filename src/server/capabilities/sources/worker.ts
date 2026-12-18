@@ -1,7 +1,8 @@
 import type { JobRow } from './adapters/import-repository.js';
 import { ClaimLost } from './adapters/claim-fence.js';
 import type { SourcesDeps } from './use-cases/deps.js';
-import { LEASE_MS, runImport } from './use-cases/run-import.js';
+import { LEASE_MS } from './use-cases/read-pages.js';
+import { runImport } from './use-cases/run-import.js';
 
 /**
  * Erases originals whose stated period is over (DEC-13); their questions stay. The pipeline's
