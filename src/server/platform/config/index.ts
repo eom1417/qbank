@@ -57,6 +57,9 @@ const Env = z.object({
   QBANK_OPERATOR_NAME: z.preprocess(unsetIfBlank, z.string().trim().min(1).max(80).optional()),
   /** 'true': an upload is imported only with the user's AI, by the pipeline (Q7, Z4). */
   QBANK_IMPORT_REQUIRES_AI: z.preprocess(unsetIfBlank, z.enum(['true', 'false']).optional()),
+  /** The Python with the pinned Docling (document engine); unset keeps the page-reading lines. */
+  QBANK_DOCLING_PYTHON: z.preprocess(unsetIfBlank, z.string().min(1).optional()),
+  QBANK_DOCLING_SCRIPT: z.string().min(1).default('scripts/docling/convert.py'),
   /** Imports run at once, at most one per account (M31, B2). */
   QBANK_IMPORT_WORKERS: z.preprocess(
     unsetIfBlank,
@@ -123,6 +126,8 @@ export interface AppConfig {
     workers: number;
     /** An upload names the user's AI and reads by the pipeline, or is refused (Q7, Z4). */
     requiresAi: boolean;
+    /** The document engine (Docling): its Python and converter; null when not installed. */
+    docling: { python: string; script: string } | null;
   };
   /** Accounts mode only (DEC-40): who runs the server; both null on a local install. */
   operator: { email: string | null; name: string | null };
@@ -243,6 +248,9 @@ function importsOf(parsed: z.infer<typeof Env>): AppConfig['imports'] {
     originalRetentionDays: parsed.QBANK_ORIGINAL_RETENTION_DAYS,
     workers: parsed.QBANK_IMPORT_WORKERS,
     requiresAi: (parsed.QBANK_IMPORT_REQUIRES_AI ?? defaults.requiresAi) === 'true',
+    docling: parsed.QBANK_DOCLING_PYTHON
+      ? { python: parsed.QBANK_DOCLING_PYTHON, script: parsed.QBANK_DOCLING_SCRIPT }
+      : null,
   };
 }
 

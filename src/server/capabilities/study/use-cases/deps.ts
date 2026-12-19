@@ -5,16 +5,21 @@ import type { AccountContact } from '../../identity/index.js';
 import type { InviteRepository } from '../adapters/invite-repository.js';
 import type { RoundRepository } from '../adapters/round-repository.js';
 import type { SessionRepository } from '../adapters/session-repository.js';
+import type { StudyToolsRepository } from '../adapters/study-tools-repository.js';
 
 /** What study needs from the rest of the app, each through its public interface. */
 export interface StudyDeps {
   sessions: SessionRepository;
+  /** The learner's highlights and struck-out options (STU-04, STU-05). */
+  tools: StudyToolsRepository;
   questions: Pick<
     Questions,
     | 'studyPool'
     | 'sameAsOf'
     | 'facetsOf'
     | 'marksOf'
+    | 'setMark'
+    | 'addReport'
     | 'statusCounts'
     | 'qualityBySource'
     | 'reportedQuestionIds'

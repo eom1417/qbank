@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { PipelinePicture } from '../../../src/server/capabilities/sources/domain/pipeline/question.js';
 import {
-  EXPLANATION_WORDS,
   filterValue,
-  trimExplanation,
+  keptExplanationText,
 } from '../../../src/server/capabilities/sources/domain/pipeline/value-filter.js';
 import { pipelineQuestion } from '../../support/lesson-world.js';
 
@@ -34,23 +33,16 @@ const ids = (pictures: readonly PipelinePicture[]) => pictures.map((p) => p.unit
 describe('the explanation text', () => {
   it('keeps a short explanation exactly as printed', () => {
     const text = 'Line one.\n  Line two keeps   its spacing.';
-    expect(trimExplanation(text)).toBe(text);
-    expect(trimExplanation(null)).toBeNull();
-    expect(trimExplanation('   ')).toBeNull();
+    expect(keptExplanationText(text)).toBe(text);
+    expect(keptExplanationText(null)).toBeNull();
+    expect(keptExplanationText('   ')).toBeNull();
   });
 
-  it('cuts a long explanation at the last sentence end within the limit', () => {
-    const first = `${words(250)}.`;
-    const second = `${words(100, 'more')}.`;
-    const third = `${words(100, 'tail')}.`;
-    const kept = trimExplanation(`${first} ${second} ${third}`);
-    expect(kept).toBe(`${first} ${second}`);
-  });
-
-  it('cuts at a word boundary, never mid-word, when no sentence ends in time', () => {
-    const kept = trimExplanation(words(EXPLANATION_WORDS + 50, 'lengthy')) ?? '';
-    expect(kept.split(' ')).toHaveLength(EXPLANATION_WORDS);
-    expect(kept.endsWith('lengthy')).toBe(true);
+  it('never shortens a long explanation (DF-09: no word cap)', () => {
+    const long = `${words(250)}. ${words(300, 'more')}. ${words(200, 'tail')}.`;
+    expect(keptExplanationText(long)).toBe(long);
+    const question = pipelineQuestion('ABC', { explanation: long });
+    expect(filterValue(question).explanation).toBe(long);
   });
 });
 

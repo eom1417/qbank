@@ -4,7 +4,7 @@ import { isId } from '../../../platform/ids.js';
 import type { Actor } from '../../identity/index.js';
 import { canChange, isCorrect, secondsLeft } from '../../exam-rules/index.js';
 import type { StudyDeps } from './deps.js';
-import { itemAt, toItem } from './items.js';
+import { itemAt, refuseEliminated, toItem } from './items.js';
 import { ownedSession } from './sessions.js';
 import { submitSession } from './submission.js';
 
@@ -79,6 +79,7 @@ export async function saveChoice(
   );
   if (!chosen.every((letter) => letters.has(letter)))
     throw new AppError('validation_failed', { chosen: 'invalid_value' });
+  refuseEliminated(item, chosen);
   const key = { ownerId: actor.accountId, sessionId: ref.id, position: ref.position };
   await deps.sessions.saveChoice(key, [...new Set(chosen)].sort(), deps.clock.now());
   return toItem(deps, actor, await itemAt(deps, actor, ref.id, ref.position));

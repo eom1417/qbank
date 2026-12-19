@@ -75,7 +75,10 @@ function fillerIds(file: FileLines): Set<number> {
   const heights = new Map(file.pages.map((page) => [page.page, page.height]));
   const text = file.lines.map(toTextLine);
   const kept = new Set(dropRunningLines(text, heights));
-  return new Set(text.flatMap((line, index) => (kept.has(line) ? [] : [index])));
+  const running = (index: number) => !kept.has(text[index] as (typeof text)[number]);
+  return new Set(
+    file.lines.flatMap((line, index) => (line.furniture || running(index) ? [index] : [])),
+  );
 }
 
 /** A cell separator may be compact, but exceeds the row's ordinary spaces. */

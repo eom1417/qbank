@@ -16,6 +16,8 @@ export interface PageWord {
   font: string | null;
   /** OCR's own line id: words beside each other in two columns are not one line. */
   line?: string;
+  /** The PDF text layer's own line (MuPDF's index on the page), kept for the document engine. */
+  nativeLine?: number;
 }
 
 export interface PageText {

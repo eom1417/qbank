@@ -27,6 +27,8 @@ async function tutorSession(page: Page) {
   await page.getByRole('button', { name: 'أرسل إجابتي' }).click();
   await expect(page.getByText('الإجابة الصحيحة:')).toBeVisible();
   await page.getByRole('button', { name: 'أنهِ الجلسة' }).click();
+  await page.getByRole('button', { name: 'أنهِ الجلسة' }).click();
+  await page.getByRole('button', { name: 'نعم، أنهِ الآن' }).click();
   await expect(page.getByRole('heading', { name: 'ملخص الجلسة' })).toBeVisible();
 }
 

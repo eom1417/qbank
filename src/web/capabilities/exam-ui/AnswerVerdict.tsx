@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert, Button, Card, MutedText, Subtitle } from '../../design-system/index.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
+import { RichText } from './RichText.js';
 
 interface AnswerVerdictProps {
   correct: boolean;
@@ -38,7 +39,7 @@ export function AnswerVerdict({
           {open && (
             <Card>
               <Subtitle>{t('study.explanation.title')}</Subtitle>
-              <p dir="auto">{explanation}</p>
+              <RichText field="explanation" text={explanation} />
             </Card>
           )}
         </>

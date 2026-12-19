@@ -24,13 +24,22 @@ class Reader {
     return this.detection.corrections.get(id) ?? this.line(id)?.text ?? '';
   }
 
-  /** The lines' words in reading order; the first line without its printed label. */
+  /**
+   * The lines' words in reading order, the first line without its printed label. Lines of one
+   * block join with a space; a new block (the engine's paragraph or table row) starts a new line.
+   */
   join(ids: readonly number[], first?: (text: string) => string): string {
-    const texts = ids.map((id, at) => (at === 0 && first ? first(this.text(id)) : this.text(id)));
-    return texts
-      .map((text) => text.trim())
-      .filter(Boolean)
-      .join(' ');
+    let joined = '';
+    let block: string | undefined;
+    ids.forEach((id, at) => {
+      const text = (at === 0 && first ? first(this.text(id)) : this.text(id)).trim();
+      if (!text) return;
+      const own = this.line(id)?.block;
+      const breaks = joined !== '' && own !== undefined && own !== block;
+      joined += joined === '' ? text : `${breaks ? '\n' : ' '}${text}`;
+      block = own;
+    });
+    return joined;
   }
 
   lines(ids: readonly number[]): Line[] {

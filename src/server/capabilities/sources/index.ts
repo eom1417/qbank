@@ -25,6 +25,7 @@ import { createBlockRepository } from './adapters/import-blocks.js';
 import { createMeasurementRepository } from './adapters/measurements.js';
 import { registerReviewEditorRoutes } from './http/review-routes.js';
 import { measureDue, operatorAiOf, type MeasureDeps } from './use-cases/weekly-measure.js';
+import { doclingReader, type DoclingEngine } from './adapters/docling.js';
 
 export { extractQuestions } from './use-cases/read-source.js';
 export type { ExtractedQuestion, ReadingMode } from './use-cases/extract-questions.js';
@@ -48,6 +49,8 @@ interface SourcesSettings {
   samplePdf: string;
   originalRetentionDays: number;
   requiresAi: SourcesDeps['requiresAi'];
+  /** The document engine when installed (config `imports.docling`). */
+  docling?: DoclingEngine;
   /** Imports running at once across accounts (`imports.workers`, M31); one when absent. */
   workers?: number;
   log: SourcesDeps['log'];
@@ -97,6 +100,7 @@ function sourcesDeps(settings: SourcesSettings): SourcesDeps {
     mode: settings.mode,
     requiresAi: settings.requiresAi,
     aiConsentOf: settings.aiConsentOf,
+    ...(settings.docling ? { readDocling: doclingReader(settings.docling) } : {}),
     steps: createStepCache(settings.db),
     blocks: createBlockRepository(settings.db, newId),
     measurements: createMeasurementRepository(settings.db, newId),

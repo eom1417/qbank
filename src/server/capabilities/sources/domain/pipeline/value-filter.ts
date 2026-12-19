@@ -1,11 +1,9 @@
 // M34 P5: the value filter (curriculum level 5, Q56–Q58). From what a question owns beyond its
-// stem and options, keep what explains the answer: the file's explanation text verbatim (cut at
-// a sentence end when it is long), and figures, tables and handwriting, the nearest first. Marks,
+// stem and options, keep what explains the answer: the file's explanation text verbatim and whole
+// (never cut, DF-09), and figures, tables and handwriting, the nearest first. Marks,
 // filler and anything unsure are left out: the explanation is optional, doubt means drop.
 import type { PipelinePicture, PipelineQuestion } from './question.js';
 
-/** The explanation keeps at most this many words. */
-export const EXPLANATION_WORDS = 400;
 /** Explanation pictures kept per question: images (figures, handwriting) and tables. */
 const MAX_IMAGES = 3;
 const MAX_TABLES = 2;
@@ -17,28 +15,9 @@ const IMAGE_CLASSES = new Set<PipelinePicture['imageClass']>([
   'handwriting_ink',
 ]);
 
-/** A sentence ends at . ! ? or ؟ before a space or the end, or at a line break. */
-const SENTENCE_END = /[.!?؟](?=\s|$)|\n/g;
-
-/**
- * The explanation as printed when it is short enough; else its first sentences within the limit,
- * or its first `EXPLANATION_WORDS` words when no sentence ends in time. Never a cut word.
- */
-export function trimExplanation(text: string | null): string | null {
-  if (text === null || text.trim() === '') return null;
-  const words = [...text.matchAll(/\S+/g)];
-  const last = words[EXPLANATION_WORDS - 1];
-  if (words.length <= EXPLANATION_WORDS || !last) return text;
-  const limit = last.index + last[0].length;
-  let cut = limit;
-  let sentence = 0;
-  for (const end of text.matchAll(SENTENCE_END)) {
-    const at = end.index + end[0].length;
-    if (at > limit) break;
-    sentence = at;
-  }
-  if (sentence > 0) cut = sentence;
-  return text.slice(0, cut).trimEnd();
+/** The explanation exactly as printed, never shortened (DF-09); null when it is empty. */
+export function keptExplanationText(text: string | null): string | null {
+  return text === null || text.trim() === '' ? null : text;
 }
 
 /** How far a picture is from the question's area: pages first, then the vertical gap. */
@@ -66,7 +45,7 @@ export function filterValue(question: PipelineQuestion): PipelineQuestion {
   const kept = keptExplanation(question, explained);
   return {
     ...question,
-    explanation: trimExplanation(question.explanation),
+    explanation: keptExplanationText(question.explanation),
     pictures: question.pictures.filter(
       (picture) => picture.placement !== 'explanation' || kept.has(picture),
     ),

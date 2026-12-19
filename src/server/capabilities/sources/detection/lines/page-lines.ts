@@ -20,6 +20,10 @@ export interface DraftLine {
   /** Place in the page's reading order, then inside that place. */
   rank: number;
   sub: number;
+  /** The engine's block (paragraph, table row) the line belongs to; none on the page reading. */
+  block?: string;
+  /** A running header or footer the engine marked: kept, never part of a question. */
+  furniture?: boolean;
 }
 
 export interface PageInput {

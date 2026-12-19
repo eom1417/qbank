@@ -10,11 +10,19 @@ const REPORTS = ['ambiguous', 'image_missing', 'wrong_key', 'other'] as const;
 type ReportKind = (typeof REPORTS)[number];
 
 /** Choosing what is wrong and sending it to review; nothing changes on its own. */
-function ReportForm({ questionId, onSent }: { questionId: string; onSent(): void }) {
+function ReportForm({
+  sessionId,
+  position,
+  onSent,
+}: {
+  sessionId: string;
+  position: number;
+  onSent(): void;
+}) {
   const { t } = useI18n();
   const [kind, setKind] = useState<ReportKind>('ambiguous');
   const report = useAction(async () => {
-    await reportQuestion(questionId, kind);
+    await reportQuestion(sessionId, position, kind);
     onSent();
   });
   return (
@@ -32,46 +40,55 @@ function ReportForm({ questionId, onSent }: { questionId: string; onSent(): void
   );
 }
 
+/** A one-tap mark: pressed while it is on. */
+function Toggle(props: { on: boolean; busy: boolean; label: string; onClick(): void }) {
+  return (
+    <Button variant="ghost" busy={props.busy} aria-pressed={props.on} onClick={props.onClick}>
+      {props.label}
+    </Button>
+  );
+}
+
 /** Flag, favourite and report (FR-12-007, FR-09-010): none of them is an answer. */
 export function MarksBar({
+  sessionId,
   item,
   onChange,
 }: {
+  sessionId: string;
   item: ItemResponse;
   onChange(item: ItemResponse): void;
 }) {
   const { t } = useI18n();
   const [reporting, setReporting] = useState(false);
   const [sent, setSent] = useState(false);
-  const questionId = item.questionId;
   const mark = useAction(async (change: { flagged?: boolean; favorite?: boolean }) => {
-    if (questionId) onChange({ ...item, ...(await setMark(questionId, change)) });
+    onChange({ ...item, ...(await setMark(sessionId, item.position, change)) });
   });
-  if (!questionId) return null;
+  if (!item.questionId) return null;
   return (
     <>
       <Row>
-        <Button
-          variant="ghost"
+        <Toggle
+          on={item.flagged}
           busy={mark.busy}
+          label={t(item.flagged ? 'study.unflag' : 'study.flag')}
           onClick={() => void mark.run({ flagged: !item.flagged })}
-        >
-          {t(item.flagged ? 'study.unflag' : 'study.flag')}
-        </Button>
-        <Button
-          variant="ghost"
+        />
+        <Toggle
+          on={item.favorite}
           busy={mark.busy}
+          label={t(item.favorite ? 'study.unfavorite' : 'study.favorite')}
           onClick={() => void mark.run({ favorite: !item.favorite })}
-        >
-          {t(item.favorite ? 'study.unfavorite' : 'study.favorite')}
-        </Button>
+        />
         <Button variant="ghost" onClick={() => setReporting(!reporting)}>
           {t('study.report')}
         </Button>
       </Row>
       {reporting && (
         <ReportForm
-          questionId={questionId}
+          sessionId={sessionId}
+          position={item.position}
           onSent={() => {
             setSent(true);
             setReporting(false);
@@ -79,6 +96,7 @@ export function MarksBar({
         />
       )}
       {sent && <Alert tone="success">{t('study.report.sent')}</Alert>}
+      {mark.error && <Alert tone="error">{t(mark.error)}</Alert>}
     </>
   );
 }

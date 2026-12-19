@@ -195,6 +195,8 @@ export const ItemResponse = z
     examFlag: z.boolean(),
     /** Whether the answer can still be changed (exam timing rules). */
     changeable: z.boolean(),
+    /** Options the learner struck out on this item, by letter (STU-05). */
+    eliminated: z.array(z.string()),
   })
   .strict();
 export type ItemResponse = z.infer<typeof ItemResponse>;
