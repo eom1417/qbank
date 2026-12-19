@@ -6,6 +6,7 @@ import type { ImportRepository } from '../adapters/import-repository.js';
 import type { StepCache } from '../adapters/step-cache.js';
 import type { BlockRepository } from '../adapters/import-blocks.js';
 import type { MeasurementRepository } from '../adapters/measurements.js';
+import type { ReadDocling } from '../adapters/docling.js';
 
 export interface SourcesDeps {
   /** Why a job failed, for the owner's log (M17.3): codes and the error, never page text. */
@@ -33,6 +34,8 @@ export interface SourcesDeps {
   mode: 'local' | 'accounts';
   /** Uploads are imported only with the user's AI, by the pipeline (Q7, Z4; config). */
   requiresAi: boolean;
+  /** The document engine (Docling) when installed; absent keeps the page-reading lines. */
+  readDocling?: ReadDocling;
   /** When the account agreed to send files to its AI provider (identity, Q8); null until then. */
   aiConsentOf(ownerId: string): Promise<Date | null>;
   /** Judged AI lesson steps kept 7 days: a resumed import never pays twice (M34, Q23). */

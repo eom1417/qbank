@@ -18,6 +18,7 @@
   --color-warning: var(--qb-amber-800);
   --color-warning-soft: var(--qb-amber-100);
   --color-focus: var(--qb-teal-600);
+  --color-highlight: var(--qb-amber-100);
   color-scheme: light;
 }
 
@@ -39,6 +40,7 @@
   --color-warning: var(--qb-amber-300);
   --color-warning-soft: var(--qb-amber-950);
   --color-focus: var(--qb-teal-300);
+  --color-highlight: var(--qb-amber-950);
   color-scheme: dark;
 }
 

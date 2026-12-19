@@ -23,6 +23,10 @@ export interface Line {
   confidence: number | null;
   /** Typed on a device over the page (a note font such as ".SFUI"): kept, never a question part. */
   deviceNote: boolean;
+  /** The engine's block (a paragraph, a table row): a new block starts a new paragraph. */
+  block?: string;
+  /** A running header or footer the engine marked: a filler line, kept. */
+  furniture?: boolean;
 }
 
 /** The file's own spacing, measured from its lines: no step uses a fixed distance. */

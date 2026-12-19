@@ -124,6 +124,8 @@ function sharedInterface(settings: QuestionsSettings, deps: Deps) {
     placedPicturesOf: (ownerId: string, questionIds: readonly string[]) =>
       placedPicturesById(settings.db, ownerId, questionIds),
     marksOf: createMarkRepository(settings.db).marksOf,
+    setMark: createMarkRepository(settings.db).setMark,
+    addReport: createReportRepository(settings.db).addReport,
     ...createInsights(settings.db),
     questionsOfBank: portability.questionsOfBank,
     extrasOf: portability.extrasOf,

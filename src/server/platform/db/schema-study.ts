@@ -89,7 +89,21 @@ interface StudyRoundMemberTable {
   updated_at: Date;
 }
 
+/** A learner's own highlight on one field of a question version (STU-04). */
+interface QuestionHighlightTable {
+  id: string;
+  owner_id: string;
+  question_id: string;
+  version: number;
+  /** 'stem', 'case', 'explanation' or 'option:<letter>'. */
+  field: string;
+  start: number;
+  end: number;
+  created_at: ColumnType<Date, Date | undefined, never>;
+}
+
 export interface StudyTables {
+  question_highlight: QuestionHighlightTable;
   study_round: StudyRoundTable;
   study_round_set: StudyRoundSetTable;
   study_round_session: StudyRoundSessionTable;

@@ -1,15 +1,19 @@
-import { useNavigate, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import type { ItemResponse } from '../../../contracts/study.js';
 import { Alert, Button, MutedText, Row, Stack } from '../../design-system/index.js';
 import { useAction } from '../../platform/forms/use-submit.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
 import { markedChoices } from '../exam-ui/choices.js';
+import { HighlightBar } from '../exam-ui/HighlightBar.js';
+import { HighlightContext } from '../exam-ui/highlight-context.js';
 import { QuestionCard } from '../exam-ui/QuestionCard.js';
 import { AiExplainCard } from './AiExplainCard.js';
-import { finishStudy, pictureUrlOf } from './api.js';
+import { pictureUrlOf } from './api.js';
 import { MarksBar } from './MarksBar.js';
+import { TutorFinish } from './TutorFinish.js';
 import { ProvenanceLine } from './ProvenanceLine.js';
 import { SolutionView } from './SolutionView.js';
+import { useItemHighlights } from './use-item-highlights.js';
 import { useTutor } from './use-tutor.js';
 
 /** The question as asked, its options marked only once answered. */
@@ -22,6 +26,7 @@ function QuestionView({
 }) {
   const { t } = useI18n();
   const item = tutor.item as ItemResponse;
+  const eliminate = useAction(tutor.eliminate);
   return (
     <QuestionCard
       question={item}
@@ -30,26 +35,19 @@ function QuestionView({
       selected={tutor.selected}
       disabled={item.solution !== null}
       onChoose={tutor.setSelected}
-    />
+      eliminated={item.eliminated}
+      onEliminate={(letters) => void eliminate.run(letters)}
+    >
+      {eliminate.error && <Alert tone="error">{t(eliminate.error)}</Alert>}
+    </QuestionCard>
   );
 }
 
-/** Previous, next and finishing; moving saves the place on the server. */
-function Navigation({
-  tutor,
-  sessionId,
-}: {
-  tutor: ReturnType<typeof useTutor>;
-  sessionId: string;
-}) {
+/** Previous and next; moving saves the place on the server. */
+function Navigation({ tutor }: { tutor: ReturnType<typeof useTutor> }) {
   const { t } = useI18n();
-  const navigate = useNavigate();
   const item = tutor.item as ItemResponse;
   const move = useAction(async (position: number) => tutor.go(position));
-  const finish = useAction(async () => {
-    await finishStudy(sessionId);
-    void navigate(`/study/sessions/${sessionId}/summary`);
-  });
   return (
     <Row>
       <Button
@@ -68,9 +66,6 @@ function Navigation({
       >
         {t('study.next')}
       </Button>
-      <Button variant="ghost" busy={finish.busy} onClick={() => void finish.run()}>
-        {t('study.finish')}
-      </Button>
     </Row>
   );
 }
@@ -82,6 +77,7 @@ export function TutorScreen() {
   const tutor = useTutor(sessionId);
   const submit = useAction(tutor.submit);
   const item = tutor.item;
+  const highlights = useItemHighlights(sessionId, item);
   if (tutor.error) return <Alert tone="error">{t(tutor.error as 'error.internal')}</Alert>;
   if (!item || !tutor.session) return <MutedText>{t('common.loading')}</MutedText>;
   return (
@@ -96,7 +92,14 @@ export function TutorScreen() {
           {t('plan.reason')} {t(`plan.reason.${item.reason}`)}
         </MutedText>
       )}
-      <QuestionView tutor={tutor} sessionId={sessionId} />
+      <MarksBar sessionId={sessionId} item={item} onChange={tutor.setItem} />
+      <HighlightBar tools={highlights} />
+      <HighlightContext.Provider value={highlights.view}>
+        <QuestionView tutor={tutor} sessionId={sessionId} />
+        {item.solution && (
+          <SolutionView solution={item.solution} pictureUrl={pictureUrlOf(sessionId)} />
+        )}
+      </HighlightContext.Provider>
       {item.solution === null ? (
         <Button
           busy={submit.busy}
@@ -106,14 +109,11 @@ export function TutorScreen() {
           {t('study.submit')}
         </Button>
       ) : (
-        <>
-          <SolutionView solution={item.solution} pictureUrl={pictureUrlOf(sessionId)} />
-          <AiExplainCard sessionId={sessionId} position={item.position} />
-        </>
+        <AiExplainCard sessionId={sessionId} position={item.position} />
       )}
       {submit.error && <Alert tone="error">{t(submit.error)}</Alert>}
-      <MarksBar item={item} onChange={tutor.setItem} />
-      <Navigation tutor={tutor} sessionId={sessionId} />
+      <Navigation tutor={tutor} />
+      <TutorFinish sessionId={sessionId} item={item} onGo={(p) => void tutor.go(p)} />
     </Stack>
   );
 }

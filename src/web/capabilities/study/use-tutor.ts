@@ -1,8 +1,31 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from 'react';
 import type { ItemResponse, SessionResponse } from '../../../contracts/study.js';
 import { errorMessageKey } from '../../platform/api/messages.js';
 import { fetchItem, fetchSession, savePosition, sendAnswer } from './api.js';
+import { saveEliminated } from './tools-api.js';
 import { useStudyAhead } from './use-study-ahead.js';
+
+/** Strikes out options (STU-05); a struck-out choice is no longer chosen. */
+function striker(
+  sessionId: string,
+  item: ItemResponse | null,
+  setItem: (item: ItemResponse) => void,
+  setSelected: Dispatch<SetStateAction<string[]>>,
+) {
+  return async (letters: string[]) => {
+    if (!item) return;
+    setItem({ ...item, eliminated: letters });
+    setSelected((chosen) => chosen.filter((letter) => !letters.includes(letter)));
+    setItem(await saveEliminated(sessionId, item.position, letters));
+  };
+}
 
 /**
  * A Tutor session in the browser: the current question, the chosen letters, and the time
@@ -51,5 +74,6 @@ export function useTutor(sessionId: string) {
     const seconds = Math.round((Date.now() - shownAt.current) / 1000);
     setItem(await sendAnswer(sessionId, item.position, selected, seconds));
   };
-  return { session, item, setItem, selected, setSelected, error, go, submit };
+  const eliminate = striker(sessionId, item, setItem, setSelected);
+  return { session, item, setItem, selected, setSelected, error, go, submit, eliminate };
 }

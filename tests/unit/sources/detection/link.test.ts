@@ -348,3 +348,18 @@ describe('M39 step 4: a label with nothing of a question after it', () => {
     expect(questions.map((question) => question.number)).toEqual([13]);
   });
 });
+
+describe('the engine paragraphs (owner decision 2026-12-19)', () => {
+  it('starts a new line at each new block and joins one block with spaces', () => {
+    const { file, roles } = fileOf([
+      label(1, '7. Which value is low?', 7),
+      [1, 'Explanation: the calcium', 'explanation'],
+      [1, 'is low.', 'explanation'],
+      [1, '| Calcium | 7.1 mg/dL |', 'explanation'],
+    ]);
+    const blocks = ['d1-0', 'd1-1', 'd1-1', 'd1-2-r0'];
+    const lines = file.lines.map((line, at) => ({ ...line, block: blocks[at] ?? '' }));
+    const [question] = toDetectedQuestions(detectionOf({ ...file, lines }, roles));
+    expect(question?.explanation).toBe('the calcium is low.\n| Calcium | 7.1 mg/dL |');
+  });
+});

@@ -133,6 +133,10 @@ function testConfig(options: TestAppOptions) {
       originalRetentionDays: 7,
       workers: 2,
       requiresAi: options.importRequiresAi ?? false,
+      // QBANK_TEST_DOCLING_PYTHON runs the same suites with the document engine on.
+      docling: process.env['QBANK_TEST_DOCLING_PYTHON']
+        ? { python: process.env['QBANK_TEST_DOCLING_PYTHON'], script: 'scripts/docling/convert.py' }
+        : null,
     },
     ...serverParts(options),
     aiHost: options.aiHost?.() ?? NO_AI_HOST,

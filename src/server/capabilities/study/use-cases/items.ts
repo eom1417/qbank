@@ -27,6 +27,12 @@ function changeableNow(deps: StudyDeps, session: SessionRow, item: ItemRow) {
   return canChange(session, item, session.position, deps.clock.now());
 }
 
+/** A struck-out option cannot be chosen until it is restored (STU-05). */
+export function refuseEliminated(item: ItemRow, chosen: readonly string[]) {
+  if (chosen.some((letter) => item.eliminated.includes(letter)))
+    throw new AppError('validation_failed', { chosen: 'eliminated' });
+}
+
 /** The solution once it may be seen: graded on the snapshot, with the AI's note as it is now. */
 async function solutionOf(deps: StudyDeps, actor: Actor, item: ItemRow, snapshot: Snapshot) {
   const studyNote = item.question_id
@@ -78,10 +84,11 @@ async function toItem(
     saved: item.chosen ?? [],
     examFlag: item.flagged,
     changeable: changeableNow(deps, session, item),
+    eliminated: item.eliminated,
   };
 }
 
-export { itemAt, toItem };
+export { changeableNow, itemAt, toItem };
 
 export async function getItem(deps: StudyDeps, actor: Actor, sessionId: string, position: number) {
   return toItem(deps, actor, await itemAt(deps, actor, sessionId, position));
@@ -103,6 +110,7 @@ export async function answerItem(
   const letters = new Set(snapshot.options.map((o) => o.letter));
   if (!answer.chosen.every((letter) => letters.has(letter)))
     throw new AppError('validation_failed', { chosen: 'invalid_value' });
+  refuseEliminated(item, answer.chosen);
   if (!snapshot.multiSelect && answer.chosen.length > 1)
     throw new AppError('validation_failed', { chosen: 'too_big' });
   const now = deps.clock.now();

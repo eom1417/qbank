@@ -1,40 +1,54 @@
 import { Link, useParams, useSearchParams } from 'react-router';
 import type { ItemResponse } from '../../../contracts/study.js';
-import { buttonClass, MutedText, Stack } from '../../design-system/index.js';
+import { Alert, buttonClass, MutedText, Stack } from '../../design-system/index.js';
+import { useAction } from '../../platform/forms/use-submit.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
 import { ExamMap } from '../exam-ui/ExamMap.js';
 import { ExamMoves } from '../exam-ui/ExamMoves.js';
 import { ExamProgress } from '../exam-ui/ExamProgress.js';
+import { markedChoices } from '../exam-ui/choices.js';
+import { HighlightBar } from '../exam-ui/HighlightBar.js';
+import { HighlightContext } from '../exam-ui/highlight-context.js';
 import { QuestionCard } from '../exam-ui/QuestionCard.js';
 import { SaveState } from '../exam-ui/SaveState.js';
 import { pictureUrlOf } from './api.js';
 import { useExam } from './use-exam.js';
+import { useItemHighlights } from './use-item-highlights.js';
 import { ProvenanceLine } from './ProvenanceLine.js';
 
 /** The question with no hint of its answer: no marks, no explanation (FR-13-006, UAT-051). */
 function ExamQuestion({
+  exam,
   item,
-  pictureUrl,
-  onChoose,
+  sessionId,
 }: {
+  exam: ReturnType<typeof useExam>;
   item: ItemResponse;
-  pictureUrl(id: string): string;
-  onChoose(chosen: string[]): void;
+  sessionId: string;
 }) {
   const { t } = useI18n();
-  const choices = item.options.map((o) => ({ value: o.letter, label: `${o.label} ${o.text}` }));
+  const highlights = useItemHighlights(sessionId, item);
+  const eliminate = useAction(exam.eliminate);
   return (
-    <QuestionCard
-      question={item}
-      pictureUrl={pictureUrl}
-      choices={choices}
-      selected={item.saved}
-      disabled={!item.changeable}
-      onChoose={onChoose}
-    >
-      {!item.changeable && <MutedText>{t('exam.locked')}</MutedText>}
-      <ProvenanceLine provenance={item.provenance} />
-    </QuestionCard>
+    <>
+      <HighlightBar tools={highlights} />
+      <HighlightContext.Provider value={highlights.view}>
+        <QuestionCard
+          question={item}
+          pictureUrl={pictureUrlOf(sessionId)}
+          choices={markedChoices(item.options, null, t)}
+          selected={item.saved}
+          disabled={!item.changeable}
+          onChoose={(chosen) => void exam.choose(chosen)}
+          eliminated={item.eliminated}
+          onEliminate={(letters) => void eliminate.run(letters)}
+        >
+          {!item.changeable && <MutedText>{t('exam.locked')}</MutedText>}
+          {eliminate.error && <Alert tone="error">{t(eliminate.error)}</Alert>}
+          <ProvenanceLine provenance={item.provenance} />
+        </QuestionCard>
+      </HighlightContext.Provider>
+    </>
   );
 }
 
@@ -57,11 +71,7 @@ export function ExamScreen() {
         secondsLeft={state.secondsLeft}
         onZero={onZero}
       />
-      <ExamQuestion
-        item={item}
-        pictureUrl={pictureUrlOf(sessionId)}
-        onChoose={(chosen) => void exam.choose(chosen)}
-      />
+      <ExamQuestion exam={exam} item={item} sessionId={sessionId} />
       <SaveState status={exam.saving} />
       <ExamMoves
         position={item.position}

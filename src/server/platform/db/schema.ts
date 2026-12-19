@@ -352,6 +352,8 @@ interface StudyItemTable {
   saved_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
   /** When a per-question-timed item was first shown (FR-13-004). */
   opened_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
+  /** Options struck out on this item, by letter (STU-05); never the question's own options. */
+  eliminated: ColumnType<string[], string[] | undefined, string[]>;
 }
 
 interface QuestionMarkTable {
