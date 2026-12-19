@@ -5,8 +5,8 @@ const Letter = z.string().regex(/^[A-J]$/);
 const Offset = z.number().int().min(0).max(100_000);
 
 /** Where a highlight sits: the stem, the shared case, one option by letter, or the explanation. */
-export const HighlightField = z.string().regex(/^(stem|case|explanation|option:[A-J])$/);
-export type HighlightField = z.infer<typeof HighlightField>;
+const HighlightField = z.string().regex(/^(stem|case|explanation|option:[A-J])$/);
+type HighlightField = z.infer<typeof HighlightField>;
 
 /**
  * A learner's own highlight (STU-04): character offsets into one field's stored text, as the
