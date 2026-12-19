@@ -5,6 +5,7 @@ import { ApiError } from '../../platform/api/client.js';
 import type { SaveStatus } from '../exam-ui/SaveState.js';
 import { useOpenAhead } from '../exam-ui/use-open-ahead.js';
 import { fetchExamState, flagExamItem, openExamItem, saveChoice } from './api.js';
+import { saveEliminated } from './tools-api.js';
 import { useStudyAhead } from './use-study-ahead.js';
 
 /** The exam's map and clock as the server last said; a finished exam goes to its result. */
@@ -59,5 +60,12 @@ export function useExam(sessionId: string, startAt: number | null) {
     if (item) setItem(await flagExamItem(sessionId, item.position, !item.examFlag));
     await refresh();
   };
-  return { state, item, saving, go, choose, toggleFlag, refresh };
+  /** Strikes out options (STU-05); the server clears a saved answer struck out with them. */
+  const eliminate = async (letters: string[]) => {
+    if (!item) return;
+    setItem({ ...item, eliminated: letters });
+    setItem(await saveEliminated(sessionId, item.position, letters));
+    await refresh();
+  };
+  return { state, item, saving, go, choose, toggleFlag, refresh, eliminate };
 }

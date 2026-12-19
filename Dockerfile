@@ -6,10 +6,14 @@ FROM node:24-bookworm-slim
 RUN apt-get update \
   && apt-get install -y --no-install-recommends \
     poppler-utils mupdf-tools tesseract-ocr tesseract-ocr-ara tesseract-ocr-eng \
-    ca-certificates bsdutils \
+    ca-certificates bsdutils python3 python3-venv \
   && rm -rf /var/lib/apt/lists/* \
   && npm install -g @anthropic-ai/claude-code @openai/codex \
   && npm cache clean --force
+
+# The document engine (owner decision 2026-12-19): Docling pinned in its own venv, CPU-only torch.
+COPY scripts/docling/requirements.txt scripts/docling/install.sh /opt/docling-setup/
+RUN bash /opt/docling-setup/install.sh /opt/docling
 
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -21,6 +25,9 @@ RUN node scripts/vendor-lock.mjs --check \
   && CI=true COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm@10 install --frozen-lockfile \
   && cd /app && ln -sfn ../vendor/t3-ai-providers-kit/kit/apps/server/node_modules ai-host/node_modules \
   && npm run build \
+  && HF_HOME=/opt/docling/hf /opt/docling/bin/python scripts/docling/convert.py \
+    samples/sample-bank.pdf 1 1 > /dev/null \
+  && chmod -R a+rX /opt/docling/hf \
   && mkdir -p /data && chown -R node:node /data
 
 USER node
@@ -30,7 +37,11 @@ ENV NODE_ENV=production \
     QBANK_DATA_DIR=/data/app \
     HOME=/data/home \
     QBANK_API_HOST=0.0.0.0 \
-    QBANK_SHOW_PAIRING_LINK=1
+    QBANK_SHOW_PAIRING_LINK=1 \
+    QBANK_DOCLING_PYTHON=/opt/docling/bin/python \
+    QBANK_DOCLING_SCRIPT=/app/scripts/docling/convert.py \
+    HF_HOME=/opt/docling/hf \
+    HF_HUB_OFFLINE=1
 VOLUME /data
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s \

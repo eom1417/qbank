@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import type { AiTarget } from '../../../contracts/providers.js';
-import { ReportsResponse } from '../../../contracts/review.js';
 import {
   ActiveSessionsResponse,
   AnswerImpactResponse,
@@ -95,11 +94,16 @@ export const explainWithAi = (id: string, position: number, target: AiTarget) =>
     target,
   );
 
-export const setMark = (questionId: string, mark: { flagged?: boolean; favorite?: boolean }) =>
-  apiRequest('PUT', `/api/questions/${questionId}/mark`, MarkResponse, mark);
+/** The account's own flag and favourite on a session item's question (owner or learner). */
+export const setMark = (
+  id: string,
+  position: number,
+  mark: { flagged?: boolean; favorite?: boolean },
+) => apiRequest('PUT', `${session(id)}/items/${position}/mark`, MarkResponse, mark);
 
-export const reportQuestion = (questionId: string, kind: string) =>
-  apiRequest('POST', `/api/questions/${questionId}/reports`, ReportsResponse, { kind });
+/** A report on a session item's question, sent to its owner's review. */
+export const reportQuestion = (id: string, position: number, kind: string) =>
+  apiRequest('POST', `${session(id)}/items/${position}/report`, z.null(), { kind });
 
 export const startExam = (scope: StudyScope, kind: StudyKind, size: number, timing: ExamTiming) =>
   apiRequest('POST', '/api/study/sessions', SessionResponse, {

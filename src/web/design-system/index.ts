@@ -2,6 +2,7 @@ import './tokens/base.css';
 import './components/components.css';
 import './components/spinner.css';
 import './components/skin-picker.css';
+import './components/study-text.css';
 import './fonts.js';
 
 export { Button, buttonClass } from './components/Button.js';
@@ -32,5 +33,6 @@ export { Spinner } from './components/Spinner.js';
 export { Meter } from './components/Meter.js';
 export { TextArea } from './components/TextArea.js';
 export { TextField } from './components/TextField.js';
+export { TextTable } from './components/TextTable.js';
 export { ZoomableImage } from './components/ZoomableImage.js';
 export { ThemeProvider, useTheme, type ThemePreference } from './theme.js';

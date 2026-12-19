@@ -5,6 +5,7 @@ import { useQuery } from '../../platform/api/use-query.js';
 import { AiVerdict } from './AiVerdict.js';
 import { AiChangeBadges, StudyNoteCard } from './StudyNoteCard.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
+import { optionTextStart } from '../exam-ui/rich-text.js';
 import { fetchQuestion } from './api.js';
 import { NotesCard } from './NotesCard.js';
 import { PicturesCard } from './PicturesCard.js';
@@ -31,7 +32,7 @@ export function ReadQuestionScreen() {
           <p dir="auto">{q.stem}</p>
           {q.options.map((o) => (
             <p key={o.letter} dir="auto">
-              {o.label} {o.text}
+              <strong>{o.label}</strong> {o.text.slice(optionTextStart(o))}
             </p>
           ))}
           <MutedText>

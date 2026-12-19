@@ -11,11 +11,12 @@ import {
 import type { AiFailure, AiPermits, AiProvider, ImportAi } from '../../providers/index.js';
 import type { AssistUses } from '../detection/assist/accept-candidate.js';
 import type { ImportExtras, ImportedQuestion } from '../../questions/index.js';
-import { buildUnits, type FileUnits } from '../adapters/pipeline-units.js';
+import type { FileUnits } from '../adapters/pipeline-units.js';
 import { guideOf, readsPictures } from '../domain/document-map/guide.js';
 import { withRecovery } from '../detection/recover-chapters.js';
 import type { PageText } from '../domain/page.js';
-import type { LinesReader } from '../detection/lines/read-lines.js';
+import type { ReadDocling } from '../adapters/docling.js';
+import { keptReader } from './kept-reader.js';
 import type { StoredBlock } from '../adapters/import-blocks.js';
 import type { DocumentFamily } from '../domain/pipeline/family.js';
 import { assignRoles } from '../domain/pipeline/roles.js';
@@ -64,6 +65,8 @@ export interface PipelineInput {
   sourcePages?: PageText[];
   /** Each detection step as it runs, for the import card (M39 §5). */
   onStep?: OnStep;
+  /** The document engine (Docling) when installed; absent keeps the page-reading lines. */
+  engine?: ReadDocling;
 }
 
 /** Why the AI stopped: a full subscription pauses until `resumeAfter`, anything else fails. */
@@ -251,19 +254,6 @@ interface DetectedFile extends Pick<PipelineReading, 'stopped'> {
   issues: DetectionIssue[];
   assist: AssistFacts | null;
   map: DocumentMap | null;
-}
-
-/**
- * The kept readings as the detection's lines: the survey's and the reading stage's words, never
- * read again, with figures on settled text pages kept as pictures (DEC-54 §5).
- */
-function keptReader(input: PipelineInput, readPicture: (page: number) => boolean): LinesReader {
-  const pages = input.sourcePages ?? [];
-  const scanned = new Set(
-    [...input.readings].filter(([, read]) => read.reading === 'ocr').map(([page]) => page),
-  );
-  const options = { pages, scanned, readPicture };
-  return { units: (file) => buildUnits(file, options), pages: async () => pages };
 }
 
 /** The file's questions by the one detection path (M39), or by a test's reader. */

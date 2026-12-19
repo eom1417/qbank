@@ -152,6 +152,7 @@ function readingChoices(deps: SourcesDeps, job: JobRow, rows: PageRow[], mapped:
     recoverAi: jobMay(permits, 'recover'),
     map: mapped.map,
     sourcePages: contentOf(rows, ['done', 'unreadable']),
+    ...(deps.readDocling ? { engine: deps.readDocling } : {}),
   };
 }
 

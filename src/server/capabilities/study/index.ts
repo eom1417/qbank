@@ -8,6 +8,7 @@ import type { ImportAi } from '../providers/index.js';
 import { createInviteRepository } from './adapters/invite-repository.js';
 import { createRoundRepository } from './adapters/round-repository.js';
 import { answeredBetween, createSessionRepository } from './adapters/session-repository.js';
+import { createStudyToolsRepository } from './adapters/study-tools-repository.js';
 import { registerStudyRoutes } from './http/routes.js';
 import { resultsReport } from './use-cases/report.js';
 import type { StudyDeps } from './use-cases/deps.js';
@@ -34,6 +35,7 @@ const secureRandom = () => randomInt(0, 2 ** 32) / 2 ** 32;
 export function createStudy(settings: StudySettings) {
   const deps = {
     sessions: createSessionRepository(settings.db),
+    tools: createStudyToolsRepository(settings.db),
     invites: createInviteRepository(settings.db),
     rounds: createRoundRepository(settings.db),
     questions: settings.questions,

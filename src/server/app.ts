@@ -138,6 +138,7 @@ function registerImports(
     samplePdf: config.samplePdf,
     originalRetentionDays: config.imports.originalRetentionDays,
     requiresAi: config.imports.requiresAi,
+    ...(config.imports.docling ? { docling: config.imports.docling } : {}),
     ...(deps.checkLink ? { checkLink: deps.checkLink } : {}),
     mode: config.mode,
     aiConsentOf: identity.aiConsentOf,
