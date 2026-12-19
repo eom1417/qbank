@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MapCell } from './study.js';
 
 const Letter = z.string().regex(/^[A-J]$/);
 const Offset = z.number().int().min(0).max(100_000);
@@ -38,16 +39,7 @@ export const EliminatedRequest = z.object({ letters: z.array(Letter).max(10) }).
 export const SessionMapResponse = z
   .object({
     position: z.number().int(),
-    items: z.array(
-      z
-        .object({
-          position: z.number().int(),
-          answered: z.boolean(),
-          flagged: z.boolean(),
-          correct: z.boolean().nullable(),
-        })
-        .strict(),
-    ),
+    items: z.array(z.object({ ...MapCell, correct: z.boolean().nullable() }).strict()),
   })
   .strict();
 export type SessionMapResponse = z.infer<typeof SessionMapResponse>;

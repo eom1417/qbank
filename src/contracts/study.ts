@@ -260,6 +260,13 @@ export const AiExplanationResponse = z.discriminatedUnion('outcome', [
 ]);
 export type AiExplanationResponse = z.infer<typeof AiExplanationResponse>;
 
+/** A number of a session map: where it is, and whether it is answered and flagged. */
+export const MapCell = {
+  position: z.number().int(),
+  answered: z.boolean(),
+  flagged: z.boolean(),
+};
+
 /** The exam as the map and the pre-submission check show it (FR-13-008, FR-13-010, UI-18). */
 export const ExamStateResponse = z
   .object({
@@ -268,16 +275,7 @@ export const ExamStateResponse = z
     /** Seconds left of the exam (total) or of the current question; null when untimed. */
     secondsLeft: z.number().int().nullable(),
     position: z.number().int(),
-    items: z.array(
-      z
-        .object({
-          position: z.number().int(),
-          answered: z.boolean(),
-          flagged: z.boolean(),
-          changeable: z.boolean(),
-        })
-        .strict(),
-    ),
+    items: z.array(z.object({ ...MapCell, changeable: z.boolean() }).strict()),
   })
   .strict();
 export type ExamStateResponse = z.infer<typeof ExamStateResponse>;

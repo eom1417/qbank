@@ -1,4 +1,5 @@
 import type { Db } from '../../../platform/db/index.js';
+import { unansweredItem } from './session-repository.js';
 
 /** One question version as one learner sees it: the key of their highlights. */
 export interface HighlightScope {
@@ -44,13 +45,8 @@ async function removeHighlight(db: Db, scope: HighlightScope, id: string) {
  * any letter struck out with it; an answered item is never touched.
  */
 async function setEliminated(db: Db, key: ItemKey, letters: string[], chosen: string[] | null) {
-  const result = await db
-    .updateTable('study_item')
+  const result = await unansweredItem(db, key)
     .set({ eliminated: letters, ...(chosen ? { chosen } : {}) })
-    .where('owner_id', '=', key.ownerId)
-    .where('session_id', '=', key.sessionId)
-    .where('position', '=', key.position)
-    .where('answered_at', 'is', null)
     .executeTakeFirst();
   return result.numUpdatedRows > 0n;
 }

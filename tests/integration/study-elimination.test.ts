@@ -8,12 +8,11 @@ import { answer, itemAt, startTutor } from '../support/study.js';
 // STU-05: options struck out on a session item: toggled and undone, kept across reloads, never
 // chosen while struck, read only once answered, and never a change to the question itself.
 
-type Browser = ReturnType<typeof createClient>;
 const suite = useReviewSuite({ pglite: true });
-const strike = (browser: Browser, id: string, letters: string[], p = 0) =>
+const strike = (browser: ReturnType<typeof createClient>, id: string, letters: string[], p = 0) =>
   browser.put(`/api/study/sessions/${id}/items/${p}/eliminated`, { letters });
 
-async function startExam(owner: Browser, bankId: string) {
+async function startExam(owner: ReturnType<typeof createClient>, bankId: string) {
   const body = { scope: { bankIds: [bankId] }, kind: 'random', size: 1, mode: 'exam' };
   const started = await owner.post('/api/study/sessions', { ...body, timing: { kind: 'none' } });
   return started.json().id as string;
