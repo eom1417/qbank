@@ -43,7 +43,7 @@ function elementPoint(node: Element, offset: number): number | null {
 }
 
 /** The raw offset of a DOM point inside a laid-out text; null outside its runs of text. */
-export function rawOffset(node: Node, offset: number): number | null {
+function rawOffset(node: Node, offset: number): number | null {
   if (node.nodeType === Node.TEXT_NODE) {
     const run = node.parentElement?.closest('[data-raw]');
     return run ? runStart(run) + offset : null;
