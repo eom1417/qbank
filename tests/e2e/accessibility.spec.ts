@@ -85,7 +85,7 @@ async function auditEverything(page: Page, locale: string, theme: string) {
   for (const url of screens) await expectAccessible(page, url);
   // The answered question says right and wrong in symbols and words, not colour alone.
   await page.goto(session);
-  await expect(page.getByText('✓')).toBeVisible();
+  await expect(page.getByText('✓', { exact: true })).toBeVisible();
 }
 
 test('every main screen passes WCAG 2.2 AA checks in Arabic, light theme', async ({ page }) => {
