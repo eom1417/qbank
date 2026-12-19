@@ -92,18 +92,13 @@ async function answerItem(
   key: { ownerId: string; sessionId: string; position: number },
   answer: { chosen: string[]; correct: boolean; seconds: number; now: Date },
 ) {
-  const result = await db
-    .updateTable('study_item')
+  const result = await unansweredItem(db, key)
     .set({
       chosen: answer.chosen,
       correct: answer.correct,
       seconds: answer.seconds,
       answered_at: answer.now,
     })
-    .where('owner_id', '=', key.ownerId)
-    .where('session_id', '=', key.sessionId)
-    .where('position', '=', key.position)
-    .where('answered_at', 'is', null)
     .executeTakeFirst();
   return result.numUpdatedRows > 0n;
 }
@@ -166,6 +161,10 @@ const itemWhere = (db: Db, key: ItemKey) =>
 /** Saves an exam answer as chosen so far (FR-13-007); only before submission. */
 const saveChoice = (db: Db, key: ItemKey, chosen: string[], now: Date) =>
   itemWhere(db, key).set({ chosen, saved_at: now }).where('answered_at', 'is', null).execute();
+
+/** A session item still unanswered, ready to update: the one filter of every write to it. */
+export const unansweredItem = (db: Db, key: ItemKey) =>
+  itemWhere(db, key).where('answered_at', 'is', null);
 
 const setItemFlag = (db: Db, key: ItemKey, flagged: boolean) =>
   itemWhere(db, key).set({ flagged }).execute();
