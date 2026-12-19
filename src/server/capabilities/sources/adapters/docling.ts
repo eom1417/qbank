@@ -6,7 +6,7 @@ import { runTool } from './run-tool.js';
 // window at a time keeps its memory bounded (measured 2.2 GB peak for 24 pages).
 
 /** Pages per Docling process: the measured window that stays under the 3 GB budget. */
-export const DOCLING_WINDOW = 24;
+const DOCLING_WINDOW = 24;
 /** One window may take this long before it is given up (about 1 s a page on 4 CPUs). */
 const WINDOW_TIMEOUT_MS = 15 * 60_000;
 
