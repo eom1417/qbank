@@ -10,6 +10,8 @@ import { NoticesCard } from '../capabilities/help/NoticesCard.js';
 import { HealthNotice } from '../capabilities/health/HealthNotice.js';
 import { MutedText } from '../design-system/index.js';
 import { useI18n } from '../platform/i18n/i18n.js';
+import { ByExperience } from './xr/ByExperience.js';
+import { XrHome } from './xr/home/XrHome.js';
 
 /** Before the session is known: loading, or the server did not answer; null once it is known. */
 function waiting(status: ReturnType<typeof useSession>['state']['status']): ReactNode {
@@ -51,12 +53,22 @@ export function Home() {
   if (state.status === 'loading' || state.status === 'unreachable') return waiting(state.status);
   if (state.status === 'signed-in')
     return (
-      <>
-        <HealthNotice />
-        <NoticesCard />
-        <ActiveSessionsCard />
-        <LibraryScreen />
-      </>
+      <ByExperience
+        classic={
+          <>
+            <HealthNotice />
+            <NoticesCard />
+            <ActiveSessionsCard />
+            <LibraryScreen />
+          </>
+        }
+        next={
+          <>
+            <HealthNotice />
+            <XrHome />
+          </>
+        }
+      />
     );
   return mode === 'local' ? <PairScreen /> : <LandingScreen />;
 }

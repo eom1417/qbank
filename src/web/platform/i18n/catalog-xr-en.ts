@@ -1,3 +1,4 @@
+import { xrHomeEn } from './catalog-xr-home-en.js';
 import { xrStudyEn } from './catalog-xr-study-en.js';
 
 /** The new experience's shell (BE-15): its five destinations and the account menu. */
@@ -19,4 +20,5 @@ export const xrEn = {
   'xr.try.about':
     'The redesigned study screens, connected to your own questions. You can go back to the classic look at any time from the account menu.',
   ...xrStudyEn,
+  ...xrHomeEn,
 } as const;

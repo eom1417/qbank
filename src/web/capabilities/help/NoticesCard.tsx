@@ -1,6 +1,5 @@
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router';
-import { RecentImportsResponse } from '../../../contracts/sources.js';
 import {
   Button,
   buttonClass,
@@ -10,12 +9,12 @@ import {
   Stack,
   Subtitle,
 } from '../../design-system/index.js';
-import { apiRequest } from '../../platform/api/client.js';
 import { useQuery } from '../../platform/api/use-query.js';
 import { useI18n, type MessageKey } from '../../platform/i18n/i18n.js';
 import { useSession } from '../identity/session.js';
 import { fetchDue } from '../study/api.js';
 import { fetchBanks } from '../library/api.js';
+import { fetchRecentImports } from '../sources/api.js';
 
 const SEEN_KEY = 'qbank.notices.seen';
 const PERIOD_MS = { daily: 24 * 3600 * 1000, weekly: 7 * 24 * 3600 * 1000 } as const;
@@ -45,9 +44,7 @@ function useDueReminder() {
 /** Imports that ended lately and, if wanted, today's due reviews (M14.4); quiet otherwise. */
 export function NoticesCard() {
   const { t } = useI18n();
-  const imports = useQuery(
-    useCallback(() => apiRequest('GET', '/api/imports/recent', RecentImportsResponse), []),
-  ).state;
+  const imports = useQuery(fetchRecentImports).state;
   const due = useDueReminder();
   const [hidden, setHidden] = useState(false);
   const recent = imports.status === 'ready' ? imports.data.imports.slice(0, 3) : [];

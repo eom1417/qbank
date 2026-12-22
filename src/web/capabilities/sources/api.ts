@@ -8,6 +8,7 @@ import {
   type RetryImportRequest,
   type SourceLanguage,
   type SourceType,
+  RecentImportsResponse,
 } from '../../../contracts/sources.js';
 import { apiRequest } from '../../platform/api/client.js';
 import type { TriageRequest } from '../providers/use-triage-choice.js';
@@ -136,3 +137,7 @@ export const fetchImportMedia = (id: string) =>
 
 /** The picture itself; the browser sends the session cookie, the server checks the owner. */
 export const mediaSrc = (mediaId: string) => `/api/media/${mediaId}`;
+
+/** The account's recently finished imports, for Home's notices. */
+export const fetchRecentImports = () =>
+  apiRequest('GET', '/api/imports/recent', RecentImportsResponse);
