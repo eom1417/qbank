@@ -66,6 +66,9 @@ export const withTag = (place: Place, id: string): Place => ({
   tagIds: place.tagIds.includes(id) ? place.tagIds.filter((t) => t !== id) : [...place.tagIds, id],
 });
 
+/** The classic form's working copy of the place (see `useClassification`). */
+export type Classification = ReturnType<typeof useClassification>;
+
 /** The classic form's working copy of the place, built on the shared rules above. */
 export function useClassification(question: QuestionResponse) {
   const [place, setPlace] = useState(() => placeOf(question));

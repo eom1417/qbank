@@ -35,6 +35,7 @@ import { AppShell } from './AppShell.js';
 import { BankScreen } from './xr/library/BankScreen.js';
 import { QuestionBrowser } from './xr/library/QuestionBrowser.js';
 import { QuestionDetail } from './xr/library/QuestionDetail.js';
+import { SharedBank } from './xr/library/SharedBank.js';
 import { XrSettings } from './xr/settings/XrSettings.js';
 import { SharingScreen } from './xr/sharing/SharingScreen.js';
 import { StateScreen, XrRouteError } from './xr/states/StateScreen.js';
@@ -75,6 +76,7 @@ const libraryRoutes: RouteObject[] = [
   own('/library', <LibraryIndex />),
   own('/library/questions', <QuestionBrowser />),
   own('/library/classification', <Classification />),
+  own('/library/shared/:bankId', <SharedBank />),
   own('/library/:bankId', <BankScreen />),
   own('/search', <QuestionBrowser />),
   own('/questions/:id', <QuestionDetail />),

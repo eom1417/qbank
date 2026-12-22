@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { Callout } from '../../../design-system/components/xr/core/Feedback.js';
 import { Checkbox } from '../../../design-system/components/xr/core/Choice.js';
 import { Info } from '../../../design-system/components/xr/core/icons.js';
-import { SelectField } from '../../../design-system/components/xr/core/Inputs.js';
+import { SelectField, TextField } from '../../../design-system/components/xr/core/Inputs.js';
 import { PageSection } from '../../../design-system/components/xr/shell/AppShell.js';
 import { useQuery } from '../../../platform/api/use-query.js';
 import { fill } from '../../../platform/i18n/fill.js';
@@ -88,6 +88,11 @@ export function EditorPlace({ ed }: { ed: Editor }) {
           </fieldset>
         )}
         <Difficulty ed={ed} />
+        <TextField
+          label={t('xr.g3.examYear')}
+          value={place.examYear}
+          onChange={(examYear) => onPlace({ ...place, examYear })}
+        />
       </div>
     </PageSection>
   );
