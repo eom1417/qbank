@@ -27,7 +27,7 @@ const INVITE_DAYS = 30;
 
 const validEmail = (email: string) => Email.safeParse(email.trim()).success;
 
-/** The edition years of the chosen banks' books, newest first. */
+/** The edition years of these banks' books, newest first. */
 function useYears(bankIds: readonly string[]) {
   const key = bankIds.join(',');
   const books = useQuery(
@@ -52,7 +52,7 @@ function InviteFields({ draft, onDraft, error }: FieldsProps) {
     const next = on ? [...draft.banks, id] : draft.banks.filter((y) => y !== id);
     onDraft({ ...draft, banks: next, years: [] });
   };
-  const years = useYears(draft.banks);
+  const years = useYears(draft.banks.length ? draft.banks : own.map((b) => b.id));
   return (
     <div className="x-form">
       <TextField
