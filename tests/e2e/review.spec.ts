@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
+  api,
   createBank,
   heldQuestions,
   importPdf,
@@ -153,6 +154,44 @@ test('hidden from study, brought back, deferred and excluded from the queue (UI-
   await bulk.getByRole('button', { name: t('xr.imp.held.exclude') }).click();
   await expect(page.getByText(t('xr.imp.held.excluded', { n: 1 }))).toBeVisible();
   await expect(heldTab(page, held.length - 2)).toBeVisible();
+});
+
+test('the safe ones among the picked are approved, the rest kept; a deferred one comes back (UI-10, FR-09-006)', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await signedUp(page, 'review-safe');
+  const bank = await createBank(page, 'Medicine');
+  // Read by OCR: every question is held for a look at its page, and has no answer yet.
+  await importPdf(page, bank.id, fixtures().scanned);
+  const [settled = ''] = await heldQuestions(page, bank.id);
+  const { version } = await question(page, settled);
+  const answered = { expectedVersion: version, answers: ['A'] };
+  await api(page, 'PATCH', `/api/questions/${settled}`, answered);
+  const held = await heldQuestions(page, bank.id);
+  expect(held).toContain(settled);
+
+  await page.goto('/imports/quality');
+  await expect(heldTab(page, held.length)).toBeVisible();
+  const table = page.getByRole('table', { name: t('xr.imp.held.table') });
+  const bulk = page.getByRole('region', { name: t('xr.imp.held.selected') });
+  // Only the answered one is safe: the other lacks its answer, and stays.
+  const row = (id: string) =>
+    table.getByRole('row').filter({ has: page.locator(`a[href*="${id}"]`) });
+  const kept = held.find((id) => id !== settled) ?? '';
+  for (const id of [settled, kept]) await setChecked(row(id).getByRole('checkbox'));
+  await bulk.getByRole('button', { name: t('xr.imp.held.approve') }).click();
+  await expect(page.getByText(t('xr.imp.held.approved', { n: 1, kept: 1 }))).toBeVisible();
+  await expect(heldTab(page, held.length - 1)).toBeVisible();
+  await expect(row(settled)).toHaveCount(0);
+  expect((await question(page, settled)).status).toBe('eligible');
+  expect((await question(page, kept)).status).toBe('needs_review');
+
+  await setChecked(row(kept).getByRole('checkbox'));
+  await bulk.getByRole('button', { name: t('xr.imp.held.defer') }).click();
+  await expect(row(kept)).toHaveCount(0);
+  await setChecked(page.getByRole('checkbox', { name: t('xr.imp.held.showDeferred', { n: 1 }) }));
+  await expect(row(kept)).toBeVisible();
 });
 
 test('a problem reported while studying reaches the editor, and is settled there (UAT-036)', async ({

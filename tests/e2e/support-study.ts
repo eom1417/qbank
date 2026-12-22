@@ -35,9 +35,13 @@ export async function choose(page: Page, letter: string) {
   await setChecked(page.getByRole('radio', { name: x('answer.option', { letter }) }));
 }
 
+/** Where an answer is kept: a session's choice, or a share link's item. */
+const CHOICE = /\/items\/\d+(\/choice)?$/;
+const kept = (response: Response) => response.request().method() === 'PUT' && response.ok();
+
 /** Exam: picks an option and waits until the server has kept it. */
 export async function chooseSaved(page: Page, letter: string) {
-  const saved = page.waitForResponse((r) => /\/choice$/.test(r.url()) && r.ok());
+  const saved = page.waitForResponse((r) => CHOICE.test(r.url()) && kept(r));
   await choose(page, letter);
   await saved;
 }
@@ -52,8 +56,8 @@ export async function next(page: Page) {
   await page.getByRole('button', { name: x('action.next'), exact: true }).click();
 }
 
-/** Ends the session from the More menu, through the review before finishing, to the results. */
-export async function finish(page: Page, mode: Mode) {
+/** Ends the session from the More menu, through the review before finishing. */
+export async function submitAll(page: Page, mode: Mode) {
   await page.getByRole('button', { name: x('bar.more') }).click();
   await page.getByRole('menuitem', { name: new RegExp(`^${x('menu.finish')}`) }).click();
   const dialog = page.getByRole('dialog', { name: x('review.title') });
@@ -62,6 +66,11 @@ export async function finish(page: Page, mode: Mode) {
     await dialog.getByRole('button', { name: x('review.submit') }).click();
     await dialog.getByRole('button', { name: x('review.confirmSubmit') }).click();
   } else await dialog.getByRole('button', { name: x('review.finish') }).click();
+}
+
+/** Ends the session and waits for its results. */
+export async function finish(page: Page, mode: Mode) {
+  await submitAll(page, mode);
   await expect(page).toHaveURL(/\/summary$/);
   await expect(page.getByRole('heading', { level: 1, name: t('xr.results.title') })).toBeVisible();
 }

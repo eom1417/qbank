@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { x } from './support-text.js';
 
 /** A slow mobile line, as Chrome's "Slow 3G" (M34 U3): 400 kb/s, 400 ms for each round trip. */
 export async function throttle(page: Page) {
@@ -15,9 +16,13 @@ export async function throttle(page: Page) {
 
 /**
  * Clicks "Next" inside the page and measures, in milliseconds, how long until `shown` (the next
- * question's place, e.g. "السؤال 2 من 5") is on the screen. Gives up after five seconds.
+ * question's place, "Question 2 of 5") is on the screen. Gives up after five seconds.
  */
-export async function msToNext(page: Page, shown: string, next = 'التالي'): Promise<number> {
+export async function msToNext(
+  page: Page,
+  shown: string,
+  next = x('action.next'),
+): Promise<number> {
   // Whatever was read ahead has arrived: nothing is left on the wire.
   await page.waitForLoadState('networkidle');
   return page.evaluate(
