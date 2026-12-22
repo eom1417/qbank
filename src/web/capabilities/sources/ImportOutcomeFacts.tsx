@@ -1,7 +1,7 @@
 import type { ImportOutcome } from '../../../contracts/sources.js';
 import { Alert, MutedText } from '../../design-system/index.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
-import { said } from './PipelineFacts.js';
+import { said } from './said.js';
 
 /**
  * What the file holds now (M50), counted from its saved questions: whether the book itself was

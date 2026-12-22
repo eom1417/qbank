@@ -16,11 +16,15 @@ import { useQuery } from '../../../platform/api/use-query.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 import { fetchShares } from '../../channels/api.js';
 import { fetchFacets, fetchInvites } from '../../study/api.js';
+import { BankChapters } from './BankChapters.js';
 
 const readyData = <T,>(state: { status: string; data?: T }) =>
   state.status === 'ready' ? (state as { data: T }).data : null;
 
-/** Classifications used by this bank's ready questions, with counts; editing is in the manager. */
+/**
+ * Classifications used by this bank's ready questions, with counts (editing is in the manager),
+ * then the bank's own chapters and topics.
+ */
 export function BankClassification({ bankId }: { bankId: string }) {
   const { t } = useI18n();
   const navigate = useNavigate();
@@ -44,6 +48,7 @@ export function BankClassification({ bankId }: { bankId: string }) {
           {t('xr.bank.manageClasses')}
         </Button>
       </div>
+      <BankChapters bankId={bankId} />
     </>
   );
 }

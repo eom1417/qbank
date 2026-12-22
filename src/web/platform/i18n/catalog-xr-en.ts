@@ -8,6 +8,7 @@ import { xrAccountEn } from './catalog-xr-account-en.js';
 import { xrStudyAreaEn } from './catalog-xr-studyarea-en.js';
 import { xrGaps2En } from './catalog-xr-gaps2-en.js';
 import { xrGaps4En } from './catalog-xr-gaps4-en.js';
+import { xrGaps5En } from './catalog-xr-gaps5-en.js';
 import { xrGaps6En } from './catalog-xr-gaps6-en.js';
 /** The shell: its five destinations and the account menu. */
 export const xrEn = {
@@ -33,5 +34,6 @@ export const xrEn = {
   ...xrStudyAreaEn,
   ...xrGaps2En,
   ...xrGaps4En,
+  ...xrGaps5En,
   ...xrGaps6En,
 } as const;

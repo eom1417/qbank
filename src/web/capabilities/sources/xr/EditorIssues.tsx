@@ -7,37 +7,21 @@ import { PageSection } from '../../../design-system/components/xr/shell/AppShell
 import { useAction } from '../../../platform/forms/use-submit.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
-import { wordDiff } from '../../../platform/text/word-diff.js';
 import { chooseReimport } from '../../duplicates/api.js';
 import { acceptAiAnswer } from '../../review/api.js';
 import { MissingAnswer } from './MissingAnswer.js';
 import { pageChecked, settledBy, type Category } from './reasons.js';
 import type { Editor } from './use-editor.js';
 import type { SourceJob } from './use-source-job.js';
+import { WordDiff } from './WordDiff.js';
 
 interface IssueProps {
   ed: Editor;
   jobs: SourceJob;
 }
 
-type DiffSegment = ReturnType<typeof wordDiff>[number];
-
 const textOf = (q: { stem: string; options: readonly { letter: string; text: string }[] }) =>
   [q.stem, ...q.options.map((o) => `${o.letter}. ${o.text}`)].join('\n');
-
-/** One word of the difference, said for screen readers when it was added or removed. */
-function DiffPart({ part }: { part: DiffSegment }) {
-  const { t } = useI18n();
-  const added = part.kind === 'added';
-  const removed = part.kind === 'removed';
-  return (
-    <span className="x-diff-word" data-kind={part.kind}>
-      {added && <span className="x-sr">{t('xr.imp.fid.added')}</span>}
-      {removed && <span className="x-sr">{t('xr.imp.fid.removed')}</span>}
-      {part.text}
-    </span>
-  );
-}
 
 /** A re-import's different reading (FR-10-006) as a word difference: apply it or keep the text. */
 function Fidelity({ ed }: { ed: Editor }) {
@@ -47,14 +31,9 @@ function Fidelity({ ed }: { ed: Editor }) {
   );
   const reading = ed.q.reimportText;
   if (!reading) return null;
-  const parts = wordDiff(textOf(ed.q), textOf(reading));
   return (
     <div className="x-form">
-      <p className="x-diff" aria-label={t('xr.imp.fid.label')}>
-        {parts.map((part, i) => (
-          <DiffPart key={i} part={part} />
-        ))}
-      </p>
+      <WordDiff before={textOf(ed.q)} after={textOf(reading)} label={t('xr.imp.fid.label')} />
       <div className="x-actions">
         <Button
           size="compact"

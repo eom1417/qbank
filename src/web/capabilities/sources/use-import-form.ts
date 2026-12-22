@@ -1,17 +1,14 @@
 import { useState } from 'react';
 import type { ImportResponse, ModelTier } from '../../../contracts/sources.js';
-import { ApiError } from '../../platform/api/client.js';
 import { errorMessageKey } from '../../platform/api/messages.js';
 import { useAction } from '../../platform/forms/use-submit.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
-import { createBank } from '../library/api.js';
 import { uploadFile } from './api.js';
+import { approvalReasons } from './approval.js';
+import { bankFor, NEW_BANK } from './destination.js';
 import type { ChosenFile } from './FileOptions.js';
 import { useTriageChoice, type TriageRequest } from '../providers/use-triage-choice.js';
 import { useSession } from '../identity/session.js';
-
-/** The destination value that means "create a new bank with this name" (FR-04-003). */
-export const NEW_BANK = 'new';
 
 export interface Destination {
   bankId: string;
@@ -24,10 +21,10 @@ function useDestination(bankId: string) {
   const [banksVersion, setBanksVersion] = useState(0);
   const resolveBank = async () => {
     if (destination.bankId !== NEW_BANK) return destination.bankId;
-    const created = await createBank({ name: destination.newName });
-    setDestination({ bankId: created.id, newName: '' });
+    const created = await bankFor(destination.bankId, destination.newName);
+    setDestination({ bankId: created, newName: '' });
     setBanksVersion((version) => version + 1);
-    return created.id;
+    return created;
   };
   return { destination, setDestination, banksVersion, resolveBank };
 }
@@ -98,8 +95,9 @@ export function useImportForm(bankId: string) {
         setJobs((previous) => [...previous, job]);
         setFiles((previous) => previous.filter((other) => other.key !== chosen.key));
       } catch (error) {
-        if (error instanceof ApiError && error.code === 'approval_required') {
-          setAi((previous) => ({ ...previous, approval: Object.keys(error.fields) }));
+        const approval = approvalReasons(error);
+        if (approval) {
+          setAi((previous) => ({ ...previous, approval }));
           return;
         }
         const message = t(errorMessageKey(error));

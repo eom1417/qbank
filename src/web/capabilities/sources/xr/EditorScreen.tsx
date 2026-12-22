@@ -23,8 +23,14 @@ import { useI18n } from '../../../platform/i18n/i18n.js';
 import { fetchQuestion } from '../../review/api.js';
 import { fetchSources } from '../api.js';
 import { EditorFields } from './EditorFields.js';
+import { EditorHistory } from './EditorHistory.js';
 import { EditorIssues } from './EditorIssues.js';
 import { EditorOperations } from './EditorOperations.js';
+import { EditorPageReading } from './EditorPageReading.js';
+import { AnswerImpactNote, EditorPlace } from './EditorPlace.js';
+import { EditorPictures, EditorReports } from './EditorRecord.js';
+import { EditorStatus } from './EditorStatus.js';
+import { EditorTransfer } from './EditorTransfer.js';
 import { OriginalPage, type EditorSource } from './OriginalPage.js';
 import { useEditor, type Editor } from './use-editor.js';
 import { useSourceJob } from './use-source-job.js';
@@ -92,6 +98,19 @@ function Header({ ed, source }: { ed: Editor; source: EditorSource }) {
   );
 }
 
+/** Below the pages: the page as read, reports, versions, another bank, hiding and deleting. */
+function EditorRecords({ ed }: { ed: Editor }) {
+  return (
+    <>
+      <EditorPageReading ed={ed} />
+      <EditorReports ed={ed} />
+      <EditorHistory key={ed.q.version} ed={ed} />
+      <EditorTransfer ed={ed} />
+      <EditorStatus ed={ed} />
+    </>
+  );
+}
+
 function Editing({ initial, source }: { initial: QuestionResponse; source: EditorSource }) {
   const { t } = useI18n();
   const ed = useEditor(initial);
@@ -100,6 +119,9 @@ function Editing({ initial, source }: { initial: QuestionResponse; source: Edito
     <div className="x-form">
       {ed.q.status === 'needs_review' && <EditorIssues ed={ed} jobs={jobs} />}
       <EditorFields draft={ed.draft} onChange={ed.onDraft} />
+      <AnswerImpactNote ed={ed} />
+      <EditorPlace ed={ed} />
+      <EditorPictures ed={ed} />
       <EditorOperations ed={ed} jobs={jobs} source={source} />
     </div>
   );
@@ -119,6 +141,7 @@ function Editing({ initial, source }: { initial: QuestionResponse; source: Edito
         </p>
       )}
       <Panes q={ed.q} source={source} extracted={extracted} />
+      <EditorRecords ed={ed} />
     </>
   );
 }
