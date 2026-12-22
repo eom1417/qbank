@@ -1,9 +1,13 @@
-import { xrImportsEn } from './catalog-xr-imports-en.js';
+import { xrStudyEn } from './catalog-xr-study-en.js';
 import { xrHomeEn } from './catalog-xr-home-en.js';
 import { xrShareEn } from './catalog-xr-share-en.js';
-import { xrStudyEn } from './catalog-xr-study-en.js';
+import { xrImportsEn } from './catalog-xr-imports-en.js';
+import { xrLibraryEn } from './catalog-xr-library-en.js';
+import { xrEntryEn } from './catalog-xr-entry-en.js';
+import { xrAccountEn } from './catalog-xr-account-en.js';
+import { xrStudyAreaEn } from './catalog-xr-studyarea-en.js';
 
-/** The new experience's shell (BE-15): its five destinations and the account menu. */
+/** The shell: its five destinations and the account menu. */
 export const xrEn = {
   'xr.nav.main': 'Main',
   'xr.nav.home': 'Home',
@@ -15,17 +19,14 @@ export const xrEn = {
   'xr.settings': 'Settings',
   'xr.help': 'Help and shortcuts',
   'xr.operator': 'Operator',
-  'xr.classic': 'Back to the classic look',
   'xr.signOut': 'Sign out',
   'xr.close': 'Close',
-  'xr.try': 'Try the new QBank',
-  'xr.try.about':
-    'The redesigned study screens, connected to your own questions. You can go back to the classic look at any time from the account menu.',
   ...xrStudyEn,
   ...xrHomeEn,
-<<<<<<< 2e64d53d6c9692580eadcc0e04a28500cc981db8
   ...xrShareEn,
-=======
   ...xrImportsEn,
->>>>>>> xr/area-d-imports
+  ...xrLibraryEn,
+  ...xrEntryEn,
+  ...xrAccountEn,
+  ...xrStudyAreaEn,
 } as const;

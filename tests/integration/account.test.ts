@@ -25,7 +25,6 @@ describe('account preferences (FR-02-005, FR-21-010)', () => {
       defaultSessionSize: 40,
       explanationMode: 'on_request',
       reviewReminders: 'off',
-      experience: 'auto',
       readingStep: 3,
     });
   });

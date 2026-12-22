@@ -56,14 +56,6 @@ export const ChangePasswordRequest = z.object({
 });
 export type ChangePasswordRequest = z.infer<typeof ChangePasswordRequest>;
 
-/**
- * Which frontend an account sees during the move to the new experience (BE-15): `auto`
- * follows the server's switch, the others are the account's own choice.
- */
-export const Experience = z.enum(['auto', 'classic', 'new']);
-/** The server's switch: off (classic for all), opt_in (who chose new), on (new by default). */
-export const NewExperience = z.enum(['off', 'opt_in', 'on']);
-export type NewExperience = z.infer<typeof NewExperience>;
 /** Reading text size, the workspace's seven steps (BE-2); 3 is the default. */
 const ReadingStep = z.number().int().min(1).max(7);
 
@@ -75,7 +67,6 @@ const PreferenceFields = {
   defaultSessionSize: SessionSize,
   explanationMode: ExplanationMode,
   reviewReminders: ReviewReminders,
-  experience: Experience,
   readingStep: ReadingStep,
 };
 
@@ -118,7 +109,6 @@ export const AppMetaResponse = z
     mode: AppMode,
     operatorName: z.string().nullable(),
     signIn: SignInMethod,
-    newExperience: NewExperience,
   })
   .strict();
 export type AppMetaResponse = z.infer<typeof AppMetaResponse>;

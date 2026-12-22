@@ -14,7 +14,6 @@ const preferences = {
   defaultSessionSize: 20,
   explanationMode: 'after_answer',
   reviewReminders: 'off',
-  experience: 'auto',
   readingStep: 3,
 } as const;
 

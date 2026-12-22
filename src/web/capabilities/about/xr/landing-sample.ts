@@ -1,8 +1,5 @@
-import type {
-  ItemState,
-  QuestionView,
-  Reveal,
-} from '../../../design-system/components/xr/study/model.js';
+import type { QuestionView, Reveal } from '../../../design-system/components/xr/study/model.js';
+import { readOnlySession } from '../../../design-system/components/xr/study/read-only.js';
 import type { StudySession } from '../../../design-system/components/xr/study/session.js';
 
 /**
@@ -41,40 +38,5 @@ const reveal: Reveal = {
   references: [],
 };
 
-const off = { on: false, status: 'idle' } as const;
-const state: ItemState = {
-  chosen: [],
-  eliminated: [],
-  submitted: false,
-  locked: true,
-  flag: off,
-  mark: off,
-  fav: off,
-  note: '',
-  highlights: [],
-  reported: false,
-};
-
-const nothing = () => undefined;
-
 /** The sample as a finished, read-only question: everything revealed, nothing changeable. */
-export const landingSample: StudySession = {
-  rules: { mode: 'tutor', review: true, forwardOnly: false, usesMark: false, startedAt: 0 },
-  total: 1,
-  position: 0,
-  question,
-  state,
-  reveal,
-  cells: [],
-  unsaved: 0,
-  saveProblem: null,
-  go: nothing,
-  choose: nothing,
-  eliminate: nothing,
-  submit: nothing,
-  toggle: nothing,
-  saveNote: () => Promise.resolve(),
-  setHighlights: nothing,
-  report: nothing,
-  finish: nothing,
-};
+export const landingSample: StudySession = readOnlySession(question, reveal);

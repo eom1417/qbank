@@ -13,7 +13,6 @@ export const toAccountResponse = (account: Account, isOperator: boolean): Accoun
     defaultSessionSize: account.preferences.defaultSessionSize,
     explanationMode: account.preferences.explanationMode,
     reviewReminders: account.preferences.reviewReminders,
-    experience: account.preferences.experience,
     readingStep: account.preferences.readingStep,
   },
   isOperator,

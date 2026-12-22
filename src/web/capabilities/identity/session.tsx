@@ -4,7 +4,6 @@ import {
   AccountResponse,
   AppMetaResponse,
   type AppMode,
-  type NewExperience,
   type SignInMethod,
   type SignInRequest,
   type SignUpRequest,
@@ -33,8 +32,6 @@ interface Session {
    * `signIn()` below; null until the server says.
    */
   signInMethod: SignInMethod | null;
-  /** The new experience's switch on this server (BE-15); null until the server says. */
-  newExperience: NewExperience | null;
   /** The signed-in account is this server's declared operator (the server still enforces it). */
   isOperator: boolean;
   /** Asks the server again after it did not answer (also done by itself every few seconds). */
@@ -147,7 +144,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     mode: meta?.mode ?? null,
     operatorName: meta?.operatorName ?? null,
     signInMethod: meta?.signIn ?? null,
-    newExperience: meta?.newExperience ?? null,
     isOperator: state.status === 'signed-in' && state.account.isOperator,
     retry,
     pair: async (token) => signedIn(await pairWith(token)),

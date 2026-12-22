@@ -9,7 +9,6 @@ import {
   Library,
   LogOut,
   Settings,
-  Undo2,
   Wrench,
 } from '../../design-system/components/xr/core/icons.js';
 import { Menu, type MenuItem } from '../../design-system/components/xr/core/Menu.js';
@@ -42,7 +41,7 @@ const currentOf = (path: string) =>
 function AccountMenu() {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const { isOperator, mode, signOut, updateAccount } = useSession();
+  const { isOperator, mode, signOut } = useSession();
   const go = (path: string) => () => void navigate(path);
   const items: MenuItem[] = [
     { id: 'settings', label: t('xr.settings'), icon: Settings, onSelect: go('/settings') },
@@ -50,12 +49,6 @@ function AccountMenu() {
     ...(isOperator
       ? [{ id: 'op', label: t('xr.operator'), icon: Wrench, onSelect: go('/operator') }]
       : []),
-    {
-      id: 'classic',
-      label: t('xr.classic'),
-      icon: Undo2,
-      onSelect: () => void updateAccount({ experience: 'classic' }),
-    },
     ...(mode === 'accounts'
       ? [{ id: 'out', label: t('xr.signOut'), icon: LogOut, onSelect: () => void signOut() }]
       : []),
@@ -65,17 +58,25 @@ function AccountMenu() {
   );
 }
 
+/** Pages without the navigation: a running study session (its own bar has the way out) and the first-time setup. */
+function useFullScreen(): boolean {
+  const tutor = useMatch('/study/sessions/:id');
+  const exam = useMatch('/exam/sessions/:id');
+  const welcome = useMatch('/welcome');
+  return Boolean(tutor ?? exam ?? welcome);
+}
+
 /**
- * The new experience's shell: side navigation, rail or bottom tabs by width. A running study
- * session fills the screen without it (its own bar has the way out).
+ * The shell: side navigation, rail or bottom tabs by width, for a signed-in account. Visitors
+ * (landing, sign-in) and full-screen pages show the page alone.
  */
 export function XrShell() {
   const { t } = useI18n();
   const { pathname } = useLocation();
-  const tutor = useMatch('/study/sessions/:id');
-  const exam = useMatch('/exam/sessions/:id');
+  const { state } = useSession();
+  const full = useFullScreen();
   const items = useDestinations();
-  if (tutor ?? exam) return <Outlet />;
+  if (full || state.status !== 'signed-in') return <Outlet />;
   return (
     <AppShell
       brand={t('app.name')}

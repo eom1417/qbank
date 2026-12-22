@@ -2,10 +2,8 @@ import type { QuestionResponse } from '../../../../contracts/questions.js';
 import type { ItemResponse } from '../../../../contracts/study.js';
 import { mediaSrc } from '../../../capabilities/sources/api.js';
 import { questionViewOf } from '../../../capabilities/study/engine/question-view.js';
+import { readOnlySession as shown } from '../../../design-system/components/xr/study/read-only.js';
 import type { StudySession } from '../../../design-system/components/xr/study/session.js';
-
-const nothing = () => undefined;
-const idle = { on: false, status: 'idle' as const };
 
 /** Where the question comes from: its book's name and year, as a study item says it. */
 export interface BookLine {
@@ -50,35 +48,5 @@ function itemOf(q: QuestionResponse, book: BookLine): ItemResponse {
  */
 export function readOnlySession(q: QuestionResponse, book: BookLine): StudySession {
   const { view, reveal } = questionViewOf('read', itemOf(q, book), mediaSrc);
-  return {
-    rules: { mode: 'tutor', review: true, forwardOnly: false, usesMark: false, startedAt: 0 },
-    total: 1,
-    position: 0,
-    question: view,
-    state: {
-      chosen: [],
-      eliminated: [],
-      submitted: false,
-      locked: true,
-      flag: idle,
-      mark: idle,
-      fav: idle,
-      note: '',
-      highlights: [],
-      reported: false,
-    },
-    reveal,
-    cells: [],
-    unsaved: 0,
-    saveProblem: null,
-    go: nothing,
-    choose: nothing,
-    eliminate: nothing,
-    submit: nothing,
-    toggle: nothing,
-    saveNote: () => Promise.resolve(),
-    setHighlights: nothing,
-    report: nothing,
-    finish: nothing,
-  };
+  return shown(view, reveal);
 }

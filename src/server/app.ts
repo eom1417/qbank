@@ -274,7 +274,6 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     publicOrigin: config.allowedOrigins[0] ?? null,
     operator: config.operator,
     google: config.google,
-    newExperience: config.newExperience,
   });
   identity.register(app);
   const content = registerContent(app, deps, identity);

@@ -1,28 +1,24 @@
 import type { ReactNode } from 'react';
 import { Navigate } from 'react-router';
-import { LandingScreen } from '../capabilities/about/LandingScreen.js';
-import { PairScreen } from '../capabilities/identity/PairScreen.js';
-import { UnreachableScreen } from '../capabilities/identity/UnreachableScreen.js';
+import { Landing } from '../capabilities/about/xr/Landing.js';
+import { XrPair } from '../capabilities/identity/xr/XrPair.js';
 import { useSession } from '../capabilities/identity/session.js';
-import { LibraryScreen } from '../capabilities/library/LibraryScreen.js';
-import { ActiveSessionsCard } from '../capabilities/study/ActiveSessionsCard.js';
-import { NoticesCard } from '../capabilities/help/NoticesCard.js';
 import { HealthNotice } from '../capabilities/health/HealthNotice.js';
-import { MutedText } from '../design-system/index.js';
+import { ProgressUnknown } from '../design-system/components/xr/core/Feedback.js';
 import { useI18n } from '../platform/i18n/i18n.js';
-import { ByExperience } from './xr/ByExperience.js';
+import { StateScreen } from './xr/states/StateScreen.js';
 import { XrHome } from './xr/home/XrHome.js';
 
 /** Before the session is known: loading, or the server did not answer; null once it is known. */
 function waiting(status: ReturnType<typeof useSession>['state']['status']): ReactNode {
   if (status === 'loading') return <Loading />;
-  if (status === 'unreachable') return <UnreachableScreen />;
+  if (status === 'unreachable') return <StateScreen kind="unreachable" />;
   return null;
 }
 
 function Loading() {
   const { t } = useI18n();
-  return <MutedText>{t('common.loading')}</MutedText>;
+  return <ProgressUnknown label={t('common.loading')} />;
 }
 
 /**
@@ -36,7 +32,7 @@ export function Private({ children }: { children: ReactNode }) {
   return <Navigate to={mode === 'local' ? '/' : '/sign-in'} replace />;
 }
 
-/** Sign-in/up screens: none in local mode; a signed-in account goes straight to its library. */
+/** Sign-in/up screens: none in local mode; a signed-in account goes straight to its home. */
 export function Public({ children }: { children: ReactNode }) {
   const { state, mode } = useSession();
   if (state.status === 'loading' || state.status === 'unreachable') return waiting(state.status);
@@ -45,30 +41,18 @@ export function Public({ children }: { children: ReactNode }) {
 }
 
 /**
- * `/` is the library when signed in; otherwise the service description (UI-01), or in local mode
- * the pairing screen (DEC-31).
+ * `/` is Home when signed in; otherwise the service description (UI-01), or in local mode the
+ * pairing screen (DEC-31).
  */
 export function Home() {
   const { state, mode } = useSession();
   if (state.status === 'loading' || state.status === 'unreachable') return waiting(state.status);
   if (state.status === 'signed-in')
     return (
-      <ByExperience
-        classic={
-          <>
-            <HealthNotice />
-            <NoticesCard />
-            <ActiveSessionsCard />
-            <LibraryScreen />
-          </>
-        }
-        next={
-          <>
-            <HealthNotice />
-            <XrHome />
-          </>
-        }
-      />
+      <>
+        <HealthNotice />
+        <XrHome />
+      </>
     );
-  return mode === 'local' ? <PairScreen /> : <LandingScreen />;
+  return mode === 'local' ? <XrPair /> : <Landing />;
 }

@@ -44,7 +44,6 @@ describe('who the operator is (DEC-40)', () => {
       mode: 'accounts',
       operatorName: 'Test Operator',
       signIn: 'password',
-      newExperience: 'off',
     });
   });
 });

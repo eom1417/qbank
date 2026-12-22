@@ -3,7 +3,6 @@ import {
   SignInRequest,
   SignUpRequest,
   type AppMetaResponse,
-  type NewExperience,
   type SignInMethod,
 } from '../../../../contracts/identity.js';
 import type { GoogleConfig } from '../../../platform/config/index.js';
@@ -33,8 +32,6 @@ export interface IdentityRouteOptions {
   publicOrigin: string | null;
   /** Who runs this server, told to every visitor (DEC-40); null when nobody is declared. */
   operatorName: string | null;
-  /** The new experience's switch (BE-15). */
-  newExperience: NewExperience;
   /** Accounts mode with a Google client: Google is the only way in (M32, DEC-42). */
   google: GoogleConfig | null;
 }
@@ -88,7 +85,6 @@ export function registerIdentityRoutes(app: FastifyInstance, options: IdentityRo
     mode: pairing === null ? 'accounts' : 'local',
     operatorName: options.operatorName,
     signIn: signInMethod(options),
-    newExperience: options.newExperience,
   };
   app.get('/api/meta', async () => meta);
   if (pairing === null) registerAccountsSignIn(app, options);

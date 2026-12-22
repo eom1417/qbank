@@ -2,7 +2,7 @@ import { sql, type Selectable, type Updateable } from 'kysely';
 import { isUniqueViolation } from '../../../platform/db/errors.js';
 import type { Db } from '../../../platform/db/index.js';
 import type { Database } from '../../../platform/db/schema.js';
-import { Experience, skinOf, type UpdateAccountRequest } from '../../../../contracts/identity.js';
+import { skinOf, type UpdateAccountRequest } from '../../../../contracts/identity.js';
 import type { Account } from '../domain/account.js';
 
 interface NewAccount extends Account {
@@ -51,7 +51,6 @@ const fromRow = (row: AccountRow): Account => ({
     defaultSessionSize: row.default_session_size,
     explanationMode: row.explanation_mode,
     reviewReminders: row.review_reminders,
-    experience: Experience.catch('auto').parse(row.experience),
     readingStep: row.reading_step,
   },
   operatorConfirmed: row.operator_confirmed_at !== null,
@@ -68,7 +67,6 @@ const toChanges = (changes: UpdateAccountRequest): Updateable<Database['account'
   default_session_size: changes.defaultSessionSize,
   explanation_mode: changes.explanationMode,
   review_reminders: changes.reviewReminders,
-  experience: changes.experience,
   reading_step: changes.readingStep,
 });
 
@@ -95,11 +93,10 @@ async function insertAccount(db: Db, account: NewAccount) {
 }
 
 /**
- * The BE-2/BE-15 preferences only when they differ from the columns' defaults, so an account
- * can be created on the schema before those columns (an older database during a rollback).
+ * The BE-2 preference only when it differs from the column's default, so an account can be
+ * created on the schema before that column (an older database during a rollback).
  */
 const beyondDefaults = (p: Account['preferences']) => ({
-  ...(p.experience !== 'auto' ? { experience: p.experience } : {}),
   ...(p.readingStep !== 3 ? { reading_step: p.readingStep } : {}),
 });
 

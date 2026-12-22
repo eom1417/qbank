@@ -55,8 +55,6 @@ const Env = z.object({
   ),
   /** The name every user sees as running this server ("Run by …"). */
   QBANK_OPERATOR_NAME: z.preprocess(unsetIfBlank, z.string().trim().min(1).max(80).optional()),
-  /** The new experience (BE-15): off, opt_in (accounts that choose it) or on (the cutover). */
-  QBANK_NEW_EXPERIENCE: z.enum(['off', 'opt_in', 'on']).default('off'),
   /** 'true': an upload is imported only with the user's AI, by the pipeline (Q7, Z4). */
   QBANK_IMPORT_REQUIRES_AI: z.preprocess(unsetIfBlank, z.enum(['true', 'false']).optional()),
   /** The Python with the pinned Docling (document engine); unset keeps the page-reading lines. */
@@ -131,8 +129,6 @@ export interface AppConfig {
     /** The document engine (Docling): its Python and converter; null when not installed. */
     docling: { python: string; script: string } | null;
   };
-  /** Which frontend accounts see by default during the move (BE-15). */
-  newExperience: 'off' | 'opt_in' | 'on';
   /** Accounts mode only (DEC-40): who runs the server; both null on a local install. */
   operator: { email: string | null; name: string | null };
   /** Accounts mode with a Google client: Google is the only way in (DEC-42); null otherwise. */
@@ -287,7 +283,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     logLevel: parsed.QBANK_LOG_LEVEL,
     imports: importsOf(parsed),
     operator: operatorOf(parsed),
-    newExperience: parsed.QBANK_NEW_EXPERIENCE,
     google: googleOf(parsed),
     backupStatusFile: parsed.QBANK_BACKUP_STATUS_FILE ?? null,
     heartbeatUrl: parsed.QBANK_HEARTBEAT_URL ?? null,
