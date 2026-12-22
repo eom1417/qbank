@@ -5,6 +5,7 @@ import {
   policyOf,
   type LinkDraft,
 } from '../../../src/web/capabilities/channels/xr/link-policy.js';
+import { NO_ADVANCED } from '../../../src/web/capabilities/channels/xr/link-advanced.js';
 import { xrShareEn } from '../../../src/web/platform/i18n/catalog-xr-share-en.js';
 
 // S-20 (DEC-39): the new-link panel's choices become a real policy the server accepts, and the
@@ -22,6 +23,7 @@ const draft = (over: Partial<LinkDraft> = {}): LinkDraft => ({
   attempts: 1,
   reveal: 'score',
   keepNames: true,
+  advanced: NO_ADVANCED,
   ...over,
 });
 

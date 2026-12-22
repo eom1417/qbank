@@ -83,7 +83,8 @@ async function pickQuestions(deps: StudyDeps, actor: Actor, request: StartSessio
   return { picks: chosen.map((q) => ({ q, reason: undefined })), mix: null };
 }
 
-const snapshotOf = (q: PoolQuestion, reason: Snapshot['reason']): Snapshot => ({
+/** A question as a session (or a read-only view) keeps it: its text, key and placed pictures. */
+export const snapshotOf = (q: PoolQuestion, reason?: Snapshot['reason']): Snapshot => ({
   ...(reason ? { reason } : {}),
   stem: q.stem,
   options: q.options,

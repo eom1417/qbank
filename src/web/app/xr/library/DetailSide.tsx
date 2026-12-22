@@ -56,8 +56,8 @@ function MarkSwitches({ id }: { id: string }) {
 const noteMeta = (n: NoteView, date: (iso: string) => string) =>
   [date(n.createdAt), ...n.labels].join(' · ');
 
-/** The owner's notes on the question, newest last, each with its date and labels. */
-function NoteList({ notes }: { notes: readonly NoteView[] }) {
+/** Notes on the question (the reader's own), newest last, each with its date and labels. */
+export function NoteList({ notes }: { notes: readonly NoteView[] }) {
   const { t } = useI18n();
   const date = useDate();
   if (notes.length === 0) return null;

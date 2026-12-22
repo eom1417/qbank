@@ -11,6 +11,7 @@ import {
   TriangleExclamationPoint,
 } from '../../../design-system/components/xr/core/icons.js';
 import { SelectField, TextField } from '../../../design-system/components/xr/core/Inputs.js';
+import { QrCode } from '../../../design-system/components/xr/core/QrCode.js';
 import { Segmented } from '../../../design-system/components/xr/core/Segmented.js';
 import { useQuery } from '../../../platform/api/use-query.js';
 import { useAction } from '../../../platform/forms/use-submit.js';
@@ -18,6 +19,8 @@ import { useI18n } from '../../../platform/i18n/i18n.js';
 import { fetchBanks } from '../../library/api.js';
 import { createShare, fetchExposure } from '../api.js';
 import { policyLines, policyOf, type LinkDraft, type PeopleKind } from './link-policy.js';
+import { advancedIssue, NO_ADVANCED, type LinkAdvanced } from './link-advanced.js';
+import { LinkAdvancedFields } from './LinkAdvancedFields.js';
 import { LinkLimits } from './LinkLimits.js';
 
 const START: LinkDraft = {
@@ -28,6 +31,7 @@ const START: LinkDraft = {
   attempts: 1,
   reveal: 'score',
   keepNames: true,
+  advanced: NO_ADVANCED,
 };
 
 /** The policy as the receiver will read it, updated live while the owner chooses. */
@@ -114,8 +118,10 @@ function useLinkCreate(onMade: () => void, bankId = '') {
   return {
     draft: { ...draft, bankId: sources.chosen },
     set: (patch: Partial<LinkDraft>) => setDraft((x) => ({ ...x, ...patch })),
+    setAdvanced: (patch: Partial<LinkAdvanced>) =>
+      setDraft((x) => ({ ...x, advanced: { ...x.advanced, ...patch } })),
     ...{ rights, setRights, banks: sources.banks, policy, reset, create },
-    canCreate: rights && sources.count > 0 && !create.busy,
+    canCreate: rights && sources.count > 0 && !create.busy && !advancedIssue(draft.advanced),
     link: made?.link ?? null,
   };
 }
@@ -157,8 +163,12 @@ export function LinkForm({ bankId, open, onClose, onMade }: LinkFormProps) {
       footer={footer}
     >
       {link && <p className="x-code">{`${location.origin}${link}`}</p>}
+      {link && <QrCode value={`${location.origin}${link}`} label={t('sharing.secret.qr')} />}
       {link && <p className="x-hint">{t('xr.share.link.once')}</p>}
       {!link && <LinkFields draft={form.draft} set={form.set} banks={form.banks} />}
+      {!link && (
+        <LinkAdvancedFields draft={form.draft} policy={form.policy} set={form.setAdvanced} />
+      )}
       {!link && (
         <Checkbox
           label={t('sharing.form.rights')}

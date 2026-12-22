@@ -6,6 +6,7 @@ import {
 import { questionCount, type Speaker } from '../../../platform/i18n/count-words.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import type { MessageKey } from '../../../platform/i18n/i18n.js';
+import { advancedLines, withAdvanced, type LinkAdvanced } from './link-advanced.js';
 
 /** A link for people (DEC-39): an exam or a practice set; agents keep their own screen. */
 export type PeopleKind = 'exam' | 'practice';
@@ -21,6 +22,8 @@ export interface LinkDraft {
   attempts: number;
   reveal: LinkReveal;
   keepNames: boolean;
+  /** The rules folded under "Advanced" (code, ID, pass mark, schedule, retention…). */
+  advanced: LinkAdvanced;
 }
 
 /** A new link closes a week after it is made, as in the accepted prototype. */
@@ -38,24 +41,26 @@ const REVEALS: Record<LinkReveal, SharePolicy['reveal']> = {
 
 /**
  * The full policy the server checks again: every ready question of the bank in each attempt
- * (none ready: nothing can be created).
+ * (none ready: nothing can be created), closing a week after it opens unless the owner says.
  */
 export function policyOf(draft: LinkDraft, ready: number, now: Date): SharePolicy {
   const base = DEFAULT_POLICIES[draft.kind];
-  const minutes = draft.kind === 'exam' ? draft.minutes : null;
-  return {
+  const exam = draft.kind === 'exam';
+  const minutes = exam ? draft.minutes : null;
+  const opens = draft.advanced.startsAt ? Date.parse(draft.advanced.startsAt) : now.getTime();
+  const main: SharePolicy = {
     ...base,
     content: { ...base.content, size: Math.min(ready, MAX_SIZE) },
-    audience: { access: 'open', askId: false },
     limits: {
       ...base.limits,
-      endsAt: new Date(now.getTime() + CLOSES_IN_DAYS * DAY_MS).toISOString(),
+      endsAt: new Date(opens + CLOSES_IN_DAYS * DAY_MS).toISOString(),
       attemptsPerPerson: draft.attempts,
       durationSeconds: minutes ? minutes * 60 : null,
     },
     reveal: REVEALS[draft.reveal],
     records: { ...base.records, identify: draft.keepNames ? 'named' : 'anonymous' },
   };
+  return withAdvanced(main, exam, draft.advanced);
 }
 
 function timeLine(kind: ShareView['kind'], limits: SharePolicy['limits'], s: Speaker) {
@@ -84,6 +89,11 @@ function revealLine(reveal: SharePolicy['reveal'], s: Speaker) {
   return fill(s.t('xr.share.policy.reveal.afterHours'), { n: reveal.hours ?? 0 });
 }
 
+function retentionLines(kind: ShareView['kind'], days: number, s: Speaker): string[] {
+  if (days === DEFAULT_POLICIES[kind].records.retentionDays) return [];
+  return [fill(s.t('xr.gaps7.policy.retention'), { n: days })];
+}
+
 function closesLine(endsAt: string | null, s: Speaker, now: Date) {
   if (endsAt === null) return s.t('xr.share.policy.open');
   const days = Math.ceil((Date.parse(endsAt) - now.getTime()) / DAY_MS);
@@ -108,5 +118,7 @@ export function policyLines(
     revealLine(policy.reveal, s),
     s.t(names ? 'xr.share.policy.named' : 'xr.share.policy.anonymous'),
     closesLine(policy.limits.endsAt, s, now),
+    ...retentionLines(kind, policy.records.retentionDays, s),
+    ...advancedLines(policy, s, now),
   ];
 }

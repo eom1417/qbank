@@ -168,3 +168,18 @@ export const fetchItemNotes = (id: string, position: number) =>
 
 export const addItemNote = (id: string, position: number, body: string) =>
   apiRequest('POST', `${session(id)}/items/${position}/notes`, NotesResponse, { body, labels: [] });
+
+const sharedQuestionPath = (bankId: string, id: string) =>
+  `/api/study/shared/${encodeURIComponent(bankId)}/questions/${encodeURIComponent(id)}`;
+
+/** One ready question of a bank shared with the learner, read-only and revealed (M43). */
+export const fetchSharedQuestion = (bankId: string, id: string) =>
+  apiRequest('GET', sharedQuestionPath(bankId, id), ItemResponse);
+
+/** Its pictures, served only where the read-only question shows them. */
+export const sharedPictureUrlOf = (bankId: string, id: string) => (mediaId: string) =>
+  `${sharedQuestionPath(bankId, id)}/pictures/${mediaId}`;
+
+/** The learner's own notes on it (BE-1), never the owner's. */
+export const fetchSharedNotes = (bankId: string, id: string) =>
+  apiRequest('GET', `${sharedQuestionPath(bankId, id)}/notes`, NotesResponse);

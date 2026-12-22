@@ -1,25 +1,23 @@
 import { useCallback, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import type { BrowseRow } from '../../../../contracts/browse.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 import { fill } from '../../../platform/i18n/fill.js';
-import { useAction } from '../../../platform/forms/use-submit.js';
 import { useQuery } from '../../../platform/api/use-query.js';
 import { NO_FILTER } from '../../../capabilities/library/xr/browse-model.js';
 import { Problem } from '../../../capabilities/library/xr/Problem.js';
-import { useSharedBanks, type SharedBank } from '../../../capabilities/library/xr/SharedBanks.js';
-import { fetchFacets, startStudy } from '../../../capabilities/study/api.js';
+import type { SharedBank } from '../../../capabilities/library/xr/SharedBanks.js';
+import { fetchFacets } from '../../../capabilities/study/api.js';
 import { Button } from '../../../design-system/components/xr/core/Button.js';
-import { DataTable, EmptyState } from '../../../design-system/components/xr/core/Data.js';
-import { Lock, Play } from '../../../design-system/components/xr/core/icons.js';
+import { DataTable } from '../../../design-system/components/xr/core/Data.js';
+import { Play } from '../../../design-system/components/xr/core/icons.js';
 import { Tabs } from '../../../design-system/components/xr/core/Tabs.js';
 import { PageHeader } from '../../../design-system/components/xr/shell/AppShell.js';
 import { QuestionTable } from './QuestionTable.js';
+import { SharedGate } from './SharedGate.js';
+import { useSharedStudy } from './use-shared-study.js';
 
 type Tab = 'books' | 'questions';
-
-/** Most questions one session asks. */
-const SESSION_MAX = 200;
 
 /** The books the invitation opens, with their years and ready questions: the server's. */
 function SharedBooks({
@@ -46,16 +44,6 @@ function SharedBooks({
   );
 }
 
-/** Starts a session on the shared bank, or on one of its questions; the server keeps the scope. */
-function useStudy(bankId: string) {
-  const navigate = useNavigate();
-  return useAction(async (questionIds: string[] | null, size: number) => {
-    const scope = { bankIds: [bankId], ...(questionIds ? { questionIds } : {}) };
-    const session = await startStudy(scope, 'random', Math.min(size, SESSION_MAX));
-    void navigate(`/study/sessions/${session.id}`);
-  });
-}
-
 function SharedPage({ bank }: { bank: SharedBank }) {
   const { t } = useI18n();
   const [tab, setTab] = useState<Tab>('books');
@@ -63,7 +51,7 @@ function SharedPage({ bank }: { bank: SharedBank }) {
   const facets = useQuery(load).state;
   const books = facets.status === 'ready' ? facets.data.books : [];
   const ready = books.reduce((n, b) => n + b.questions, 0);
-  const study = useStudy(bank.id);
+  const study = useSharedStudy(bank.id);
   const studyRow = (r: BrowseRow) => void study.run([r.id], 1);
   const actions = (
     <Button
@@ -104,12 +92,8 @@ function SharedPage({ bank }: { bank: SharedBank }) {
  * source files, export or resharing; when the invitation ends, so does the page.
  */
 export function SharedBank() {
-  const { t } = useI18n();
   const bankId = useParams()['bankId'] ?? '';
-  const { banks, loading } = useSharedBanks();
-  const bank = banks.find((b) => b.id === bankId);
-  if (loading) return <p className="x-hint">{t('common.loading')}</p>;
-  if (!bank)
-    return <EmptyState icon={Lock} title={t('xr.g3.accessEnded')} body={t('xr.g3.noShared')} />;
-  return <SharedPage key={bank.id} bank={bank} />;
+  return (
+    <SharedGate bankId={bankId}>{(bank) => <SharedPage key={bank.id} bank={bank} />}</SharedGate>
+  );
 }

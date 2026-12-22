@@ -3,6 +3,7 @@ import { Button } from '../../../design-system/components/xr/core/Button.js';
 import { Dialog } from '../../../design-system/components/xr/core/Dialog.js';
 import { Copy } from '../../../design-system/components/xr/core/icons.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
+import { QrCode } from '../../../design-system/components/xr/core/QrCode.js';
 import { agentUsage, secretLink } from '../secret-use.js';
 import { useCopied } from '../use-copied.js';
 
@@ -60,6 +61,7 @@ export function SecretDialog(props: { created: ShareSecretResponse | null; onClo
     >
       <p className="x-hint">{t('sharing.secret.once')}</p>
       {created && <Copyable text={link ?? created.secret} />}
+      {link && <QrCode value={link} label={t('sharing.secret.qr')} />}
       {created && !link && (
         <ProgramUse usage={agentUsage(window.location.origin, created.secret)} />
       )}

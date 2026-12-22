@@ -20,7 +20,7 @@ import {
   useExposure,
   type Chapter,
 } from '../use-share-scope.js';
-import { AgentRules } from './AgentRules.js';
+import { AgentAdvanced, AgentRules } from './AgentRules.js';
 import { PolicyCallout } from './PolicyCallout.js';
 
 /** The two ways a program takes questions: a daily question (n8n) or a plain API/MCP key. */
@@ -84,6 +84,12 @@ function AgentDraft({ bankId, preset, onCreated }: DraftProps) {
       <TextField label={t('sharing.form.name')} value={draft.name} onChange={draft.setName} />
       <Chapters draft={draft} chapters={chapters} />
       <AgentRules draft={draft} errors={p.errors} />
+      <AgentAdvanced
+        draft={draft}
+        errors={p.errors}
+        open={p.advanced}
+        onToggle={p.toggleAdvanced}
+      />
       <Exposure bankId={bankId} draft={draft} />
       <Preview draft={draft} chapters={chapters} />
       <Checkbox

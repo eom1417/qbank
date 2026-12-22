@@ -47,6 +47,11 @@ function itemOf(q: QuestionResponse, book: BookLine): ItemResponse {
  * changeable, never an attempt (FR-17-005). Adapts the read page onto the reading column.
  */
 export function readOnlySession(q: QuestionResponse, book: BookLine): StudySession {
-  const { view, reveal } = questionViewOf('read', itemOf(q, book), mediaSrc);
+  return readOnlyItem(itemOf(q, book), mediaSrc);
+}
+
+/** A revealed item the server sent (a shared question, M43), its pictures from `src`. */
+export function readOnlyItem(item: ItemResponse, src: (mediaId: string) => string): StudySession {
+  const { view, reveal } = questionViewOf('read', item, src);
   return shown(view, reveal);
 }

@@ -5,6 +5,7 @@ import { levelKey } from '../policy-sentences.js';
 import { numberChoices, numberOrNull } from '../policy-form.js';
 import { BATCHES_PER_DAY, REVEAL_HOURS, SIZE_AGENT } from '../rule-options.js';
 import type { ShareDraft } from '../use-share-draft.js';
+import { Advanced, PresenterField, RetentionField, ScheduleFields } from './PolicyFields.js';
 
 interface NumberProps {
   label: string;
@@ -110,5 +111,45 @@ export function AgentRules({ draft, errors }: RuleProps) {
       />
       <RevealRules draft={draft} errors={errors} />
     </>
+  );
+}
+
+interface AdvancedProps extends RuleProps {
+  open: boolean;
+  onToggle(): void;
+}
+
+/** A key's advanced rules: who presents it, when it works, and what the owner keeps. */
+export function AgentAdvanced({ draft, errors, open, onToggle }: AdvancedProps) {
+  const { t } = useI18n();
+  const { presenter, limits, records } = draft.policy;
+  const identify = [
+    { value: 'named' as const, label: t('sharing.form.identify.named') },
+    { value: 'anonymous' as const, label: t('sharing.form.identify.anonymous') },
+  ];
+  const sync = (next: boolean) => next !== open && onToggle();
+  return (
+    <Advanced open={open} onToggle={sync}>
+      <PresenterField
+        value={presenter}
+        onChange={(value) => draft.setPolicy((p) => ({ ...p, presenter: value }))}
+      />
+      <ScheduleFields
+        startsAt={limits.startsAt}
+        endsAt={limits.endsAt}
+        error={errors['limits.endsAt']}
+        onChange={(patch) => draft.set('limits', patch)}
+      />
+      <SelectField
+        label={t('sharing.form.identify')}
+        value={records.identify}
+        options={identify}
+        onChange={(value) => draft.set('records', { identify: value })}
+      />
+      <RetentionField
+        value={records.retentionDays}
+        onChange={(retentionDays) => draft.set('records', { retentionDays })}
+      />
+    </Advanced>
   );
 }

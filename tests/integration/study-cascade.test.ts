@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ownerWithBank, registeredBrowser, type createClient } from '../support/client.js';
 import { useAiSuite } from '../support/ai-suite.js';
-import { acceptInvite } from '../support/invites.js';
+import { acceptedLearner } from '../support/invites.js';
 import { makeTags, mcq, seedBooks, tagQuestion } from '../support/study-library.js';
 
 // FLT-01 (D8, DF-22, DF-23): the study filters are one server-owned cascade. Edition years,
@@ -148,18 +148,12 @@ describe('one pool for preview and session (FLT-04)', () => {
 
 describe('an invited learner (M43)', () => {
   it('sees the cascade on the shared library with its own marks only, and nobody else does', async () => {
-    const { browser: learner, payload } = await registeredBrowser(app());
     const stranger = (await registeredBrowser(app())).browser;
     expect(
       (await stranger.post('/api/study/facets', { scope: { bankIds: [w.bankId] } })).statusCode,
     ).toBe(404);
-    const sent = await w.owner.post('/api/study/invites', {
-      email: payload.email,
-      bankIds: [w.bankId],
-      years: [2024],
-    });
-    const { id, code } = sent.json() as { id: string; code: string };
-    await acceptInvite(learner, id, code);
+    const invite = { bankIds: [w.bankId], years: [2024] };
+    const { learner, inviteId: id } = await acceptedLearner(app(), w.owner, invite);
     const open = await facetsOf(learner);
     expect(bookNames(open)).toEqual(['PREP 2024.pdf']);
     expect(open.editionYears).toEqual([{ year: 2024, questions: 2 }]);

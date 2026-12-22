@@ -36,6 +36,7 @@ import { BankScreen } from './xr/library/BankScreen.js';
 import { QuestionBrowser } from './xr/library/QuestionBrowser.js';
 import { QuestionDetail } from './xr/library/QuestionDetail.js';
 import { SharedBank } from './xr/library/SharedBank.js';
+import { SharedQuestion } from './xr/library/SharedQuestion.js';
 import { XrSettings } from './xr/settings/XrSettings.js';
 import { SharingScreen } from './xr/sharing/SharingScreen.js';
 import { StateScreen, XrRouteError } from './xr/states/StateScreen.js';
@@ -77,6 +78,7 @@ const libraryRoutes: RouteObject[] = [
   own('/library/questions', <QuestionBrowser />),
   own('/library/classification', <Classification />),
   own('/library/shared/:bankId', <SharedBank />),
+  own('/library/shared/:bankId/questions/:id', <SharedQuestion />),
   own('/library/:bankId', <BankScreen />),
   own('/search', <QuestionBrowser />),
   own('/questions/:id', <QuestionDetail />),
