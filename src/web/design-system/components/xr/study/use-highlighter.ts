@@ -33,12 +33,19 @@ const SWALLOW_MS = 700;
 
 const SETTLE_MS = 220;
 
-/** Offers highlighting once a native selection inside the workspace has settled. */
+/**
+ * Offers highlighting once a native selection inside the workspace has settled. Highlights that
+ * load or finish saving meanwhile must not cancel the offer, so they are read when it settles.
+ */
 function useSelectionPrompt(
   root: RefObject<HTMLElement | null>,
   highlights: readonly Highlight[],
   setPrompt: Dispatch<SetStateAction<HighlightPrompt | null>>,
 ) {
+  const latest = useRef(highlights);
+  useLayoutEffect(() => {
+    latest.current = highlights;
+  }, [highlights]);
   useEffect(() => {
     let timer = 0;
     const onChange = () => {
@@ -50,7 +57,7 @@ function useSelectionPrompt(
           setPrompt({
             rect: span.rect,
             span,
-            canRemove: touchesHighlight(highlights, span),
+            canRemove: touchesHighlight(latest.current, span),
             target: null,
           });
         else setPrompt((p) => (p?.target ? p : null));
@@ -61,7 +68,7 @@ function useSelectionPrompt(
       window.clearTimeout(timer);
       document.removeEventListener('selectionchange', onChange);
     };
-  }, [root, highlights]);
+  }, [root, setPrompt]);
 }
 
 /** How far a finger may land from a highlight and still pick it; a mouse must be on it. */
