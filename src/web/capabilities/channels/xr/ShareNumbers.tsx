@@ -10,8 +10,9 @@ import {
 import { PageSection } from '../../../design-system/components/xr/shell/AppShell.js';
 import { useQuery } from '../../../platform/api/use-query.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
+import { usePercent } from '../../../platform/i18n/percent.js';
 import { fetchShareResults, fetchShareStats } from '../api.js';
-import { attemptView, mostMissedFirst, percentText } from '../results-order.js';
+import { attemptView, mostMissedFirst } from '../results-order.js';
 import { Loaded, useWhen } from './SharePanels.js';
 
 type Attempt = ShareResultsResponse['attempts'][number];
@@ -22,6 +23,7 @@ type Batch = ChannelStats['recent'][number];
 function useAttemptColumns(): Column<Attempt>[] {
   const { t } = useI18n();
   const when = useWhen();
+  const percent = usePercent();
   const who = (a: Attempt) => (
     <bdi>
       {a.name ?? t('sharing.results.anonymous')}
@@ -42,7 +44,7 @@ function useAttemptColumns(): Column<Attempt>[] {
       key: 'percent',
       label: t('sharing.results.percent'),
       numeric: true,
-      render: (a) => attemptView(a).percent,
+      render: (a) => percent(attemptView(a).percent),
     },
     { key: 'passed', label: t('sharing.results.passed'), secondary: true, render: passed },
     { key: 'when', label: t('sharing.results.when'), render: (a) => when(attemptView(a).at) },
@@ -71,6 +73,7 @@ function MostMissed({ questions }: { questions: readonly Missed[] }) {
 function Results({ data }: { data: ShareResultsResponse }) {
   const { t } = useI18n();
   const columns = useAttemptColumns();
+  const percent = usePercent();
   const { summary } = data;
   if (data.attempts.length === 0) return <p className="x-hint">{t('sharing.results.empty')}</p>;
   return (
@@ -78,7 +81,7 @@ function Results({ data }: { data: ShareResultsResponse }) {
       <Stats label={t('sharing.view.results')}>
         <Stat label={t('sharing.results.started')} value={summary.started} />
         <Stat label={t('sharing.results.submitted')} value={summary.submitted} />
-        <Stat label={t('sharing.results.average')} value={percentText(summary.averagePercent)} />
+        <Stat label={t('sharing.results.average')} value={percent(summary.averagePercent)} />
         {summary.passed !== null && (
           <Stat label={t('sharing.results.passed')} value={summary.passed} />
         )}

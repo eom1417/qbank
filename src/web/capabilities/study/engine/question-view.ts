@@ -110,19 +110,27 @@ export function shapeQuestion(id: string, q: QuestionParts, url: (id: string) =>
   return { view, reveal: revealOf(q, layouts), layouts };
 }
 
-const sourceOf = (item: ItemResponse) => {
+type Printed = (n: number) => string;
+
+const sourceOf = (item: ItemResponse, printed: Printed) => {
   const p = item.provenance;
   if (!p) return '';
-  return `${p.source}${p.year ? ` ${p.year}` : ''} · Q ${p.number}`;
+  return `${p.source}${p.year ? ` ${p.year}` : ''} · ${printed(p.number)}`;
 };
 
 /** A study session item in the workspace. */
-export function questionViewOf(sessionId: string, item: ItemResponse, url: (id: string) => string) {
+export function questionViewOf(
+  sessionId: string,
+  item: ItemResponse,
+  url: (id: string) => string,
+  /** The book's own number as the reader's language writes it. */
+  printed: Printed = (n) => `Q ${n}`,
+) {
   const s = item.solution;
   const solution = s && { ...s, sourceName: item.provenance?.source ?? '' };
   return shapeQuestion(
     `${sessionId}:${item.position}`,
-    { ...item, source: sourceOf(item), solution },
+    { ...item, source: sourceOf(item, printed), solution },
     url,
   );
 }

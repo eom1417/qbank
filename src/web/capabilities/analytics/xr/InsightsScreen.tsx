@@ -17,6 +17,7 @@ import { useQuery } from '../../../platform/api/use-query.js';
 import { useDates } from '../../../platform/i18n/dates.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n, type MessageKey } from '../../../platform/i18n/i18n.js';
+import { usePercent } from '../../../platform/i18n/percent.js';
 import { fetchBanks } from '../../library/api.js';
 import { fetchHistory, fetchInsights } from '../api.js';
 import { DueForecast } from './DueForecast.js';
@@ -84,6 +85,7 @@ function StudyTime() {
 
 function Totals({ insights }: { insights: InsightsResponse }) {
   const { t } = useI18n();
+  const percent = usePercent();
   const rate = insights.accuracy;
   return (
     <Stats label={t('xr.insights.totals')}>
@@ -94,7 +96,7 @@ function Totals({ insights }: { insights: InsightsResponse }) {
       />
       <Stat
         label={t('xr.insights.accuracy')}
-        value={rate.percent === null ? '—' : `${rate.percent}%`}
+        value={percent(rate.percent)}
         detail={fill(t('xr.insights.accuracy.detail'), { part: rate.part, whole: rate.whole })}
       />
       <Stat label={t('xr.insights.unique')} value={insights.unique} />
@@ -103,13 +105,13 @@ function Totals({ insights }: { insights: InsightsResponse }) {
   );
 }
 
-const trendColumns = (t: T): Column<TrendPoint>[] => [
+const trendColumns = (t: T, percent: (n: number) => string): Column<TrendPoint>[] => [
   { key: 'w', label: t('xr.insights.weekOf'), render: (p) => p.label },
   {
     key: 'v',
     label: t('xr.insights.accuracy'),
     numeric: true,
-    render: (p) => `${Math.round(p.value)}%`,
+    render: (p) => percent(p.value),
   },
   { key: 'n', label: t('xr.insights.answered'), numeric: true, render: (p) => p.n },
 ];
@@ -117,6 +119,7 @@ const trendColumns = (t: T): Column<TrendPoint>[] => [
 function Trend({ weeks }: { weeks: InsightsResponse['weeks'] }) {
   const { t } = useI18n();
   const { calendarDay } = useDates();
+  const percent = usePercent();
   const points = weeks.map((w) => ({
     label: calendarDay(w.weekStart),
     value: w.accuracy.percent ?? 0,
@@ -137,7 +140,7 @@ function Trend({ weeks }: { weeks: InsightsResponse['weeks'] }) {
         label={t('xr.insights.weekly')}
         points={points}
         describe={describe}
-        columns={trendColumns(t)}
+        columns={trendColumns(t, percent)}
         labels={labels}
       />
       {small > 0 && <p className="x-hint">{fill(t('xr.gaps6.trend.small'), { n: small })}</p>}

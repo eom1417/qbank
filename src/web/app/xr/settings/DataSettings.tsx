@@ -128,7 +128,7 @@ export function DataSettings() {
             icon={FolderTree}
             onClick={() => void navigate('/library/classification')}
           >
-            {t('xr.bank.manageClasses')}
+            {t('xr.data.manageClasses')}
           </Button>
         </div>
         <div className="x-actions">

@@ -12,7 +12,7 @@ const yearOf = (at: Date): Intl.DateTimeFormatOptions =>
   at.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' };
 
 const DAY: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' };
-const CLOCK: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
+const CLOCK: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
 
 /** Dates and times as every screen writes them, in one interface language. */
 export function datesIn(locale: Locale) {

@@ -49,14 +49,19 @@ function itemOf(q: QuestionResponse, book: BookLine): ItemResponse {
 export function readOnlySession(
   q: QuestionResponse,
   book: BookLine & { topics: string[] },
+  printed: (n: number) => string,
 ): StudySession {
   const { topics, ...source } = book;
-  const { view, reveal } = questionViewOf('read', itemOf(q, source), mediaSrc);
+  const { view, reveal } = questionViewOf('read', itemOf(q, source), mediaSrc, printed);
   return shown({ ...view, topics }, reveal);
 }
 
 /** A revealed item the server sent (a shared question, M43), its pictures from `src`. */
-export function readOnlyItem(item: ItemResponse, src: (mediaId: string) => string): StudySession {
-  const { view, reveal } = questionViewOf('read', item, src);
+export function readOnlyItem(
+  item: ItemResponse,
+  src: (mediaId: string) => string,
+  printed: (n: number) => string,
+): StudySession {
+  const { view, reveal } = questionViewOf('read', item, src, printed);
   return shown(view, reveal);
 }

@@ -19,6 +19,7 @@ import { questionCount, type Speaker } from '../../../platform/i18n/count-words.
 import { useDates } from '../../../platform/i18n/dates.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
+import { usePercent } from '../../../platform/i18n/percent.js';
 import type { MessageKey } from '../../../platform/i18n/catalog-en.js';
 import { importOutcome } from '../../../capabilities/help/import-outcome.js';
 import { isFinished, jobCounts } from '../../../capabilities/sources/xr/job-view.js';
@@ -116,12 +117,11 @@ export function AttentionSection({ data }: { data: HomeData }) {
   return <RowsSection title={speaker.t('xr.home.needs')} items={attentionItems(data, speaker)} />;
 }
 
-const scoreText = (percent: number | null) => (percent === null ? '—' : `${percent}%`);
-
 /** The last few finished sessions, each opening its summary. */
 export function RecentSection({ history }: { history: HomeData['history'] }) {
   const { t } = useI18n();
   const { day } = useDates();
+  const percent = usePercent();
   const navigate = useNavigate();
   const done = (history?.sessions ?? []).filter((s) => s.status === 'finished').slice(0, 3);
   if (done.length === 0) return null;
@@ -143,7 +143,7 @@ export function RecentSection({ history }: { history: HomeData['history'] }) {
             icon={Target}
             title={<bdi>{sessionTitle(t, s)}</bdi>}
             meta={day(s.createdAt)}
-            aside={<span className="x-tnum">{scoreText(s.score.percent)}</span>}
+            aside={<span className="x-tnum">{percent(s.score.percent)}</span>}
             href={`/study/sessions/${s.id}/summary`}
           />
         ))}

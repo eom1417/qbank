@@ -77,7 +77,12 @@ function RoundRows({ rounds }: { rounds: readonly RoundSummary[] }) {
             title={roundKindName(kind, t)}
             meta={
               <>
-                <bdi>{r.name}</bdi> · {roundWindow(r, kind, t)} · {length(r, kind)}
+                {rounds.length > 1 && (
+                  <>
+                    <bdi>{r.name}</bdi> ·{' '}
+                  </>
+                )}
+                {roundWindow(r, kind, t)} · {length(r, kind)}
               </>
             }
             aside={<StateBadge mine={mySessionOf(r, kind)} />}

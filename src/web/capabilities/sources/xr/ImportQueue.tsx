@@ -78,6 +78,8 @@ export function JobProgress({ job }: { job: ImportResponse }) {
     const until = clock(job.ai?.resumesAt ?? job.createdAt);
     return <>{fill(t('xr.imp.q.paused'), { time: until })}</>;
   }
+  if (status === 'failed' && job.pagesDone < job.pagesTotal)
+    return <>{t('xr.imp.q.stoppedReading')}</>;
   if (status === 'failed' || status === 'cancelled') return <>{t(`xr.imp.q.${status}`)}</>;
   return <>{fill(t('xr.imp.q.counts'), jobCounts(job))}</>;
 }

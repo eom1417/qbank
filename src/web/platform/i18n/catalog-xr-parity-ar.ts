@@ -13,6 +13,8 @@ export const xrParityAr: Record<keyof typeof xrParityEn, string> = {
   'xr.take.policy.explained': 'ترى درجتك والإجابات الصحيحة والشروح.',
   'xr.take.policy.afterEnd': 'تظهر النتائج عندما ينشرها المالك.',
   'xr.take.policy.afterHours': 'ترى نتائجك بعد {n} ساعة من الإنهاء.',
+  'xr.data.manageClasses': 'إدارة التصنيف',
+  'xr.imp.q.stoppedReading': 'توقف أثناء القراءة',
   'xr.title.mixed': 'بنوك متعددة ({n})',
   'xr.title.retry': 'إعادة الخاطئة',
 };

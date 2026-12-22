@@ -15,6 +15,7 @@ import { useQuery } from '../../../platform/api/use-query.js';
 import { useAction } from '../../../platform/forms/use-submit.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
+import { usePrintedNumber } from '../../../platform/i18n/printed-number.js';
 import { Attempts, MyMarks } from './DetailSide.js';
 import { readOnlySession } from './read-only-session.js';
 import { Problem } from '../../../capabilities/library/xr/Problem.js';
@@ -40,6 +41,7 @@ function Detail({ q }: { q: QuestionResponse }) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const { bankName, book } = usePlace(q);
+  const printed = usePrintedNumber();
   const study = useAction(async () => {
     const session = await startStudy({ bankIds: [q.bankId], questionIds: [q.id] }, 'random', 1);
     void navigate(`/study/sessions/${session.id}`);
@@ -63,14 +65,14 @@ function Detail({ q }: { q: QuestionResponse }) {
   return (
     <>
       <PageHeader
-        title={`${bankName} · ${fill(t('xr.q.no'), { n: q.number })}`}
+        title={`${bankName} · ${printed(q.number)}`}
         description={version}
         actions={actions}
       />
       <Problem error={study.error} />
       <div className="x-split x-split--detail">
         <div className="x-screen-reading">
-          <QuestionBody session={readOnlySession(q, book)} onOpenMedia={() => undefined} />
+          <QuestionBody session={readOnlySession(q, book, printed)} onOpenMedia={() => undefined} />
         </div>
         <aside className="x-side">
           <MyMarks id={q.id} />

@@ -12,6 +12,8 @@ export const xrParityEn = {
   'xr.take.policy.explained': 'You see your score, the correct answers and explanations.',
   'xr.take.policy.afterEnd': 'Results appear when the owner releases them.',
   'xr.take.policy.afterHours': 'You see your results {n} hours after finishing.',
+  'xr.data.manageClasses': 'Manage classification',
+  'xr.imp.q.stoppedReading': 'Stopped while reading',
   'xr.title.mixed': 'Mixed: {n} banks',
   'xr.title.retry': 'Retry incorrect',
 } as const;
