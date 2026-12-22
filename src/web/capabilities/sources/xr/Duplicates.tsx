@@ -42,7 +42,11 @@ function Pair({ pair, onDecided }: { pair: DuplicatePair; onDecided(): void }) {
   const { t } = useI18n();
   const { a, b } = pair;
   const printed = (side: DuplicatePair['a']) => {
-    const number = fill(t('xr.q.no'), { n: side.number });
+    const alike = a.fileName === b.fileName && a.number === b.number;
+    const number = fill(t(alike ? 'xr.imp.held.no' : 'xr.q.no'), {
+      n: side.number,
+      page: side.page,
+    });
     return a.fileName === b.fileName ? number : `${number} · ${bookTitle(side.fileName)}`;
   };
   const act = useAction(async (decision: Parameters<typeof decidePair>[1]) => {

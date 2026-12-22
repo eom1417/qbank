@@ -10,16 +10,25 @@ import { nextDue } from '../domain/mastery.js';
 import { accuracy } from '../domain/metrics.js';
 import { banksOf, weekRows } from './analytics.js';
 import type { StudyDeps } from './deps.js';
+import { invitedScopes } from './library-scope.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const FORECAST_DAYS = 7;
 
-/** The account's eligible questions in the banks, with each one's graded answers. */
+/** The questions the learner may study, their graded answers and their classifications. */
 async function recordOf(deps: StudyDeps, actor: Actor, bankId: string | undefined) {
-  const bankIds = await banksOf(deps, actor, bankId);
-  const pool = await deps.questions.studyPool(actor.accountId, { bankIds });
+  const own = { library: actor.accountId, scope: { bankIds: await banksOf(deps, actor, bankId) } };
+  const libraries = bankId ? [own] : [own, ...(await invitedScopes(deps, actor))];
+  const pools = await Promise.all(
+    libraries.map(({ library, scope }) => deps.questions.studyPool(library, scope)),
+  );
+  const classes = await Promise.all(
+    libraries.map(({ library, scope }) =>
+      deps.questions.classesOf(library, { bankIds: scope.bankIds }),
+    ),
+  );
   const history = await deps.sessions.attemptHistory(actor.accountId);
-  return { bankIds, pool, history };
+  return { pool: pools.flat(), classes: classes.flat(), history };
 }
 
 /**
@@ -31,14 +40,13 @@ export async function learnerInsights(
   actor: Actor,
   query: InsightsQuery,
 ): Promise<InsightsResponse> {
-  const { bankIds, pool, history } = await recordOf(deps, actor, query.bankId);
+  const { pool, classes, history } = await recordOf(deps, actor, query.bankId);
   const since = query.days ? deps.clock.now().getTime() - Number(query.days) * DAY_MS : 0;
   const answers = pool.flatMap((q) =>
     (history.get(q.id) ?? [])
       .filter((a) => a.at.getTime() >= since)
       .map((a) => ({ ...a, questionId: q.id })),
   );
-  const classes = await deps.questions.classesOf(actor.accountId, { bankIds });
   const ofKind = (kind: 'system' | 'category') => classes.filter((c) => c.kind === kind);
   return {
     answered: answers.length,

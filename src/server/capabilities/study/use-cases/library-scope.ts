@@ -1,7 +1,7 @@
 import type { StudyScope } from '../../../../contracts/study.js';
 import { notFound } from '../../../platform/errors/index.js';
 import type { Actor } from '../../identity/index.js';
-import { invitedOwnerOf, invitedYearsOf } from '../domain/invites.js';
+import { invitedOwnerOf, invitedYearsOf, inviteStatus } from '../domain/invites.js';
 import type { StudyDeps } from './deps.js';
 
 /**
@@ -75,4 +75,26 @@ export async function studyScopeOf<S extends Pick<StudyScope, 'bankIds' | 'sourc
   const asked = scope.sourceIds?.length ? scope.sourceIds : [...open];
   const sourceIds = asked.filter((id) => open.has(id));
   return { library, scope: sourceIds.length > 0 ? { ...scope, sourceIds } : null };
+}
+
+/**
+ * What the account may study of each library that invited it (M43), one scope per owner, within
+ * its live invitations (banks still there, edition years); its own library is not among them.
+ */
+export async function invitedScopes(deps: StudyDeps, actor: Actor) {
+  const now = deps.clock.now();
+  const live = (await deps.invites.acceptedBy(actor.accountId)).filter(
+    (invite) => inviteStatus(invite, now) === 'active',
+  );
+  const open = [];
+  for (const owner of new Set(live.map((invite) => invite.owner_id))) {
+    const named = new Set(live.filter((i) => i.owner_id === owner).flatMap((i) => i.bank_ids));
+    const kept = await Promise.all([...named].map((id) => deps.ownsBank(owner, id)));
+    const bankIds = [...named].filter((_, at) => kept[at]);
+    if (bankIds.length === 0) continue;
+    const scope: Pick<StudyScope, 'bankIds' | 'sourceIds'> = { bankIds };
+    const allowed = await studyScopeOf(deps, actor, scope);
+    if (allowed.scope) open.push({ library: allowed.library, scope: allowed.scope });
+  }
+  return open;
 }

@@ -176,3 +176,19 @@ describe('the one-time code binds an invitation to its person (M49)', () => {
     expect((await acceptInvite(learner, inviteId, code)).statusCode).toBe(404);
   });
 });
+
+describe('an invited learner’s own insights (S-19)', () => {
+  it('count the answers on the shared bank, and stop when the owner withdraws it', async () => {
+    const { owner, bankId, learner, inviteId, code } = await invited();
+    await acceptInvite(learner, inviteId, code);
+    await answer(learner, await startTutor(learner, bankId, 2), 0, ['B']);
+    const insights = async (browser: Browser) =>
+      (await browser.get('/api/analytics/insights')).json() as { answered: number };
+    expect(await insights(learner)).toMatchObject({ answered: 1, unique: 1 });
+    expect(await insights(owner)).toMatchObject({ answered: 0 });
+    const due = (await learner.get('/api/analytics/due?timeZone=UTC')).json();
+    expect(due.days.reduce((n: number, d: { due: number }) => n + d.due, 0)).toBe(1);
+    await owner.post(`/api/study/invites/${inviteId}/revoke`, {});
+    expect(await insights(learner)).toMatchObject({ answered: 0 });
+  });
+});
