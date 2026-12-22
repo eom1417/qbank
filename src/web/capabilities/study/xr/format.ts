@@ -1,3 +1,4 @@
+import { useDates } from '../../../platform/i18n/dates.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n, type MessageKey } from '../../../platform/i18n/i18n.js';
 
@@ -8,10 +9,10 @@ export const percentText = (part: number, whole: number) =>
 /** Dates, percents and counted questions in the reader's language (the prototype's useFormat). */
 export function useXrFormat() {
   const { t, locale } = useI18n();
-  const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
+  const { day } = useDates();
   const plural = new Intl.PluralRules(locale);
   return {
-    date: (iso: string) => day.format(new Date(iso)),
+    date: day,
     percent: percentText,
     /** "1 question", "6 questions": the noun inflected as the language counts. */
     questions: (n: number) =>

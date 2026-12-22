@@ -1,40 +1,13 @@
 import { Checkbox } from '../../../design-system/components/xr/core/Choice.js';
 import { Chips } from '../../../design-system/components/xr/core/Chips.js';
-import { SelectField } from '../../../design-system/components/xr/core/Inputs.js';
+import { Callout } from '../../../design-system/components/xr/core/Feedback.js';
+import { Info } from '../../../design-system/components/xr/core/icons.js';
 import { PageSection } from '../../../design-system/components/xr/shell/AppShell.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 import { choiceOf, type YearChoice } from '../scope-facets.js';
-import { useStudyLibraries } from '../use-study-libraries.js';
+import type { StudyBank } from '../use-study-libraries.js';
 import type { Choices, Setup } from './builder-model.js';
-
-/** The learner's own library, or one they accepted an invitation to (M43). */
-function useLibraryPick({ onLibrary }: { onLibrary(): void }) {
-  const { t } = useI18n();
-  const libs = useStudyLibraries();
-  const options = [
-    { value: '', label: t('xr.build.ownLibrary') },
-    ...libs.shared.map((i) => ({
-      value: i.id,
-      label: fill(t('xr.build.libraryOf'), { name: i.ownerName }),
-    })),
-  ];
-  const pick = (id: string) => {
-    libs.setLibrary(id);
-    onLibrary();
-  };
-  return {
-    libs,
-    field: libs.shared.length > 0 && (
-      <SelectField
-        label={t('xr.build.library')}
-        value={libs.library}
-        options={options}
-        onChange={pick}
-      />
-    ),
-  };
-}
 
 /** One dimension's chips with the server's counts; nothing when the server offers none. */
 function CountedChips<V extends string | number>(props: {
@@ -98,37 +71,48 @@ export function BookChips({ choices }: { choices: Choices }) {
   );
 }
 
-/** The one-line notice of picks removed because the choices above no longer offer them. */
+/** Names removed by a choice above them, and why (FLT-03); nothing when none was. */
+function RemovedNote({ names, why }: { names: readonly string[]; why: string }) {
+  if (names.length === 0) return null;
+  return <Callout icon={Info}>{fill(why, { names: names.join(', ') })}</Callout>;
+}
+
+/** The notice of picks removed because the choices above no longer offer them. */
 export function DroppedNote({ choices }: { choices: Choices }) {
   const { t } = useI18n();
-  if (choices.dropped.length === 0) return null;
+  return <RemovedNote names={choices.dropped} why={t('xr.g3.dropped')} />;
+}
+
+function BankTick({ setup, bank }: { setup: Setup; bank: StudyBank }) {
+  const { t } = useI18n();
+  const { ticked, toggle } = setup.bankChoice;
   return (
-    <p className="x-hint" role="status">
-      {fill(t('xr.g3.dropped'), { names: choices.dropped.join(', ') })}
-    </p>
+    <Checkbox
+      label={<bdi>{bank.name}</bdi>}
+      hint={bank.sharedBy ? fill(t('xr.build.sharedBy'), { name: bank.sharedBy }) : undefined}
+      checked={ticked.includes(bank.id)}
+      onChange={() => toggle(bank.id)}
+    />
   );
 }
 
-/** 2 · Source: the library, its banks, then the books and edition years in them. */
+/** 2 · Source: the banks, own and shared, then the books and edition years in them. */
 export function SourceSection({ setup }: { setup: Setup }) {
   const { t } = useI18n();
-  const { libs, field } = useLibraryPick({ onLibrary: setup.clearBanks });
+  const { banks, removed } = setup.bankChoice;
   return (
-    <PageSection title={t('xr.build.source')}>
-      <div className="x-form">
-        {field}
-        {libs.banks.map((b) => (
-          <Checkbox
-            key={b.id}
-            label={<bdi>{b.name}</bdi>}
-            checked={setup.bankIds.includes(b.id)}
-            onChange={() => setup.toggleBank(b.id)}
-          />
-        ))}
-        {setup.bankIds.length === 0 && <p className="x-hint">{t('xr.build.noBank')}</p>}
-        <BookChips choices={setup.choices} />
-        <DroppedNote choices={setup.choices} />
-      </div>
-    </PageSection>
+    <>
+      <PageSection title={t('xr.build.source')}>
+        <div className="x-form">
+          {banks.map((b) => (
+            <BankTick key={b.id} setup={setup} bank={b} />
+          ))}
+          <p className="x-hint">{t('xr.build.noBank')}</p>
+          <BookChips choices={setup.choices} />
+        </div>
+      </PageSection>
+      <RemovedNote names={removed} why={t('xr.build.oneLibrary')} />
+      <DroppedNote choices={setup.choices} />
+    </>
   );
 }

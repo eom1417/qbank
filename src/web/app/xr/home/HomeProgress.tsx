@@ -3,6 +3,7 @@ import { BookOpen } from '../../../design-system/components/xr/core/icons.js';
 import { PageSection, Row, Rows } from '../../../design-system/components/xr/shell/AppShell.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
+import { useXrFormat } from '../../../capabilities/study/xr/format.js';
 import { sessionPath, sessionTitle } from '../../../capabilities/study/xr/session-title.js';
 import type { HomeData } from './home-data.js';
 
@@ -18,7 +19,7 @@ export function ContinueSection({ active }: { active: HomeData['active'] }) {
           <Row
             key={s.id}
             icon={BookOpen}
-            title={sessionTitle(t, s.mode, s.kind)}
+            title={<bdi>{sessionTitle(t, s)}</bdi>}
             meta={fill(t('xr.home.question'), { n: s.position + 1, total: s.total })}
             href={sessionPath(s.mode, s.id)}
             aside={
@@ -39,15 +40,18 @@ export function ContinueSection({ active }: { active: HomeData['active'] }) {
 /** This week against the learner's own target: unique questions answered (M44). */
 export function GoalSection({ goal }: { goal: HomeData['goal'] }) {
   const { t } = useI18n();
+  const { questions } = useXrFormat();
   if (!goal) return null;
   const target = goal.questions;
-  const edit = <a href="/settings">{t(target ? 'xr.home.goal.change' : 'xr.home.goal.set')}</a>;
+  const edit = (
+    <a href="/settings?section=goals">{t(target ? 'xr.home.goal.change' : 'xr.home.goal.set')}</a>
+  );
   return (
     <PageSection title={t('xr.home.week')} actions={edit}>
       {target ? (
         <div className="x-form">
           <p className="x-rail-count x-tnum">
-            {fill(t('xr.home.goal.of'), { done: goal.done, target })}
+            {fill(t('xr.home.goal.of'), { done: goal.done, target: questions(target) })}
           </p>
           <ProgressBar
             value={Math.min(goal.done, target)}
@@ -56,7 +60,7 @@ export function GoalSection({ goal }: { goal: HomeData['goal'] }) {
           />
         </div>
       ) : (
-        <p className="x-hint">{fill(t('xr.home.goal.none'), { n: goal.done })}</p>
+        <p className="x-hint">{fill(t('xr.home.goal.none'), { n: questions(goal.done) })}</p>
       )}
     </PageSection>
   );

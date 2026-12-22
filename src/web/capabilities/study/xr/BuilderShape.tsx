@@ -1,4 +1,4 @@
-import type { MixShares, StudyKind } from '../../../../contracts/study.js';
+import type { MixShares } from '../../../../contracts/study.js';
 import { Checkbox } from '../../../design-system/components/xr/core/Choice.js';
 import { Callout } from '../../../design-system/components/xr/core/Feedback.js';
 import { Info } from '../../../design-system/components/xr/core/icons.js';
@@ -8,7 +8,15 @@ import { PageSection } from '../../../design-system/components/xr/shell/AppShell
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 import type { TimingKind } from '../exam-timing.js';
-import { countsWith, KINDS, mixTotal, type Setup } from './builder-model.js';
+import {
+  chooseKind,
+  countsWith,
+  kindChoiceOf,
+  KINDS,
+  mixTotal,
+  type KindChoice,
+  type Setup,
+} from './builder-model.js';
 
 const TIMINGS: readonly TimingKind[] = ['none', 'total', 'per_question'];
 
@@ -67,24 +75,28 @@ export function ShapeSection({ setup }: { setup: Setup }) {
   );
 }
 
-/** 4 · Which questions, and only favourites (a scope flag that combines with any kind). */
+/** 4 · Which questions; a kind other than all can be narrowed to only the favourites. */
 export function KindSection({ setup }: { setup: Setup }) {
   const { t } = useI18n();
+  const choice = kindChoiceOf(setup);
+  const narrows = setup.kind !== 'random';
   const kinds = KINDS.map((k) => ({ value: k, label: t(`xr.build.kind.${k}`) }));
   return (
     <PageSection title={t('xr.build.questions')}>
       <div className="x-form">
-        <Segmented<StudyKind>
+        <Segmented<KindChoice>
           label={t('xr.build.questions')}
-          value={setup.kind}
+          value={choice}
           segments={kinds}
-          onChange={setup.setKind}
+          onChange={(next) => chooseKind(setup, next)}
         />
-        <Checkbox
-          label={t('xr.build.favourites')}
-          checked={setup.favoritesOnly}
-          onChange={setup.setFavoritesOnly}
-        />
+        {narrows && (
+          <Checkbox
+            label={t('xr.build.favourites')}
+            checked={setup.favoritesOnly}
+            onChange={setup.setFavoritesOnly}
+          />
+        )}
       </div>
     </PageSection>
   );

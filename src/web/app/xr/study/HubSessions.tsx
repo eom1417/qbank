@@ -47,7 +47,7 @@ function activeColumns(t: T, f: Fmt, on: Handlers): Column<SessionResponse>[] {
       label: t('xr.hub.col.session'),
       render: (s) => (
         <a href={sessionPath(s.mode, s.id)}>
-          <bdi>{sessionTitle(t, s.mode, s.kind)}</bdi>
+          <bdi>{sessionTitle(t, s)}</bdi>
         </a>
       ),
     },

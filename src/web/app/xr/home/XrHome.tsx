@@ -9,7 +9,7 @@ import { AttentionSection, RecentSection } from './HomeNeeds.js';
 import { ContinueSection, GoalSection } from './HomeProgress.js';
 import { useHomeData } from './home-data.js';
 
-/** Home (S-03): what to continue, what is due today, this week, what needs the learner, results. */
+/** Home (S-03): what to continue, this week, what needs the learner, results, due today. */
 export function XrHome() {
   const { t } = useI18n();
   const navigate = useNavigate();
@@ -25,7 +25,7 @@ export function XrHome() {
           title={t('xr.home.first')}
           body={t('xr.home.first.about')}
           action={
-            <Button variant="primary" icon={FileUp} onClick={() => void navigate('/library')}>
+            <Button variant="primary" icon={FileUp} onClick={() => void navigate('/imports')}>
               {t('xr.home.first.go')}
             </Button>
           }
@@ -41,10 +41,10 @@ export function XrHome() {
     <>
       <PageHeader title={t('xr.home.title')} actions={start} />
       <ContinueSection active={data.active} />
-      <DueSection banks={data.banks} />
       <GoalSection goal={data.goal} />
       <AttentionSection data={data} />
       <RecentSection history={data.history} />
+      <DueSection banks={data.banks} />
     </>
   );
 }

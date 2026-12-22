@@ -21,7 +21,7 @@ function useDestinations(): ShellNavItem[] {
   const { t } = useI18n();
   return [
     { id: 'home', label: t('xr.nav.home'), icon: House, href: '/' },
-    { id: 'study', label: t('xr.nav.study'), icon: BookOpen, href: '/study' },
+    { id: 'study', label: t('xr.nav.study'), icon: BookOpen, href: '/study/history' },
     { id: 'library', label: t('xr.nav.library'), icon: Library, href: '/library' },
     { id: 'insights', label: t('xr.nav.insights'), icon: ChartLine, href: '/analytics' },
     { id: 'imports', label: t('xr.nav.imports'), icon: FileUp, href: '/imports' },

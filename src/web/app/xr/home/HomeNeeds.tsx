@@ -10,56 +10,91 @@ import {
 } from '../../../design-system/components/xr/shell/AppShell.js';
 import {
   CalendarDays,
+  FileUp,
   Mail,
   Target,
   TriangleExclamationPoint,
 } from '../../../design-system/components/xr/core/icons.js';
+import { questionCount, type Speaker } from '../../../platform/i18n/count-words.js';
+import { useDates } from '../../../platform/i18n/dates.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 import type { MessageKey } from '../../../platform/i18n/catalog-en.js';
 import { importOutcome } from '../../../capabilities/help/import-outcome.js';
+import { isFinished, jobCounts } from '../../../capabilities/sources/xr/job-view.js';
+import {
+  mySessionOf,
+  ROUND_KINDS,
+  roundKindName,
+  roundWindow,
+} from '../../../capabilities/study/xr/RoundsList.js';
 import { sessionTitle } from '../../../capabilities/study/xr/session-title.js';
 import type { HomeData } from './home-data.js';
 
 type Item = RowProps & { key: string };
 type T = (key: MessageKey) => string;
 
-/** Rounds whose weekly review or monthly assessment the learner has not finished (M45–M46). */
+/** The rounds listed on Home; every round is in Study, Rounds. */
+const MOST_ROUNDS = 2;
+
+/** Rounds of this week or month the learner has not finished (M45–M46), with when each closes. */
 function roundItems(rounds: HomeData['rounds'], t: T): Item[] {
-  return (rounds?.rounds ?? []).flatMap((r) => {
-    const open = (s: { finished: boolean } | null) => !s?.finished;
-    const items: Item[] = [];
-    if (r.weeklySize > 0 && open(r.weekly))
-      items.push({ key: `${r.id}w`, title: t('xr.home.round.weekly'), meta: r.name });
-    if (r.monthlySize > 0 && open(r.monthly))
-      items.push({ key: `${r.id}m`, title: t('xr.home.round.monthly'), meta: r.name });
-    return items.map((i) => ({ ...i, icon: CalendarDays, href: '/study/rounds' }));
-  });
+  return (rounds?.rounds ?? [])
+    .flatMap((r) => ROUND_KINDS.map((kind) => ({ r, kind })))
+    .filter(({ r, kind }) => !mySessionOf(r, kind)?.finished)
+    .slice(0, MOST_ROUNDS)
+    .map(({ r, kind }) => ({
+      key: `${r.id}-${kind}`,
+      icon: CalendarDays,
+      title: roundKindName(kind, t),
+      meta: roundWindow(r, kind, t),
+      href: `/study/rounds/${r.id}/${kind}`,
+    }));
 }
 
-/** What an ended import's row says: never success when it was partial or failed (FR-22-003). */
-function importTitle(i: { stage: string; needsReview: number }, t: T): string | null {
-  const outcome = importOutcome(i.stage);
-  if (outcome === 'failed') return t('xr.gaps6.import.failed');
-  const held = fill(t('xr.home.held'), { n: i.needsReview });
-  if (outcome === 'partial')
-    return i.needsReview > 0
-      ? `${t('xr.gaps6.import.partial')} · ${held}`
-      : t('xr.gaps6.import.partial');
-  return i.needsReview > 0 ? held : null;
-}
+const ENDED_BADLY = {
+  failed: 'xr.gaps6.import.failed',
+  partial: 'xr.gaps6.import.partial',
+} as const;
 
-/** Imports that ended badly or hold questions for review, each opening its report. */
-function importItems(imports: HomeData['imports'], t: T): Item[] {
-  return (imports?.imports ?? []).flatMap((i) => {
-    const title = importTitle(i, t);
-    if (title === null) return [];
+/** Imports that failed or ended in part: never said as a success (FR-22-003). */
+function endedItems(recent: HomeData['recent'], t: T): Item[] {
+  return (recent?.imports ?? []).flatMap((i) => {
+    const outcome = importOutcome(i.stage);
+    if (outcome !== 'failed' && outcome !== 'partial') return [];
+    const title = t(ENDED_BADLY[outcome]);
     const meta = <bdi>{i.fileName}</bdi>;
     return [{ key: i.id, icon: TriangleExclamationPoint, title, meta, href: `/imports/${i.id}` }];
   });
 }
 
-function attentionItems(data: HomeData, t: T): Item[] {
+/** How many questions are held for review, and how many imports are still running. */
+function importItems({ imports, recent }: HomeData, speaker: Speaker): Item[] {
+  const { t } = speaker;
+  const jobs = imports?.imports ?? [];
+  const ended = jobs.filter(isFinished);
+  const held = ended.reduce((n, job) => n + jobCounts(job).held, 0);
+  const running = jobs.length - ended.length;
+  const items: Item[] = [];
+  if (held > 0)
+    items.push({
+      key: 'held',
+      icon: TriangleExclamationPoint,
+      title: fill(t('xr.home.held'), { n: questionCount(speaker, held) }),
+      href: '/imports/quality',
+    });
+  if (running > 0)
+    items.push({
+      key: 'running',
+      icon: FileUp,
+      title: fill(t('xr.home.running'), { n: running }),
+      href: '/imports',
+    });
+  return [...items, ...endedItems(recent, t)];
+}
+
+function attentionItems(data: HomeData, speaker: Speaker): Item[] {
+  const { t } = speaker;
   const pending = (data.invites?.received ?? []).filter((i) => i.status === 'pending').length;
   const invite: Item[] = pending
     ? [
@@ -72,24 +107,30 @@ function attentionItems(data: HomeData, t: T): Item[] {
         },
       ]
     : [];
-  return [...roundItems(data.rounds, t), ...invite, ...importItems(data.imports, t)];
+  return [...roundItems(data.rounds, t), ...invite, ...importItems(data, speaker)];
 }
 
 /** Rounds to take, invitations waiting, and imports that failed, ended in part or hold questions. */
 export function AttentionSection({ data }: { data: HomeData }) {
-  const { t } = useI18n();
-  return <RowsSection title={t('xr.home.needs')} items={attentionItems(data, t)} />;
+  const speaker = useI18n();
+  return <RowsSection title={speaker.t('xr.home.needs')} items={attentionItems(data, speaker)} />;
 }
+
+const scoreText = (percent: number | null) => (percent === null ? '—' : `${percent}%`);
 
 /** The last few finished sessions, each opening its summary. */
 export function RecentSection({ history }: { history: HomeData['history'] }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const { day } = useDates();
   const navigate = useNavigate();
   const done = (history?.sessions ?? []).filter((s) => s.status === 'finished').slice(0, 3);
   if (done.length === 0) return null;
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
   const all = (
-    <Button size="compact" variant="quiet" onClick={() => void navigate('/analytics')}>
+    <Button
+      size="compact"
+      variant="quiet"
+      onClick={() => void navigate('/study/history?tab=history')}
+    >
       {t('xr.home.all')}
     </Button>
   );
@@ -100,9 +141,9 @@ export function RecentSection({ history }: { history: HomeData['history'] }) {
           <Row
             key={s.id}
             icon={Target}
-            title={sessionTitle(t, s.mode, s.kind)}
-            meta={date.format(new Date(s.createdAt))}
-            aside={<span className="x-tnum">{s.score.percent ?? '—'}%</span>}
+            title={<bdi>{sessionTitle(t, s)}</bdi>}
+            meta={day(s.createdAt)}
+            aside={<span className="x-tnum">{scoreText(s.score.percent)}</span>}
             href={`/study/sessions/${s.id}/summary`}
           />
         ))}

@@ -1,11 +1,18 @@
+import { fill } from '../../../platform/i18n/fill.js';
 import type { MessageKey } from '../../../platform/i18n/catalog-en.js';
 
-const KINDS = ['random', 'new', 'wrong', 'weak', 'due', 'flagged', 'smart_mix'];
+interface Titled {
+  mode: string;
+  kind: string;
+  bankNames: readonly string[];
+}
 
-/** "Tutor · New": the session's mode and, when it has a name, its kind. */
-export const sessionTitle = (t: (key: MessageKey) => string, mode: string, kind: string) => {
-  const head = t(mode === 'exam' ? 'xr.home.exam' : 'xr.home.tutor');
-  return KINDS.includes(kind) ? `${head} · ${t(`xr.build.kind.${kind}` as MessageKey)}` : head;
+/** A session by what it is over: its bank, how many banks, or a retry of incorrect ones. */
+export const sessionTitle = (t: (key: MessageKey) => string, session: Titled): string => {
+  const [first, ...more] = session.bankNames;
+  if (session.kind === 'retry') return t('xr.title.retry');
+  if (first === undefined) return t(session.mode === 'exam' ? 'xr.home.exam' : 'xr.home.tutor');
+  return more.length === 0 ? first : fill(t('xr.title.mixed'), { n: more.length + 1 });
 };
 
 /**

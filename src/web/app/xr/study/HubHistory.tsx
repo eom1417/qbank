@@ -21,7 +21,7 @@ function historyColumns(t: T, f: Fmt): Column<Past>[] {
       label: t('xr.hub.col.session'),
       render: (s) => (
         <a href={`/study/sessions/${s.id}/summary`}>
-          <bdi>{sessionTitle(t, s.mode, s.kind)}</bdi>
+          <bdi>{sessionTitle(t, s)}</bdi>
         </a>
       ),
     },

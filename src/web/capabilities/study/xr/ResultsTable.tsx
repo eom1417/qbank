@@ -7,6 +7,7 @@ import {
   Flag,
   Minus,
 } from '../../../design-system/components/xr/core/icons.js';
+import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 import { reviewPath } from './session-title.js';
 
@@ -46,7 +47,7 @@ export function useQuestionColumns(session: SessionResponse): Column<SummaryItem
       key: 'printed',
       label: t('xr.results.col.printed'),
       secondary: true,
-      render: (r) => <bdi>{r.printed ?? ''}</bdi>,
+      render: (r) => <bdi>{r.printed ? fill(t('xr.q.no'), { n: r.printed }) : ''}</bdi>,
     },
     {
       key: 'result',
