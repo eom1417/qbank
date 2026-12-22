@@ -6,24 +6,9 @@ import { requestOf, type BrowseFilter } from '../../../capabilities/library/xr/b
 import { useStudyScope } from '../../../capabilities/study/use-study-setup.js';
 import type { Choices } from '../../../capabilities/study/xr/builder-model.js';
 import { useQuery } from '../../../platform/api/use-query.js';
+import { placeTag } from './classification-choice.js';
 
 const NOTHING: BrowseResponse = { total: 0, results: [] };
-
-/** Puts a classification from a link in the group it belongs to, so it shows as chosen. */
-function placeTag(choices: Choices, tagId: string) {
-  const { systems, categories, subtopics, topics } = choices.tags;
-  const has = (list: readonly { id: string }[]) => list.some((t) => t.id === tagId);
-  if (has(systems)) choices.setSystemTagIds([tagId]);
-  else if (has(categories)) choices.setCategoryIds([tagId]);
-  else if (has(topics)) choices.setTagIds([tagId]);
-  else {
-    const parents = subtopics.find((s) => s.id === tagId)?.parentIds ?? [];
-    if (parents.length === 0) return false;
-    choices.setCategoryIds(parents);
-    choices.setSubtopicIds(Object.fromEntries(parents.map((p) => [p, [tagId]])));
-  }
-  return true;
-}
 
 /** A link's preset (a classification, or only the unclassified), applied once and visibly. */
 function usePreset(choices: Choices, preset: Preset) {

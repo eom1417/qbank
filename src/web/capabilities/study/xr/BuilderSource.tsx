@@ -5,6 +5,7 @@ import { Info } from '../../../design-system/components/xr/core/icons.js';
 import { PageSection } from '../../../design-system/components/xr/shell/AppShell.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
+import { bookTitle } from '../../sources/book-title.js';
 import { choiceOf, type YearChoice } from '../scope-facets.js';
 import type { StudyBank } from '../use-study-libraries.js';
 import type { Choices, Setup } from './builder-model.js';
@@ -41,7 +42,11 @@ export function BookChips({ choices }: { choices: Choices }) {
     label: y.year === null ? t('xr.build.noYear') : String(y.year),
     count: y.questions,
   }));
-  const books = choices.books.map((b) => ({ value: b.id, label: b.fileName, count: b.questions }));
+  const books = choices.books.map((b) => ({
+    value: b.id,
+    label: bookTitle(b.fileName),
+    count: b.questions,
+  }));
   const exams = choices.examYearChoices.map((y) => ({
     value: y.year,
     label: String(y.year),

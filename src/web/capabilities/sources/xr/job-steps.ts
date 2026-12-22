@@ -19,7 +19,10 @@ export function stepList(job: ImportResponse, t: T): Step[] {
     stateLabel: stateWord(s.state, t),
     detail:
       s.total > 0 && s.state !== 'todo'
-        ? fill(t('xr.imp.step.count'), { done: s.done, total: s.total })
+        ? fill(t(s.id === 'read' ? 'xr.imp.step.pages' : 'xr.imp.step.count'), {
+            done: s.done,
+            total: s.total,
+          })
         : undefined,
   }));
 }

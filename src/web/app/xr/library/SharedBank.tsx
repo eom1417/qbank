@@ -7,6 +7,7 @@ import { useQuery } from '../../../platform/api/use-query.js';
 import { NO_FILTER } from '../../../capabilities/library/xr/browse-model.js';
 import { Problem } from '../../../capabilities/library/xr/Problem.js';
 import type { SharedBank } from '../../../capabilities/library/xr/SharedBanks.js';
+import { bookTitle } from '../../../capabilities/sources/book-title.js';
 import { fetchFacets } from '../../../capabilities/study/api.js';
 import { Button } from '../../../design-system/components/xr/core/Button.js';
 import { DataTable } from '../../../design-system/components/xr/core/Data.js';
@@ -30,7 +31,11 @@ function SharedBooks({
     <DataTable
       caption={t('xr.lib.books')}
       columns={[
-        { key: 'name', label: t('xr.books.book'), render: (b) => <bdi>{b.fileName}</bdi> },
+        {
+          key: 'name',
+          label: t('xr.books.book'),
+          render: (b) => <bdi>{bookTitle(b.fileName)}</bdi>,
+        },
         {
           key: 'year',
           label: t('xr.books.edition'),

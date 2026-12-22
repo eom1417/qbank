@@ -3,6 +3,7 @@ import { datesIn } from '../../../platform/i18n/dates.js';
 import type { Speaker } from '../../../platform/i18n/count-words.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import type { MessageKey } from '../../../platform/i18n/i18n.js';
+import type { AnyPolicy } from '../policy-sentences.js';
 
 /**
  * A link's advanced rules (DEC-39): what the server already supports beyond the panel's main
@@ -87,7 +88,7 @@ export function scheduleIssue({ startsAt, endsAt }: LinkAdvanced): MessageKey | 
 export const advancedIssue = (a: LinkAdvanced): MessageKey | null =>
   codeIssue(a) ?? scheduleIssue(a);
 
-function whoLines(policy: SharePolicy, s: Speaker): string[] {
+function whoLines(policy: AnyPolicy, s: Speaker): string[] {
   const lines: string[] = [];
   if (policy.presenter)
     lines.push(fill(s.t('xr.gaps7.policy.presenter'), { name: policy.presenter }));
@@ -97,7 +98,7 @@ function whoLines(policy: SharePolicy, s: Speaker): string[] {
   return lines;
 }
 
-function ruleLines(policy: SharePolicy, s: Speaker, now: Date): string[] {
+function ruleLines(policy: AnyPolicy, s: Speaker, now: Date): string[] {
   const lines: string[] = [];
   const { passPercent } = policy.content;
   const { startsAt, navigation } = policy.limits;
@@ -111,7 +112,7 @@ function ruleLines(policy: SharePolicy, s: Speaker, now: Date): string[] {
 }
 
 /** The advanced rules as extra plain sentences; a rule left at its default says nothing. */
-export const advancedLines = (policy: SharePolicy, s: Speaker, now: Date): string[] => [
+export const advancedLines = (policy: AnyPolicy, s: Speaker, now: Date): string[] => [
   ...ruleLines(policy, s, now),
   ...whoLines(policy, s),
 ];

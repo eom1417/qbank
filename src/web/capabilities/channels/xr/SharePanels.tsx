@@ -33,7 +33,9 @@ export function ShareRules({ share }: { share: ShareView }) {
   const presenter = share.policy.presenter;
   return (
     <PolicyCallout kind={share.kind} policy={share.policy} label={t('sharing.card.label')}>
-      {presenter && <p>{fill(t('sharing.card.presenter'), { name: presenter })}</p>}
+      {share.kind === 'agent' && presenter && (
+        <p>{fill(t('sharing.card.presenter'), { name: presenter })}</p>
+      )}
     </PolicyCallout>
   );
 }

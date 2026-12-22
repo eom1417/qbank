@@ -6,10 +6,13 @@ import {
 import { questionCount, type Speaker } from '../../../platform/i18n/count-words.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import type { MessageKey } from '../../../platform/i18n/i18n.js';
+import type { AnyPolicy } from '../policy-sentences.js';
 import { advancedLines, withAdvanced, type LinkAdvanced } from './link-advanced.js';
 
 /** A link for people (DEC-39): an exam or a practice set; agents keep their own screen. */
 export type PeopleKind = 'exam' | 'practice';
+/** Who reads the rules: the owner, or the person taking it. */
+type Reader = 'owner' | 'receiver';
 export type LinkReveal = 'score' | 'answers' | 'nothing';
 
 /** What the owner chooses in the new-link panel (S-20); the rest is the kind's default. */
@@ -82,16 +85,29 @@ const LEVEL_LINES: Record<SharePolicy['reveal']['level'], MessageKey> = {
   explained: 'xr.share.policy.reveal.explained',
 };
 
-function revealLine(reveal: SharePolicy['reveal'], s: Speaker) {
+/** The same results, said to the person who takes it. */
+const OWN_LINES: Record<SharePolicy['reveal']['level'], MessageKey> = {
+  none: 'xr.take.policy.none',
+  score: 'xr.take.policy.score',
+  answers: 'xr.take.policy.answers',
+  explained: 'xr.take.policy.explained',
+};
+
+function revealLine(reveal: SharePolicy['reveal'], s: Speaker, reader: Reader) {
+  const own = reader === 'receiver';
   if (reveal.level === 'none' || reveal.when === 'immediately')
-    return s.t(LEVEL_LINES[reveal.level]);
-  if (reveal.when === 'after_end') return s.t('xr.share.policy.reveal.afterEnd');
-  return fill(s.t('xr.share.policy.reveal.afterHours'), { n: reveal.hours ?? 0 });
+    return s.t((own ? OWN_LINES : LEVEL_LINES)[reveal.level]);
+  if (reveal.when === 'after_end')
+    return s.t(own ? 'xr.take.policy.afterEnd' : 'xr.share.policy.reveal.afterEnd');
+  const hours = own ? 'xr.take.policy.afterHours' : 'xr.share.policy.reveal.afterHours';
+  return fill(s.t(hours), { n: reveal.hours ?? 0 });
 }
 
+const retentionLine = (days: number, s: Speaker) =>
+  fill(s.t('xr.gaps7.policy.retention'), { n: days });
+
 function retentionLines(kind: ShareView['kind'], days: number, s: Speaker): string[] {
-  if (days === DEFAULT_POLICIES[kind].records.retentionDays) return [];
-  return [fill(s.t('xr.gaps7.policy.retention'), { n: days })];
+  return days === DEFAULT_POLICIES[kind].records.retentionDays ? [] : [retentionLine(days, s)];
 }
 
 function closesLine(endsAt: string | null, s: Speaker, now: Date) {
@@ -104,9 +120,10 @@ function closesLine(endsAt: string | null, s: Speaker, now: Date) {
 /** The link's policy as plain sentences, generated from its settings (never free text). */
 export function policyLines(
   kind: ShareView['kind'],
-  policy: SharePolicy,
+  policy: AnyPolicy,
   s: Speaker,
   now: Date,
+  reader: Reader = 'owner',
 ): string[] {
   const count = questionCount(s, policy.content.size);
   const what = kind === 'exam' ? 'xr.share.policy.exam' : 'xr.share.policy.practice';
@@ -115,10 +132,22 @@ export function policyLines(
     fill(s.t(what), { count }),
     timeLine(kind, policy.limits, s),
     attemptsLine(policy.limits.attemptsPerPerson, s),
-    revealLine(policy.reveal, s),
+    revealLine(policy.reveal, s, reader),
     s.t(names ? 'xr.share.policy.named' : 'xr.share.policy.anonymous'),
     closesLine(policy.limits.endsAt, s, now),
     ...retentionLines(kind, policy.records.retentionDays, s),
     ...advancedLines(policy, s, now),
   ];
+}
+
+/** What receivers read before starting: the same sentences, and always how long results stay. */
+export function receiverLines(
+  kind: ShareView['kind'],
+  policy: AnyPolicy,
+  s: Speaker,
+  now: Date,
+): string[] {
+  const lines = policyLines(kind, policy, s, now, 'receiver');
+  const kept = retentionLine(policy.records.retentionDays, s);
+  return lines.includes(kept) ? lines : [...lines, kept];
 }

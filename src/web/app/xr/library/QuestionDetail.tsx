@@ -7,6 +7,7 @@ import { fetchSources } from '../../../capabilities/sources/api.js';
 import { startStudy } from '../../../capabilities/study/api.js';
 import { Button } from '../../../design-system/components/xr/core/Button.js';
 import { Pencil, Play } from '../../../design-system/components/xr/core/icons.js';
+import { bookTitle } from '../../../capabilities/sources/book-title.js';
 import { PageHeader } from '../../../design-system/components/xr/shell/AppShell.js';
 import { QuestionBody } from '../../../design-system/components/xr/study/QuestionBody.js';
 import { useQuery } from '../../../platform/api/use-query.js';
@@ -26,7 +27,7 @@ function usePlace(q: QuestionResponse) {
   const sources = ready(useQuery(useCallback(() => fetchSources(q.bankId), [q.bankId])).state);
   const source = sources?.sources.find((s) => s.id === q.sourceId);
   const book: BookLine = {
-    source: source?.fileName.replace(/\.pdf$/i, '') ?? '',
+    source: source ? bookTitle(source.fileName) : '',
     year: source?.editionYear ?? null,
   };
   return { bankName: bank?.name ?? '', book };

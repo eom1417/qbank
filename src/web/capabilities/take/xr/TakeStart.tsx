@@ -109,7 +109,7 @@ export function TakeStart(props: {
       <h1 className="x-page-title">
         <bdi>{landing.name}</bdi>
       </h1>
-      <PolicyCallout kind={landing.kind} policy={landing.policy} />
+      <PolicyCallout kind={landing.kind} policy={landing.policy} reader="receiver" />
       <StartFields form={form} audience={landing.policy.audience} />
       {form.start.error && (
         <Callout icon={TriangleExclamationPoint} tone="warning">
