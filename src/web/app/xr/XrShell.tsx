@@ -30,6 +30,8 @@ function useDestinations(): ShellNavItem[] {
 
 const SECTIONS: [RegExp, string][] = [
   [/^\/(study|exam)\b/, 'study'],
+  // The question editor belongs to Imports, as in the accepted prototype (`/imports/edit`).
+  [/^\/questions\/[^/]+\/edit\b/, 'imports'],
   [/^\/(library|banks|search|questions|sharing)\b/, 'library'],
   [/^\/analytics\b/, 'insights'],
   [/^\/imports\b|^\/banks\/[^/]+\/import\b/, 'imports'],
