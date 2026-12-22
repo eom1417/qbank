@@ -15,7 +15,7 @@ export const HighlightColor = z.enum(['yellow', 'green', 'blue', 'pink']);
  * A learner's own highlight (STU-04): character offsets into one field's stored text, as the
  * item's question version has it. Never shared, never moved to another version.
  */
-export const Highlight = z
+const Highlight = z
   .object({
     id: z.uuid(),
     field: HighlightField,
@@ -24,7 +24,6 @@ export const Highlight = z
     color: HighlightColor,
   })
   .strict();
-export type Highlight = z.infer<typeof Highlight>;
 
 /**
  * A new highlight. The client may name its id, so a retried or late request finds the one

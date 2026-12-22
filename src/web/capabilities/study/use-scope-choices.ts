@@ -21,8 +21,6 @@ import {
   type Picks,
 } from './scope-facets.js';
 
-export type { YearChoice } from './scope-facets.js';
-
 /** What else the facets depend on: the session kind, favourites only, a browser's status. */
 export interface ScopeOptions {
   kind?: StudyKind | undefined;
