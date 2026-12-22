@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { createBank, importPdf, signedUp } from './support-api.js';
-import { setChecked, t } from './support-text.js';
+import { questionsText, setChecked, t } from './support-text.js';
 import { dialogOf, pickFromMenu, rowOf, statOf, usePdfFixtures } from './support.js';
 
 // Journeys 3 to 5: a real PDF chosen on the import screen, sent once the rights are confirmed,
@@ -33,6 +33,8 @@ test('import a PDF: rights first, the queue follows the reading, the report coun
   const start = page.getByRole('button', { name: t('xr.imp.start', { n: 1 }) });
   await expect(start).toBeDisabled();
   await expect(page.getByText(t('xr.imp.start.rights'))).toBeVisible();
+  // The same step warns against a patient's identity (FR-20-004, UAT-078).
+  await expect(page.getByText(t('xr.imp.rights.patient'))).toBeVisible();
   await setChecked(rights(page));
   await start.click();
   await expect(page.getByText(t('xr.imp.started', { n: 1 }))).toBeVisible();
@@ -50,6 +52,11 @@ test('import a PDF: rights first, the queue follows the reading, the report coun
   await expect(page.getByText(counts).first()).toBeVisible();
   // From the report straight to the held questions.
   await page.getByRole('button', { name: t('xr.imp.sum.review', { n: 8 }) }).click();
+  await expect(page).toHaveURL('/imports/quality');
+
+  // Home says the ended import left questions to review, never a plain success (FR-22-003).
+  await page.goto('/');
+  await page.getByRole('link', { name: t('xr.home.held', { n: questionsText(8) }) }).click();
   await expect(page).toHaveURL('/imports/quality');
 });
 
