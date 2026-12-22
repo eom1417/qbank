@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { Callout } from '../../../design-system/components/xr/core/Feedback.js';
-import { Checkbox } from '../../../design-system/components/xr/core/Choice.js';
+import { Chips } from '../../../design-system/components/xr/core/Chips.js';
 import { Info } from '../../../design-system/components/xr/core/icons.js';
 import { SelectField, TextField } from '../../../design-system/components/xr/core/Inputs.js';
 import { PageSection } from '../../../design-system/components/xr/shell/AppShell.js';
@@ -8,7 +8,7 @@ import { useQuery } from '../../../platform/api/use-query.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 import { fetchTags, fetchTaxonomy } from '../../library/taxonomy-api.js';
-import { withChapter, withTag } from '../../review/classification-state.js';
+import { withChapter } from '../../review/classification-state.js';
 import { useAnswerImpact } from '../../review/use-answer-impact.js';
 import type { Editor } from './use-editor.js';
 
@@ -75,17 +75,15 @@ export function EditorPlace({ ed }: { ed: Editor }) {
           onChange={(topicId) => onPlace({ ...place, topicId })}
         />
         {tagList.length > 0 && (
-          <fieldset className="x-form">
-            <legend className="x-field-label">{t('xr.g5.place.tags')}</legend>
-            {tagList.map((tag) => (
-              <Checkbox
-                key={tag.id}
-                label={tag.name}
-                checked={place.tagIds.includes(tag.id)}
-                onChange={() => onPlace(withTag(place, tag.id))}
-              />
-            ))}
-          </fieldset>
+          <>
+            <span className="x-field-label">{t('xr.g5.place.tags')}</span>
+            <Chips
+              label={t('xr.g5.place.tags')}
+              options={tagList.map((tag) => ({ value: tag.id, label: tag.name }))}
+              selected={place.tagIds}
+              onChange={(tagIds) => onPlace({ ...place, tagIds })}
+            />
+          </>
         )}
         <Difficulty ed={ed} />
         <TextField

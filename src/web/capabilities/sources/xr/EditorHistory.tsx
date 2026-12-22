@@ -68,6 +68,7 @@ export function EditorHistory({ ed }: { ed: Editor }) {
   );
   if (state.status !== 'ready') return null;
   const { versions } = state.data;
+  if (versions.length === 0) return null;
   return (
     <PageSection title={t('xr.g5.hist.title')}>
       <ul className="x-issues">

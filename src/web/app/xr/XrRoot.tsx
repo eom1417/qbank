@@ -12,7 +12,6 @@ import { ar } from '../../design-system/components/xr/i18n/ar.js';
 import { en } from '../../design-system/components/xr/i18n/en.js';
 import { XrTextProvider } from '../../design-system/components/xr/i18n/text.js';
 import type { ReadingPrefs } from '../../design-system/components/xr/study/StudyDialogs.js';
-import '../../design-system/tokens/xr/assets.js';
 import { useSession } from '../../capabilities/identity/session.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
 import { changesOf, readingPrefsOf, useXrDocument } from './prefs.js';
