@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { api, createBank, sampleBank, signedUp } from './support-api.js';
 import { bookBank, useSyntheticBooks } from './support-books.js';
 import { choose, finish, next, openSession, startSession, submitAnswer } from './support-study.js';
-import { setChecked, t } from './support-text.js';
+import { percent, questionsText, setChecked, t } from './support-text.js';
 import { rowOf, statOf } from './support.js';
 
 // Journeys 23 and 28: Insights tells exactly what was answered, the weekly goal follows it, and
@@ -39,7 +39,7 @@ test('Insights: the figures are what was answered, by bank, and reading a questi
   const figures = async () => {
     await page.goto('/analytics');
     await expect(statOf(page, t('xr.insights.answered'))).toContainText('2');
-    await expect(statOf(page, t('xr.insights.accuracy'))).toHaveText(new RegExp(`${right * 50}%`));
+    await expect(statOf(page, t('xr.insights.accuracy'))).toHaveText(percent(right * 50));
     await expect(
       page.getByText(t('xr.insights.accuracy.detail', { part: right, whole: 2 })),
     ).toBeVisible();
@@ -82,7 +82,7 @@ test('the weekly goal: set in Settings, counted on Home from the answers, a bad 
   await signedUp(page, 'goal');
   const bank = await sampleBank(page);
   await page.goto('/');
-  await expect(page.getByText(t('xr.home.goal.none', { n: 0 }))).toBeVisible();
+  await expect(page.getByText(t('xr.home.goal.none', { n: questionsText(0) }))).toBeVisible();
   await page.goto('/settings?section=goals');
   const target = page.getByLabel(t('xr.goal.target'), { exact: true });
   await target.fill('5000');
@@ -95,10 +95,14 @@ test('the weekly goal: set in Settings, counted on Home from the answers, a bad 
   await page.reload();
   await expect(target).toHaveValue('40');
   await page.goto('/');
-  await expect(page.getByText(t('xr.home.goal.of', { done: 0, target: 40 }))).toBeVisible();
+  await expect(
+    page.getByText(t('xr.home.goal.of', { done: 0, target: questionsText(40) })),
+  ).toBeVisible();
   await answerMany(page, bank.id, 3);
   await page.goto('/');
-  await expect(page.getByText(t('xr.home.goal.of', { done: 3, target: 40 }))).toBeVisible();
+  await expect(
+    page.getByText(t('xr.home.goal.of', { done: 3, target: questionsText(40) })),
+  ).toBeVisible();
 });
 
 test('nothing due offers alternatives; the Smart Mix says what it holds and what it took (UI-20, JY-11)', async ({

@@ -219,8 +219,10 @@ test('the same book twice: the pair is compared, and keeping both settles it (UI
   await page.goto('/imports/quality?tab=duplicates');
   const keep = page.getByRole('button', { name: t('xr.imp.dup.keep') });
   await expect(keep.first()).toBeVisible();
+  // Both sides are named by the number their book prints.
+  const number = t('xr.q.no', { n: '\\d+' });
   await expect(
-    page.getByRole('heading', { name: /english\.pdf.*english\.pdf/ }).first(),
+    page.getByRole('heading', { name: new RegExp(`${number}.*${number}`) }).first(),
   ).toBeVisible();
   const pairs = await keep.count();
   await keep.first().click();

@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import { msToNext, throttle } from './next-latency.js';
 import { sampleBank, signedUp, WEB_URL } from './support-api.js';
 import { answerKeysIn, chooseSaved, next, position, submitAll } from './support-study.js';
-import { setChecked, t, x } from './support-text.js';
+import { percent, setChecked, t, x } from './support-text.js';
 import { dialogOf, rowOf } from './support.js';
 
 // Journey 24: an exam link taken by a stranger under its rules, and an API share read by an
@@ -67,7 +67,7 @@ async function takeAsStranger(browser: Browser, link: string) {
   expect(told).toEqual([]);
   await submitAll(taker, 'exam');
   await expect(taker.getByRole('heading', { name: t('take.result.title') })).toBeVisible();
-  const score = await taker.getByText(/^\d+%$/).innerText();
+  const score = await taker.getByText(percent('\\d+')).innerText();
   // Score only, as the owner chose: neither the answers nor the right ones.
   await expect(taker.getByRole('table')).toHaveCount(0);
   await stranger.close();

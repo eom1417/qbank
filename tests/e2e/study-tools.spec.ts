@@ -8,7 +8,7 @@ import {
   pressTool,
   startSession,
 } from './support-study.js';
-import { setChecked, t, x } from './support-text.js';
+import { questionsText, setChecked, t, x } from './support-text.js';
 
 // Journeys 12 to 18: the workspace tools a learner keeps across reloads, each saved on the
 // server: highlights (create, recolour, remove), the private note, flag, favourite, and
@@ -142,11 +142,19 @@ test('flag and favourite: kept on reload, counted in the navigator, the library 
   await page.goto('/study');
   await setChecked(page.getByRole('checkbox', { name: 'Medicine' }));
   const summary = page.getByRole('complementary', { name: t('xr.build.summary') });
-  await setChecked(page.getByRole('checkbox', { name: t('xr.build.favourites') }));
-  await expect(summary.getByRole('status')).toHaveText(t('xr.build.available', { n: 1 }));
-  await setChecked(page.getByRole('checkbox', { name: t('xr.build.favourites') }), false);
+  await setChecked(page.getByRole('radio', { name: t('xr.build.kind.favourites') }));
+  await expect(summary.getByRole('status')).toHaveText(
+    t('xr.build.available', { n: questionsText(1) }),
+  );
   await setChecked(page.getByRole('radio', { name: t('xr.build.kind.flagged') }));
-  await expect(summary.getByRole('status')).toHaveText(t('xr.build.available', { n: 1 }));
+  await expect(summary.getByRole('status')).toHaveText(
+    t('xr.build.available', { n: questionsText(1) }),
+  );
+  // The flagged ones can be narrowed to the favourites among them.
+  await setChecked(page.getByRole('checkbox', { name: t('xr.build.favourites') }));
+  await expect(summary.getByRole('status')).toHaveText(
+    t('xr.build.available', { n: questionsText(1) }),
+  );
 
   // Unflagged again, the flag is gone from the server too.
   await page.goBack();

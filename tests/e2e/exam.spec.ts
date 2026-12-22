@@ -15,7 +15,7 @@ import {
   startSession,
   submitAnswer,
 } from './support-study.js';
-import { t, x } from './support-text.js';
+import { percent, t, x } from './support-text.js';
 
 // Journeys 11, 19 to 22: an exam tells nothing of the answers before it is submitted, on the
 // screen or on the wire (UI-16…19, JY-08, FR-13-006); the navigator over a long session; a
@@ -117,7 +117,7 @@ test('results and the session read again from history, answers as they were (JY-
     await expect(page.getByRole('banner').getByText(x('mode.review'))).toBeVisible();
 
   await page.goto('/study/history');
-  const row = page.getByRole('row').filter({ hasText: '50%' });
+  const row = page.getByRole('row').filter({ hasText: percent(50) });
   await row.getByRole('link').click();
   await expect(page).toHaveURL(/\/summary$/);
   await page
