@@ -1,7 +1,7 @@
 import type { StudyScope } from '../../../../contracts/study.js';
 import { notFound } from '../../../platform/errors/index.js';
 import type { Actor } from '../../identity/index.js';
-import { invitedOwnerOf } from '../domain/invites.js';
+import { invitedOwnerOf, invitedYearsOf } from '../domain/invites.js';
 import type { StudyDeps } from './deps.js';
 
 /**
@@ -38,4 +38,41 @@ export async function stillInvited(
   } catch {
     return false;
   }
+}
+
+/**
+ * The books of these banks the account may study from, and whose library they are (BE-23): all
+ * of its own; of an invited library, those of the edition years its invitations name.
+ */
+export async function studyBooks(deps: StudyDeps, actor: Actor, bankIds: readonly string[]) {
+  const library = await libraryOf(deps, actor, { bankIds: [...bankIds] });
+  const books = await deps.questions.booksOf(library, bankIds);
+  if (library === actor.accountId) return { library, books, all: true };
+  const invites = await deps.invites.acceptedBy(actor.accountId);
+  const now = deps.clock.now();
+  const open = books.filter((book) => {
+    const scope = { accountId: actor.accountId, ownerId: library, bankId: book.bankId };
+    const years = invitedYearsOf(invites, scope, now);
+    return years === null || (book.editionYear !== null && years.has(book.editionYear));
+  });
+  return { library, books: open, all: open.length === books.length };
+}
+
+/**
+ * The scope as the account may study it (BE-23): unchanged on its own library or a whole-bank
+ * invitation; otherwise narrowed to the open books, or null when none of the asked ones is open.
+ */
+export async function studyScopeOf<S extends Pick<StudyScope, 'bankIds' | 'sourceIds'>>(
+  deps: StudyDeps,
+  actor: Actor,
+  scope: S,
+): Promise<{ library: string; scope: S | null }> {
+  const library = await libraryOf(deps, actor, scope);
+  if (library === actor.accountId) return { library, scope };
+  const { books, all } = await studyBooks(deps, actor, scope.bankIds);
+  if (all) return { library, scope };
+  const open = new Set(books.map((book) => book.id));
+  const asked = scope.sourceIds?.length ? scope.sourceIds : [...open];
+  const sourceIds = asked.filter((id) => open.has(id));
+  return { library, scope: sourceIds.length > 0 ? { ...scope, sourceIds } : null };
 }

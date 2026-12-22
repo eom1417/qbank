@@ -37,6 +37,7 @@ export async function createInvite(deps: StudyDeps, actor: Actor, request: Creat
     now,
     expiresAt: new Date(now.getTime() + request.days * DAY_MS),
     codeHash: inviteCodeHash(code),
+    years: [...new Set(request.years)].sort((a, b) => a - b),
   });
   return { id, code };
 }
@@ -55,6 +56,7 @@ async function sentView(deps: StudyDeps, invite: InviteRow, now: Date): Promise<
     email: invite.email,
     banks: await banksOf(deps, invite),
     status: inviteStatus(invite, now),
+    years: invite.years,
     createdAt: invite.created_at.toISOString(),
     expiresAt: invite.expires_at.toISOString(),
   };

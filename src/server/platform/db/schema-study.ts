@@ -16,6 +16,8 @@ interface StudyInviteTable {
   revoked_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
   /** The hash of the one-time code the owner hands over (M49); null on older invitations. */
   code_hash: ColumnType<string | null, string | null | undefined, string | null>;
+  /** The book editions in scope, by year (BE-23); empty: every book of the banks. */
+  years: ColumnType<number[], number[] | undefined, number[]>;
 }
 
 /** An account's weekly goal of answered questions (M44, DEC-52). */

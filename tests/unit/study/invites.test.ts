@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   invitedOwnerOf,
+  invitedYearsOf,
   inviteStatus,
   type InviteState,
 } from '../../../src/server/capabilities/study/domain/invites.js';
@@ -43,5 +44,28 @@ describe("whose library a learner's scope studies", () => {
     expect(invitedOwnerOf([invite({ accepted_at: null })], 'learner', ['b1'], NOW)).toBeNull();
     const other = invite({ owner_id: 'other', bank_ids: ['b9'] });
     expect(invitedOwnerOf([invite(), other], 'learner', ['b1', 'b9'], NOW)).toBeNull();
+  });
+});
+
+describe('which book editions an invited learner may study (BE-23)', () => {
+  const scope = { accountId: 'learner', ownerId: 'owner', bankId: 'b1' };
+  it('is every book when a covering invitation names no year, else the years together', () => {
+    expect(invitedYearsOf([invite()], scope, NOW)).toBeNull();
+    expect(invitedYearsOf([invite({ years: [2022] }), invite()], scope, NOW)).toBeNull();
+    const two = [invite({ years: [2022] }), invite({ years: [2023] })];
+    expect([...(invitedYearsOf(two, scope, NOW) ?? [])].sort()).toEqual([2022, 2023]);
+  });
+
+  it('ignores ended invitations and those of other people, owners or banks', () => {
+    const years = [2022];
+    const others = [
+      invite({ years: [], revoked_at: NOW }),
+      invite({ years: [], invitee_id: 'stranger' }),
+      invite({ years: [], owner_id: 'other' }),
+      invite({ years: [], bank_ids: ['b9'] }),
+      invite({ years }),
+    ];
+    expect([...(invitedYearsOf(others, scope, NOW) ?? [])]).toEqual(years);
+    expect(invitedYearsOf([invite({ years })], scope, LATER)?.size).toBe(0);
   });
 });

@@ -15,16 +15,18 @@ import { settleOverdue } from './submission.js';
 import { candidatesFor, mixGroups, smartMix, withSameQuestions } from '../domain/selection.js';
 import { DEFAULT_SHARES } from '../domain/smart-mix.js';
 import type { StudyDeps } from './deps.js';
-import { libraryOf, stillInvited } from './library-scope.js';
+import { libraryOf, stillInvited, studyBooks, studyScopeOf } from './library-scope.js';
 
 /** The scope's eligible questions, from its library, and the learner's own record, read once. */
 async function poolAndHistory(deps: StudyDeps, actor: Actor, scope: StudyScope, kind: StudyKind) {
-  const library = await libraryOf(deps, actor, scope);
-  const pool = await deps.questions.studyPool(library, {
-    ...scope,
-    flaggedOnly: kind === 'flagged' || scope.flaggedOnly === true,
-    markOwnerId: actor.accountId,
-  });
+  const { library, scope: open } = await studyScopeOf(deps, actor, scope);
+  const pool = open
+    ? await deps.questions.studyPool(library, {
+        ...open,
+        flaggedOnly: kind === 'flagged' || open.flaggedOnly === true,
+        markOwnerId: actor.accountId,
+      })
+    : [];
   const history = await deps.sessions.attemptHistory(actor.accountId);
   const sameAs = await deps.questions.sameAsOf(library, [...history.keys()]);
   return { pool, history: withSameQuestions(pool, history, sameAs) };
@@ -56,14 +58,14 @@ export async function preview(deps: StudyDeps, actor: Actor, scope: StudyScope, 
 
 /** The tags the scope's questions have, with counts, and how many have none (M42). */
 export async function facets(deps: StudyDeps, actor: Actor, scope: StudyScope) {
-  const library = await libraryOf(deps, actor, scope);
-  return deps.questions.facetsOf(library, { ...scope, markOwnerId: actor.accountId });
+  const { library, scope: open } = await studyScopeOf(deps, actor, scope);
+  if (!open) return { tags: [], untagged: 0 };
+  return deps.questions.facetsOf(library, { ...open, markOwnerId: actor.accountId });
 }
 
 /** The books of the scope's banks, from whichever library they are (M43). */
 export async function books(deps: StudyDeps, actor: Actor, bankIds: readonly string[]) {
-  const library = await libraryOf(deps, actor, { bankIds: [...bankIds] });
-  return { books: await deps.questions.booksOf(library, bankIds) };
+  return { books: (await studyBooks(deps, actor, bankIds)).books };
 }
 
 /** The questions a new session asks, with the real Smart Mix counts when it is one. */

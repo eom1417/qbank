@@ -142,8 +142,13 @@ export const fetchAnswerImpact = (questionId: string, answers: readonly string[]
 /** Invitations the account sent and received (M43, DEC-51). */
 export const fetchInvites = () => apiRequest('GET', '/api/study/invites', InviteListResponse);
 
-export const sendInvite = (email: string, bankIds: readonly string[], days: number) =>
-  apiRequest('POST', '/api/study/invites', InviteCreated, { email, bankIds, days });
+/** BE-23: `years` keeps the invitation to those book editions; empty is every book. */
+export const sendInvite = (
+  email: string,
+  bankIds: readonly string[],
+  days: number,
+  years: readonly number[] = [],
+) => apiRequest('POST', '/api/study/invites', InviteCreated, { email, bankIds, days, years });
 
 /** Declines or (the owner) withdraws an invitation. */
 export const decideInvite = (id: string, decision: 'decline' | 'revoke') =>
