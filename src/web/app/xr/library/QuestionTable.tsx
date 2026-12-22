@@ -79,22 +79,20 @@ function ownerColumns({ t, picked, onPick }: ColumnProps) {
   return { pick, status };
 }
 
-/** The question's excerpt: a link to it for the owner; on a shared library, studied instead. */
+/** On a library shared with the reader: the question read-only, inside the invitation (M43). */
+const sharedHrefOf = (r: BrowseRow) => `/library/shared/${r.bankId}/questions/${r.id}`;
+
+/** The question's excerpt: a link to it (the owner's detail, or the shared read-only one). */
 function excerptColumn({ t, onStudy }: ColumnProps): Column<BrowseRow> {
-  const text = (r: BrowseRow) => <bdi>{r.excerpt}</bdi>;
+  const href = onStudy ? sharedHrefOf : hrefOf;
   return {
     key: 'q',
     label: t('xr.qb.question'),
-    render: (r) =>
-      onStudy ? (
-        <span dir="auto" className="x-excerpt">
-          {text(r)}
-        </span>
-      ) : (
-        <a href={hrefOf(r)} dir="auto" className="x-excerpt">
-          {text(r)}
-        </a>
-      ),
+    render: (r) => (
+      <a href={href(r)} dir="auto" className="x-excerpt">
+        <bdi>{r.excerpt}</bdi>
+      </a>
+    ),
   };
 }
 

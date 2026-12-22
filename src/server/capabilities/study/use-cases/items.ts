@@ -53,6 +53,19 @@ async function solutionOf(deps: StudyDeps, actor: Actor, item: ItemRow, snapshot
 const provenanceShown = (session: SessionRow, snapshot: Snapshot, shown: boolean) =>
   session.mode === 'tutor' || shown ? (snapshot.provenance ?? null) : null;
 
+/** The question as its solver sees it before any reveal: text, options and placed pictures. */
+export function questionPartsOf(snapshot: Snapshot, audience: 'owner' | 'shared') {
+  const pictures = picturesBeforeReveal(snapshot, audience);
+  return {
+    stem: snapshot.stem,
+    options: snapshot.options,
+    multiSelect: snapshot.multiSelect,
+    pictureIds: pictures.pictureIds,
+    optionPictureIds: pictures.optionPictureIds,
+    case: pictures.case && { text: pictures.case.text, pictures: pictures.case.pictureIds },
+  };
+}
+
 /** One question of the session as it was snapshotted, with only what may be seen now. */
 async function toItem(
   deps: StudyDeps,
@@ -64,19 +77,13 @@ async function toItem(
   const [mark] = item.question_id
     ? await deps.questions.marksOf(actor.accountId, [item.question_id])
     : [];
-  const pictures = picturesBeforeReveal(snapshot, audienceOf(session));
   const shown = solutionShown(session, item);
 
   return {
     position: item.position,
     total,
     questionId: item.question_id,
-    stem: snapshot.stem,
-    options: snapshot.options,
-    multiSelect: snapshot.multiSelect,
-    pictureIds: pictures.pictureIds,
-    optionPictureIds: pictures.optionPictureIds,
-    case: pictures.case && { text: pictures.case.text, pictures: pictures.case.pictureIds },
+    ...questionPartsOf(snapshot, audienceOf(session)),
     flagged: mark?.flagged ?? false,
     favorite: mark?.favorite ?? false,
     solution: shown ? await solutionOf(deps, actor, item, snapshot) : null,

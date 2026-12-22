@@ -37,7 +37,7 @@ const describedBy = (id: string, frame: FieldFrame) =>
 interface TextFieldProps extends FieldFrame {
   value: string;
   onChange(value: string): void;
-  type?: 'text' | 'email' | 'number' | 'time' | 'password';
+  type?: 'text' | 'email' | 'number' | 'time' | 'password' | 'datetime-local';
   placeholder?: string;
   disabled?: boolean | undefined;
   /** The browser's autofill hint (e.g. `current-password`), so password managers can help. */

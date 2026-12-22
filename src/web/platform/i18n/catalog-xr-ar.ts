@@ -12,6 +12,7 @@ import { xrGaps3Ar } from './catalog-xr-gaps3-ar.js';
 import { xrGaps4Ar } from './catalog-xr-gaps4-ar.js';
 import { xrGaps5Ar } from './catalog-xr-gaps5-ar.js';
 import { xrGaps6Ar } from './catalog-xr-gaps6-ar.js';
+import { xrGaps7Ar } from './catalog-xr-gaps7-ar.js';
 import type { xrEn } from './catalog-xr-en.js';
 
 export const xrAr: Record<keyof typeof xrEn, string> = {
@@ -41,4 +42,5 @@ export const xrAr: Record<keyof typeof xrEn, string> = {
   ...xrGaps4Ar,
   ...xrGaps5Ar,
   ...xrGaps6Ar,
+  ...xrGaps7Ar,
 };

@@ -12,6 +12,7 @@ import { xrGaps3En } from './catalog-xr-gaps3-en.js';
 import { xrGaps4En } from './catalog-xr-gaps4-en.js';
 import { xrGaps5En } from './catalog-xr-gaps5-en.js';
 import { xrGaps6En } from './catalog-xr-gaps6-en.js';
+import { xrGaps7En } from './catalog-xr-gaps7-en.js';
 /** The shell: its five destinations and the account menu. */
 export const xrEn = {
   'xr.nav.main': 'Main',
@@ -40,4 +41,5 @@ export const xrEn = {
   ...xrGaps4En,
   ...xrGaps5En,
   ...xrGaps6En,
+  ...xrGaps7En,
 } as const;
