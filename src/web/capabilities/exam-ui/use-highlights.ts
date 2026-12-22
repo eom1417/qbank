@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type {
   Highlight,
+  HighlightChangeRequest,
   HighlightsResponse,
   NewHighlightRequest,
 } from '../../../contracts/study-tools.js';
@@ -19,6 +20,8 @@ export interface HighlightApi {
   load(): Promise<HighlightsResponse>;
   add(highlight: NewHighlightRequest): Promise<HighlightsResponse>;
   remove(id: string): Promise<void>;
+  /** A new colour or range for one highlight. */
+  change(id: string, change: HighlightChangeRequest): Promise<HighlightsResponse>;
 }
 
 /** The last selection inside the question's text: a tap on the tool may collapse it (touch). */

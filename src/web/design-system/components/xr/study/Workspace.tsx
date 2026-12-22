@@ -48,7 +48,14 @@ export interface WorkspaceProps {
 function primaryOf(s: StudySession): Primary {
   const answering =
     s.rules.mode === 'tutor' && !s.rules.review && !s.state.submitted && !s.state.locked;
-  if (answering) return { kind: 'submit', ready: s.state.chosen.length === s.question.choose };
+  if (answering)
+    return {
+      kind: 'submit',
+      ready:
+        s.question.choose === 0
+          ? s.state.chosen.length > 0
+          : s.state.chosen.length === s.question.choose,
+    };
   return s.position === s.total - 1 ? { kind: 'finish' } : { kind: 'next' };
 }
 
@@ -261,7 +268,7 @@ interface BodyProps {
   ui: Ui;
   layout: Layout;
   root: React.RefObject<HTMLDivElement | null>;
-  hl: Pick<Highlighting, 'onTap' | 'onClickCapture'>;
+  hl: Pick<Highlighting, 'onPointerDown' | 'onTap' | 'onClickCapture'>;
 }
 
 /** The reading column and, when open, the navigator or notes beside it. */
@@ -277,6 +284,7 @@ function Body({ session, ui, layout, root, hl }: BodyProps) {
       <main
         className="x-ws-read"
         ref={root}
+        onPointerDown={hl.onPointerDown}
         onPointerUp={hl.onTap}
         onClickCapture={hl.onClickCapture}
       >

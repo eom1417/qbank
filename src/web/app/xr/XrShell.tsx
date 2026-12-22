@@ -1,0 +1,90 @@
+import { Outlet, useLocation, useMatch, useNavigate } from 'react-router';
+import {
+  BookOpen,
+  ChartLine,
+  CircleHelp,
+  CircleUser,
+  FileUp,
+  House,
+  Library,
+  LogOut,
+  Settings,
+  Undo2,
+  Wrench,
+} from '../../design-system/components/xr/core/icons.js';
+import { Menu, type MenuItem } from '../../design-system/components/xr/core/Menu.js';
+import { AppShell, type ShellNavItem } from '../../design-system/components/xr/shell/AppShell.js';
+import { useSession } from '../../capabilities/identity/session.js';
+import { useI18n } from '../../platform/i18n/i18n.js';
+
+/** The five destinations (OD-7), each the place a path belongs to. */
+function useDestinations(): ShellNavItem[] {
+  const { t } = useI18n();
+  return [
+    { id: 'home', label: t('xr.nav.home'), icon: House, href: '/' },
+    { id: 'study', label: t('xr.nav.study'), icon: BookOpen, href: '/study' },
+    { id: 'library', label: t('xr.nav.library'), icon: Library, href: '/library' },
+    { id: 'insights', label: t('xr.nav.insights'), icon: ChartLine, href: '/analytics' },
+    { id: 'imports', label: t('xr.nav.imports'), icon: FileUp, href: '/imports' },
+  ];
+}
+
+const SECTIONS: [RegExp, string][] = [
+  [/^\/(study|exam)\b/, 'study'],
+  [/^\/(library|banks|search|questions|sharing)\b/, 'library'],
+  [/^\/analytics\b/, 'insights'],
+  [/^\/imports\b|^\/banks\/[^/]+\/import\b/, 'imports'],
+];
+
+const currentOf = (path: string) =>
+  path === '/' ? 'home' : (SECTIONS.find(([test]) => test.test(path))?.[1] ?? '');
+
+function AccountMenu() {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const { isOperator, mode, signOut, updateAccount } = useSession();
+  const go = (path: string) => () => void navigate(path);
+  const items: MenuItem[] = [
+    { id: 'settings', label: t('xr.settings'), icon: Settings, onSelect: go('/settings') },
+    { id: 'help', label: t('xr.help'), icon: CircleHelp, onSelect: go('/help') },
+    ...(isOperator
+      ? [{ id: 'op', label: t('xr.operator'), icon: Wrench, onSelect: go('/operator') }]
+      : []),
+    {
+      id: 'classic',
+      label: t('xr.classic'),
+      icon: Undo2,
+      onSelect: () => void updateAccount({ experience: 'classic' }),
+    },
+    ...(mode === 'accounts'
+      ? [{ id: 'out', label: t('xr.signOut'), icon: LogOut, onSelect: () => void signOut() }]
+      : []),
+  ];
+  return (
+    <Menu icon={CircleUser} label={t('xr.account')} closeLabel={t('xr.close')} items={items} />
+  );
+}
+
+/**
+ * The new experience's shell: side navigation, rail or bottom tabs by width. A running study
+ * session fills the screen without it (its own bar has the way out).
+ */
+export function XrShell() {
+  const { t } = useI18n();
+  const { pathname } = useLocation();
+  const tutor = useMatch('/study/sessions/:id');
+  const exam = useMatch('/exam/sessions/:id');
+  const items = useDestinations();
+  if (tutor ?? exam) return <Outlet />;
+  return (
+    <AppShell
+      brand={t('app.name')}
+      navLabel={t('xr.nav.main')}
+      items={items}
+      current={currentOf(pathname)}
+      utility={<AccountMenu />}
+    >
+      <Outlet />
+    </AppShell>
+  );
+}

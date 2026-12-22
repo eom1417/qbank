@@ -7,17 +7,19 @@ import { toBankResponse } from '../../src/server/capabilities/library/index.js';
 
 const ID = '0b4f4a1e-7c3d-4c2a-9f0e-2d1b3c4d5e6f';
 const AT = new Date('2026-11-02T08:00:00.000Z');
+const preferences = {
+  locale: 'ar',
+  theme: 'system',
+  skin: 'clinic',
+  defaultSessionSize: 20,
+  explanationMode: 'after_answer',
+  reviewReminders: 'off',
+  experience: 'auto',
+  readingStep: 3,
+} as const;
 
 describe('public response contracts', () => {
   it('account response carries exactly the public fields (never a password hash)', () => {
-    const preferences = {
-      locale: 'ar',
-      theme: 'system',
-      skin: 'clinic',
-      defaultSessionSize: 20,
-      explanationMode: 'after_answer',
-      reviewReminders: 'off',
-    } as const;
     const account = { id: ID, email: 'a@b.test', displayName: 'A', preferences };
     const withHash = { ...account, passwordHash: 'secret' } as typeof account;
     const response = toAccountResponse(withHash, false);

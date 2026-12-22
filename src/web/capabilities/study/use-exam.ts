@@ -67,5 +67,5 @@ export function useExam(sessionId: string, startAt: number | null) {
     setItem(await saveEliminated(sessionId, item.position, letters));
     await refresh();
   };
-  return { state, item, saving, go, choose, toggleFlag, refresh, eliminate };
+  return { state, item, setItem, saving, go, choose, toggleFlag, refresh, eliminate };
 }

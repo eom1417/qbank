@@ -26,11 +26,13 @@ import { pageReadingAr } from './catalog-page-reading-ar.js';
 import { outcomeAr } from './catalog-outcome-ar.js';
 import { classesAr } from './catalog-classes-ar.js';
 import { progressAr } from './catalog-progress-ar.js';
+import { xrAr } from './catalog-xr-ar.js';
 
 export const ar: Record<MessageKey, string> = {
   ...outcomeAr,
   ...classesAr,
   ...progressAr,
+  ...xrAr,
   ...providersAr,
   ...triageAr,
   ...channelsAr,

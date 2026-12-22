@@ -8,6 +8,7 @@ import { ResetPasswordScreen } from '../capabilities/identity/ResetPasswordScree
 import { SignInScreen } from '../capabilities/identity/SignInScreen.js';
 import { SignUpScreen } from '../capabilities/identity/SignUpScreen.js';
 import { BankScreen } from '../capabilities/library/BankScreen.js';
+import { LibraryScreen } from '../capabilities/library/LibraryScreen.js';
 import { AnalyticsScreen } from '../capabilities/analytics/AnalyticsScreen.js';
 import { HelpScreen } from '../capabilities/help/HelpScreen.js';
 import { BankDangerCard } from '../capabilities/portability/BankDangerCard.js';
@@ -36,6 +37,7 @@ import { ImportReportScreen } from '../capabilities/sources/ImportReportScreen.j
 import { ImportScreen } from '../capabilities/sources/ImportScreen.js';
 import { SourcesCard } from '../capabilities/sources/SourcesCard.js';
 import { AppShell } from './AppShell.js';
+import { ByExperience, XrStudy } from './xr/ByExperience.js';
 import { SharingHubScreen } from '../capabilities/channels/SharingHubScreen.js';
 import { TakeApp } from '../capabilities/take/TakeApp.js';
 import { RouteError } from './RouteError.js';
@@ -51,6 +53,14 @@ export const router = createBrowserRouter([
     errorElement: <RouteError />,
     children: [
       { path: '/', element: <Home /> },
+      {
+        path: '/library',
+        element: (
+          <Private>
+            <LibraryScreen />
+          </Private>
+        ),
+      },
       {
         path: '/banks/:bankId',
         element: (
@@ -174,7 +184,7 @@ export const router = createBrowserRouter([
         path: '/study/sessions/:id',
         element: (
           <Private>
-            <TutorScreen />
+            <ByExperience classic={<TutorScreen />} next={<XrStudy mode="tutor" />} />
           </Private>
         ),
       },
@@ -182,7 +192,7 @@ export const router = createBrowserRouter([
         path: '/exam/sessions/:id',
         element: (
           <Private>
-            <ExamScreen />
+            <ByExperience classic={<ExamScreen />} next={<XrStudy mode="exam" />} />
           </Private>
         ),
       },

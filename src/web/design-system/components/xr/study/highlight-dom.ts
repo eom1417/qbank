@@ -1,6 +1,7 @@
 import type { Highlight } from './model.js';
 import { HIGHLIGHT_COLORS } from './model.js';
 import type { Span } from './highlight-ranges.js';
+import { nearestHit } from './highlight-hit.js';
 
 /** The highlightable field (case, stem, option, explanation) holding a node. */
 function fieldElement(node: Node | null): HTMLElement | null {
@@ -56,42 +57,55 @@ function rangeOf(container: HTMLElement, start: number, end: number): Range | nu
   return null;
 }
 
-const inside = (r: DOMRect, x: number, y: number) =>
-  x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+/** Each painted highlight's live range, by id: the hit test reads these instead of walking text. */
+export type PaintedRanges = Map<string, { highlight: Highlight; range: Range }>;
 
-/**
- * The stored highlight drawn under a point, with its box. Hit-tests the painted ranges'
- * own line boxes, so it works the same with touch, mouse and pen and inside answer options
- * (caret-from-point APIs are unreliable on touch browsers).
- */
-export function highlightAtPoint(
-  root: HTMLElement,
-  highlights: readonly Highlight[],
-  x: number,
-  y: number,
-): { highlight: Highlight; rect: DOMRect } | null {
-  for (const highlight of highlights) {
-    const field = root.querySelector<HTMLElement>(
-      `[data-x-field="${CSS.escape(highlight.field)}"]`,
-    );
-    const range = field ? rangeOf(field, highlight.start, highlight.end) : null;
-    if (range && [...range.getClientRects()].some((r) => inside(r, x, y)))
-      return { highlight, rect: range.getBoundingClientRect() };
+/** Ranges for the stored highlights whose text is on screen. */
+function rangesOf(root: HTMLElement, highlights: readonly Highlight[]): PaintedRanges {
+  const fields = new Map<string, HTMLElement | null>();
+  const painted: PaintedRanges = new Map();
+  for (const h of highlights) {
+    if (!fields.has(h.field))
+      fields.set(
+        h.field,
+        root.querySelector<HTMLElement>(`[data-x-field="${CSS.escape(h.field)}"]`),
+      );
+    const field = fields.get(h.field);
+    const range = field ? rangeOf(field, h.start, h.end) : null;
+    if (range) painted.set(h.id, { highlight: h, range });
   }
-  return null;
+  return painted;
 }
 
-/** Paints highlights with the CSS Custom Highlight API (no DOM changes, no layout shift). */
-export function paintHighlights(root: HTMLElement, highlights: readonly Highlight[]) {
-  if (typeof CSS === 'undefined' || !('highlights' in CSS)) return;
+/**
+ * The painted highlight nearest a point within `slop` pixels (a fingertip lands a little off
+ * the text), with its box. Works the same inside answer options.
+ */
+export function highlightAtPoint(painted: PaintedRanges, x: number, y: number, slop: number) {
+  const boxes = [...painted].map(([id, p]) => ({ id, rects: [...p.range.getClientRects()] }));
+  const id = nearestHit(boxes, x, y, slop);
+  const hit = id === null ? undefined : painted.get(id);
+  return hit ? { highlight: hit.highlight, rect: hit.range.getBoundingClientRect() } : null;
+}
+
+const supported = () => typeof CSS !== 'undefined' && 'highlights' in CSS;
+
+/**
+ * Paints highlights with the CSS Custom Highlight API (no DOM changes, no layout shift) and
+ * returns their ranges. `active` is the one being edited, drawn with an extra underline.
+ */
+export function paintHighlights(
+  root: HTMLElement,
+  highlights: readonly Highlight[],
+  active: string | null,
+): PaintedRanges {
+  const painted = rangesOf(root, highlights);
+  if (!supported()) return painted;
   for (const color of HIGHLIGHT_COLORS) {
-    const ranges = highlights
-      .filter((h) => h.color === color)
-      .map((h) => {
-        const field = root.querySelector<HTMLElement>(`[data-x-field="${CSS.escape(h.field)}"]`);
-        return field ? rangeOf(field, h.start, h.end) : null;
-      })
-      .filter((r): r is Range => r !== null);
-    CSS.highlights.set(`x-hl-${color}`, new Highlight(...ranges));
+    const ranges = [...painted.values()].filter((p) => p.highlight.color === color);
+    CSS.highlights.set(`x-hl-${color}`, new Highlight(...ranges.map((p) => p.range)));
   }
+  const on = active ? painted.get(active)?.range : undefined;
+  CSS.highlights.set('x-hl-active', on ? new Highlight(on) : new Highlight());
+  return painted;
 }

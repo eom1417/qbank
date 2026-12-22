@@ -156,7 +156,7 @@ function Row(props: RowProps) {
       >
         <OptionInput props={props} on={on} struck={struck} />
         <span
-          className={cx('x-opt-letter', props.choose > 1 && 'x-opt-letter--square')}
+          className={cx('x-opt-letter', props.choose !== 1 && 'x-opt-letter--square')}
           aria-hidden="true"
         >
           {letter}

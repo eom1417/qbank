@@ -78,13 +78,20 @@ export interface TestAppOptions {
   extraOrigins?: string[];
   /** Web Push reminders on, with the sends recorded instead of made (M44). */
   push?: { vapid: VapidKeys; send: SendPush };
+  /** The new experience's switch (BE-15); opt-in like a default install. */
+  newExperience?: 'off' | 'opt_in' | 'on';
 }
 
 /** The e-mail the test server declares as its operator unless a suite says otherwise (M31). */
 export const OPERATOR_EMAIL = 'operator@example.com';
 
 /** What /api/meta says on a local install: no operator, and browsers pair (DEC-31, DEC-40). */
-export const LOCAL_META = { mode: 'local', operatorName: null, signIn: 'pairing' } as const;
+export const LOCAL_META = {
+  mode: 'local',
+  operatorName: null,
+  signIn: 'pairing',
+  newExperience: 'opt_in',
+} as const;
 
 /** What only a server has (M31, M32): its operator, Google sign-in and backup status. */
 function serverParts(options: TestAppOptions) {
@@ -93,6 +100,7 @@ function serverParts(options: TestAppOptions) {
     : { email: OPERATOR_EMAIL, name: 'Test Operator' };
   return {
     operator: options.operator ?? operator,
+    newExperience: options.newExperience ?? ('opt_in' as const),
     google: options.google ?? null,
     backupStatusFile: options.backupStatusFile ?? null,
     heartbeatUrl: null,

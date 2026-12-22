@@ -3,7 +3,7 @@ import { Button } from '../core/Button.js';
 import { ChevronRight, FileText } from '../core/icons.js';
 import { useXrText } from '../i18n/text.js';
 import { AnswerSet } from './AnswerSet.js';
-import { Content } from './Content.js';
+import { Content, PlainText } from './Content.js';
 import { AiExplanation, AiRequest, SourceExplanation, VerdictLine } from './Explanation.js';
 import type { CaseView, QuestionView } from './model.js';
 import type { StudySession } from './session.js';
@@ -72,32 +72,34 @@ export function QuestionBody(props: { session: StudySession; onOpenMedia(mediaId
   const locked = rules.review || state.locked || state.submitted;
   const eliminate = rules.limited ? undefined : session.eliminate;
   return (
-    <article className="x-q" lang={q.lang} dir={q.lang === 'ar' ? 'rtl' : 'ltr'}>
-      <p className="x-q-meta">
-        <span className="x-sr">{t('q.source')}: </span>
-        <span className="x-q-source">{q.source}</span>
-        {q.topics.map((topic) => (
-          <span key={topic} className="x-q-topic">
-            {topic}
-          </span>
-        ))}
-      </p>
-      {q.case && <SharedCase key={q.id} value={q.case} figures={figures} />}
-      <div className="x-q-stem">
-        <Content blocks={q.stem} field="stem" {...figures} />
-      </div>
-      <AnswerSet
-        {...figures}
-        options={q.options}
-        choose={q.choose}
-        chosen={state.chosen}
-        eliminated={state.eliminated}
-        locked={locked}
-        correct={session.reveal?.correct ?? null}
-        onChoose={session.choose}
-        onEliminate={eliminate}
-      />
-      <Revealed session={session} figures={figures} />
-    </article>
+    <PlainText.Provider value={q.plain ?? false}>
+      <article className="x-q" lang={q.lang} dir={q.lang === 'ar' ? 'rtl' : 'ltr'}>
+        <p className="x-q-meta">
+          <span className="x-sr">{t('q.source')}: </span>
+          <span className="x-q-source">{q.source}</span>
+          {q.topics.map((topic) => (
+            <span key={topic} className="x-q-topic">
+              {topic}
+            </span>
+          ))}
+        </p>
+        {q.case && <SharedCase key={q.id} value={q.case} figures={figures} />}
+        <div className="x-q-stem">
+          <Content blocks={q.stem} field="stem" {...figures} />
+        </div>
+        <AnswerSet
+          {...figures}
+          options={q.options}
+          choose={q.choose}
+          chosen={state.chosen}
+          eliminated={state.eliminated}
+          locked={locked}
+          correct={session.reveal?.correct ?? null}
+          onChoose={session.choose}
+          onEliminate={eliminate}
+        />
+        <Revealed session={session} figures={figures} />
+      </article>
+    </PlainText.Provider>
   );
 }

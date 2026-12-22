@@ -79,3 +79,8 @@
   background-color: var(--x-hl-pink);
   color: var(--x-ink);
 }
+/* The highlight being edited: underlined so it is clear which one the toolbar acts on. */
+::highlight(x-hl-active) {
+  text-decoration: underline var(--x-line-2) var(--x-ink);
+  text-underline-offset: var(--x-line-3);
+}

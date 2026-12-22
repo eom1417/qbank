@@ -1,3 +1,4 @@
+import type { NewExperience } from '../../../contracts/identity.js';
 import type { FastifyInstance } from 'fastify';
 import type { Clock } from '../../platform/clock.js';
 import type { Db } from '../../platform/db/index.js';
@@ -71,6 +72,8 @@ interface IdentitySettings {
   operator: { email: string | null; name: string | null };
   /** Google-only sign-in (M32, DEC-42, `config.google`); null for pairing or passwords. */
   google: GoogleConfig | null;
+  /** The new experience's switch (BE-15, `config.newExperience`). */
+  newExperience: NewExperience;
 }
 
 function identityDeps(settings: IdentitySettings) {
@@ -126,6 +129,7 @@ export function createIdentity(settings: IdentitySettings): IdentityModule {
         localPeers: settings.localPeers,
         publicOrigin: settings.publicOrigin,
         operatorName: settings.operator.name,
+        newExperience: settings.newExperience,
         google: settings.google,
       }),
   };

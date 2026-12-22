@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react';
+import { createContext, Fragment, useContext, type ReactNode } from 'react';
 import { Maximize2 } from '../core/icons.js';
 import { useXrText } from '../i18n/text.js';
 import type { Block, Media } from './model.js';
@@ -10,7 +10,15 @@ import './content.css';
  */
 const INLINE = /(\[\[[^\]]+\]\]|\*\*[^*]+\*\*|\^\{[^}]+\}|_\{[^}]+\})/g;
 
+/**
+ * Text shown exactly as stored, with no inline marks read: a stored question's highlight
+ * offsets count characters of that text, so nothing may be added or hidden (STU-04).
+ */
+export const PlainText = createContext(false);
+
 export function Inline({ text }: { text: string }) {
+  const plain = useContext(PlainText);
+  if (plain) return text;
   const parts = text.split(INLINE);
   return parts.map((part, index) => {
     const key = `${index}`;

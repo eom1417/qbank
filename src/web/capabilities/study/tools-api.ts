@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   HighlightsResponse,
   SessionMapResponse,
+  type HighlightChangeRequest,
   type NewHighlightRequest,
 } from '../../../contracts/study-tools.js';
 import { ItemResponse } from '../../../contracts/study.js';
@@ -20,6 +21,8 @@ export function highlightsOf(sessionId: string, position: number): HighlightApi 
     remove: async (id: string) => {
       await apiRequest('DELETE', `${at}/${id}`, z.null());
     },
+    change: (id: string, change: HighlightChangeRequest) =>
+      apiRequest('PATCH', `${at}/${id}`, HighlightsResponse, change),
   };
 }
 

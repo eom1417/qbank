@@ -2,7 +2,7 @@ import { sql, type Selectable, type Updateable } from 'kysely';
 import { isUniqueViolation } from '../../../platform/db/errors.js';
 import type { Db } from '../../../platform/db/index.js';
 import type { Database } from '../../../platform/db/schema.js';
-import { skinOf, type UpdateAccountRequest } from '../../../../contracts/identity.js';
+import { Experience, skinOf, type UpdateAccountRequest } from '../../../../contracts/identity.js';
 import type { Account } from '../domain/account.js';
 
 interface NewAccount extends Account {
@@ -51,6 +51,8 @@ const fromRow = (row: AccountRow): Account => ({
     defaultSessionSize: row.default_session_size,
     explanationMode: row.explanation_mode,
     reviewReminders: row.review_reminders,
+    experience: Experience.catch('auto').parse(row.experience),
+    readingStep: row.reading_step,
   },
   operatorConfirmed: row.operator_confirmed_at !== null,
   googleLinked: row.google_sub !== null,
@@ -66,6 +68,8 @@ const toChanges = (changes: UpdateAccountRequest): Updateable<Database['account'
   default_session_size: changes.defaultSessionSize,
   explanation_mode: changes.explanationMode,
   review_reminders: changes.reviewReminders,
+  experience: changes.experience,
+  reading_step: changes.readingStep,
 });
 
 async function insertAccount(db: Db, account: NewAccount) {
@@ -84,6 +88,8 @@ async function insertAccount(db: Db, account: NewAccount) {
       default_session_size: p.defaultSessionSize,
       explanation_mode: p.explanationMode,
       review_reminders: p.reviewReminders,
+      experience: p.experience,
+      reading_step: p.readingStep,
       terms_accepted_at: account.termsAcceptedAt,
     })
     .execute();

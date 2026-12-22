@@ -102,8 +102,11 @@ export const setMark = (
 ) => apiRequest('PUT', `${session(id)}/items/${position}/mark`, MarkResponse, mark);
 
 /** A report on a session item's question, sent to its owner's review. */
-export const reportQuestion = (id: string, position: number, kind: string) =>
-  apiRequest('POST', `${session(id)}/items/${position}/report`, z.null(), { kind });
+export const reportQuestion = (id: string, position: number, kind: string, comment?: string) =>
+  apiRequest('POST', `${session(id)}/items/${position}/report`, z.null(), {
+    kind,
+    comment: comment?.trim() ? comment.trim() : null,
+  });
 
 export const startExam = (scope: StudyScope, kind: StudyKind, size: number, timing: ExamTiming) =>
   apiRequest('POST', '/api/study/sessions', SessionResponse, {

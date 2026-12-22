@@ -41,9 +41,11 @@ export interface QuestionView {
   case?: CaseView | undefined;
   stem: Block[];
   options: OptionView[];
-  /** How many options must be chosen (1 = single answer). */
+  /** How many options must be chosen (1 = single answer; 0 = one or more, number not told). */
   choose: number;
   media: Record<string, Media>;
+  /** Stored text shown as is: no inline marks are read (production questions). */
+  plain?: boolean | undefined;
 }
 
 export interface Reveal {
@@ -67,7 +69,7 @@ export interface AssistRequest {
 }
 
 type SaveStatus = 'idle' | 'pending' | 'failed';
-interface ToggleState {
+export interface ToggleState {
   on: boolean;
   status: SaveStatus;
 }

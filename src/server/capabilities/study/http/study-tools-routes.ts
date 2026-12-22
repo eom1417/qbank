@@ -1,12 +1,17 @@
 import type { FastifyInstance } from 'fastify';
 import { ReportRequest } from '../../../../contracts/review.js';
 import { MarkRequest } from '../../../../contracts/study.js';
-import { EliminatedRequest, NewHighlightRequest } from '../../../../contracts/study-tools.js';
+import {
+  EliminatedRequest,
+  HighlightChangeRequest,
+  NewHighlightRequest,
+} from '../../../../contracts/study-tools.js';
 import { parseInput } from '../../../platform/http/validate.js';
 import type { RequireActor } from '../../identity/index.js';
 import type { StudyDeps } from '../use-cases/deps.js';
 import {
   addHighlight,
+  changeHighlight,
   listHighlights,
   removeHighlight,
   setEliminated,
@@ -42,6 +47,17 @@ export function registerStudyToolRoutes(
     return reply
       .status(201)
       .send(await addHighlight(deps, actor, refOf(request.params), highlight));
+  });
+  app.patch<HighlightParams>(`${item}/highlights/:highlightId`, async (request) => {
+    const change = parseInput(HighlightChangeRequest, request.body);
+    const { highlightId } = request.params;
+    return changeHighlight(
+      deps,
+      await requireActor(request),
+      refOf(request.params),
+      highlightId,
+      change,
+    );
   });
   app.delete<HighlightParams>(`${item}/highlights/:highlightId`, async (request, reply) => {
     const actor = await requireActor(request);

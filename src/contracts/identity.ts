@@ -56,29 +56,35 @@ export const ChangePasswordRequest = z.object({
 });
 export type ChangePasswordRequest = z.infer<typeof ChangePasswordRequest>;
 
-export const AccountPreferences = z
-  .object({
-    locale: Locale,
-    theme: Theme,
-    skin: Skin,
-    defaultSessionSize: SessionSize,
-    explanationMode: ExplanationMode,
-    reviewReminders: ReviewReminders,
-  })
-  .strict();
+/**
+ * Which frontend an account sees during the move to the new experience (BE-15): `auto`
+ * follows the server's switch, the others are the account's own choice.
+ */
+export const Experience = z.enum(['auto', 'classic', 'new']);
+/** The server's switch: off (classic for all), opt_in (who chose new), on (new by default). */
+export const NewExperience = z.enum(['off', 'opt_in', 'on']);
+export type NewExperience = z.infer<typeof NewExperience>;
+/** Reading text size, the workspace's seven steps (BE-2); 3 is the default. */
+const ReadingStep = z.number().int().min(1).max(7);
+
+/** The preference fields, shared by what an account holds and what an update may change. */
+const PreferenceFields = {
+  locale: Locale,
+  theme: Theme,
+  skin: Skin,
+  defaultSessionSize: SessionSize,
+  explanationMode: ExplanationMode,
+  reviewReminders: ReviewReminders,
+  experience: Experience,
+  readingStep: ReadingStep,
+};
+
+export const AccountPreferences = z.object(PreferenceFields).strict();
 export type AccountPreferences = z.infer<typeof AccountPreferences>;
 
 /** Partial update: only the fields sent change; an empty body is rejected. */
 export const UpdateAccountRequest = z
-  .object({
-    displayName: DisplayName,
-    locale: Locale,
-    theme: Theme,
-    skin: Skin,
-    defaultSessionSize: SessionSize,
-    explanationMode: ExplanationMode,
-    reviewReminders: ReviewReminders,
-  })
+  .object({ displayName: DisplayName, ...PreferenceFields })
   .partial()
   .strict()
   .refine((value) => Object.keys(value).length > 0, { message: 'empty' });
@@ -108,7 +114,12 @@ export const SignInMethod = z.enum(['pairing', 'password', 'google']);
 export type SignInMethod = z.infer<typeof SignInMethod>;
 
 export const AppMetaResponse = z
-  .object({ mode: AppMode, operatorName: z.string().nullable(), signIn: SignInMethod })
+  .object({
+    mode: AppMode,
+    operatorName: z.string().nullable(),
+    signIn: SignInMethod,
+    newExperience: NewExperience,
+  })
   .strict();
 export type AppMetaResponse = z.infer<typeof AppMetaResponse>;
 

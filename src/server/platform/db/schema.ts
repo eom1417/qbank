@@ -23,6 +23,10 @@ interface AccountTable {
   default_session_size: Generated<number>;
   explanation_mode: Generated<'after_answer' | 'on_request'>;
   review_reminders: Generated<'off' | 'daily' | 'weekly'>;
+  /** 'auto', 'classic' or 'new' (BE-15); checked by the contract. */
+  experience: Generated<string>;
+  /** Reading text size step 1–7 (BE-2). */
+  reading_step: Generated<number>;
   terms_accepted_at: Date;
   /** Set only from the server's shell (scripts/confirm-operator.mjs), never by the API (DEC-40). */
   operator_confirmed_at: Generated<Date | null>;

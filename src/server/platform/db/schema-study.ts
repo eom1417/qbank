@@ -99,6 +99,8 @@ interface QuestionHighlightTable {
   field: string;
   start: number;
   end: number;
+  /** 'yellow', 'green', 'blue' or 'pink' (BE-16). */
+  color: ColumnType<string, string | undefined, string>;
   created_at: ColumnType<Date, Date | undefined, never>;
 }
 

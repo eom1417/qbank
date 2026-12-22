@@ -9,7 +9,13 @@ import {
   type SetStateAction,
 } from 'react';
 import { touchesHighlight, type Span } from './highlight-ranges.js';
-import { highlightAtPoint, paintHighlights, spanOfSelection } from './highlight-dom.js';
+import {
+  highlightAtPoint,
+  paintHighlights,
+  spanOfSelection,
+  type PaintedRanges,
+} from './highlight-dom.js';
+import { isTap, type PointerMark } from './highlight-hit.js';
 import type { Highlight } from './model.js';
 
 export interface HighlightPrompt {
@@ -58,37 +64,69 @@ function useSelectionPrompt(
   }, [root, highlights]);
 }
 
+/** How far a finger may land from a highlight and still pick it; a mouse must be on it. */
+const TOUCH_SLOP = 14;
+const MOUSE_SLOP = 2;
+
+type PointerInfo = { clientX: number; clientY: number; pointerType: string; timeStamp: number };
+
 /**
- * Watches native text selection inside the workspace and offers highlighting; tapping or
- * clicking an existing highlight opens its editor (colour, remove). Paints stored highlights after each render.
+ * Repaints only when the highlights, the active one or the text on screen change (a revealed
+ * explanation, an expanded case), never on unrelated re-renders.
  */
-export function useHighlighter(
+function usePainting(
   root: RefObject<HTMLElement | null>,
   highlights: readonly Highlight[],
+  active: string | null,
 ) {
-  const [prompt, setPrompt] = useState<HighlightPrompt | null>(null);
-
+  const painted = useRef<PaintedRanges>(new Map());
   useLayoutEffect(() => {
-    if (root.current) paintHighlights(root.current, highlights);
-  });
+    const host = root.current;
+    if (!host) return;
+    const paint = () => {
+      painted.current = paintHighlights(host, highlights, active);
+    };
+    paint();
+    let frame = 0;
+    const observer = new MutationObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(paint);
+    });
+    observer.observe(host, { childList: true, subtree: true, characterData: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [root, highlights, active]);
+  return painted;
+}
 
-  useSelectionPrompt(root, highlights, setPrompt);
-
-  // A tap on highlighted text edits that highlight; the click it produces must not also
-  // choose or eliminate the answer option underneath.
+/**
+ * A tap on highlighted text opens that highlight's editor at once, even while the system is
+ * still showing a previous selection (iOS clears it only after the tap). The click the tap
+ * produces must not also choose or eliminate the answer option underneath.
+ */
+function useTaps(
+  painted: RefObject<PaintedRanges>,
+  setPrompt: Dispatch<SetStateAction<HighlightPrompt | null>>,
+) {
+  const down = useRef<PointerMark | null>(null);
   const swallowUntil = useRef(0);
+  const onPointerDown = useCallback((e: PointerInfo) => {
+    down.current = { x: e.clientX, y: e.clientY, time: e.timeStamp };
+  }, []);
   const onTap = useCallback(
-    (event: { clientX: number; clientY: number }) => {
-      const host = root.current;
-      if (!host || !window.getSelection()?.isCollapsed) return;
-      const hit = highlightAtPoint(host, highlights, event.clientX, event.clientY);
-      if (hit) swallowUntil.current = performance.now() + SWALLOW_MS;
-      const { highlight, rect } = hit ?? {};
-      setPrompt(
-        highlight && rect ? { rect, span: highlight, canRemove: true, target: highlight } : null,
-      );
+    (e: PointerInfo) => {
+      const up = { x: e.clientX, y: e.clientY, time: e.timeStamp };
+      if (!isTap(down.current, up)) return;
+      const slop = e.pointerType === 'mouse' ? MOUSE_SLOP : TOUCH_SLOP;
+      const hit = highlightAtPoint(painted.current, up.x, up.y, slop);
+      if (!hit) return setPrompt((p) => (window.getSelection()?.isCollapsed ? null : p));
+      swallowUntil.current = performance.now() + SWALLOW_MS;
+      window.getSelection()?.removeAllRanges();
+      setPrompt({ rect: hit.rect, span: hit.highlight, canRemove: true, target: hit.highlight });
     },
-    [root, highlights],
+    [painted, setPrompt],
   );
   const onClickCapture = useCallback(
     (event: { preventDefault(): void; stopPropagation(): void }) => {
@@ -99,11 +137,24 @@ export function useHighlighter(
     },
     [],
   );
+  return { onPointerDown, onTap, onClickCapture };
+}
 
+/**
+ * Watches native text selection inside the workspace and offers highlighting; tapping or
+ * clicking an existing highlight opens its editor (colour, remove).
+ */
+export function useHighlighter(
+  root: RefObject<HTMLElement | null>,
+  highlights: readonly Highlight[],
+) {
+  const [prompt, setPrompt] = useState<HighlightPrompt | null>(null);
+  const painted = usePainting(root, highlights, prompt?.target?.id ?? null);
+  useSelectionPrompt(root, highlights, setPrompt);
+  const taps = useTaps(painted, setPrompt);
   const dismiss = useCallback(() => {
     setPrompt(null);
     window.getSelection()?.removeAllRanges();
   }, []);
-
-  return { prompt, onTap, onClickCapture, dismiss };
+  return { prompt, ...taps, dismiss };
 }
