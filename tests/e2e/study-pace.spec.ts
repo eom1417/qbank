@@ -3,9 +3,8 @@ import { msToNext, throttle } from './next-latency.js';
 import {
   api,
   approveWithFirstAnswer,
-  createBank,
   heldQuestions,
-  importPdf,
+  importedBank,
   question,
   sampleBank,
   signedUp,
@@ -86,8 +85,7 @@ test('a question’s picture opens large, zooms, fits again and closes (FR-06-00
 }) => {
   test.setTimeout(60_000);
   await signedUp(page, 'picture');
-  const bank = await createBank(page, 'With pictures');
-  await importPdf(page, bank.id, fixtures().media);
+  const bank = await importedBank(page, 'With pictures', fixtures().media);
   for (const id of await heldQuestions(page, bank.id)) {
     if (/ECG show/.test((await question(page, id)).stem)) await approveWithFirstAnswer(page, id);
   }

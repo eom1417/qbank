@@ -4,6 +4,7 @@ import {
   createBank,
   heldQuestions,
   importPdf,
+  importedBank,
   question,
   sampleBank,
   signedUp,
@@ -22,9 +23,7 @@ const fixtures = usePdfFixtures();
 /** A bank with the English fixture imported: eight questions, all held but the free-text one. */
 async function heldBank(page: Page, tag: string) {
   await signedUp(page, tag);
-  const bank = await createBank(page, 'Medicine');
-  await importPdf(page, bank.id, fixtures().english);
-  return bank;
+  return importedBank(page, 'Medicine', fixtures().english);
 }
 
 const heldTab = (page: Page, n: number) =>

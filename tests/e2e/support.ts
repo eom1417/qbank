@@ -62,3 +62,21 @@ export const statOf = (page: Page, label: string) =>
     .filter({ has: page.getByRole('term').filter({ hasText: label }) })
     .getByRole('definition')
     .first();
+
+/** Signed out, asks for a new password; the screen answers the same whoever asks. */
+export async function askForReset(page: Page, email: string) {
+  await page.context().clearCookies();
+  await page.goto('/forgot-password');
+  await page.getByLabel(t('xr.auth.email')).fill(email);
+  await page.getByRole('button', { name: t('xr.auth.sendLink') }).click();
+  await expect(page.getByLabel(t('xr.auth.email'))).toHaveCount(0);
+}
+
+/** Follows a reset link, sets a new password, and signs in with it. */
+export async function setNewPassword(page: Page, link: string, email: string) {
+  await page.goto(link);
+  await page.getByLabel(t('settings.password.new')).fill('the new password 1');
+  await page.getByRole('button', { name: t('auth.reset.submit') }).click();
+  await expect(page.getByText(t('auth.reset.done'))).toBeVisible();
+  await signInInUi(page, email, 'the new password 1');
+}
