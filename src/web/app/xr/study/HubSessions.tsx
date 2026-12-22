@@ -15,7 +15,7 @@ import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 import { finishStudy, submitExam } from '../../../capabilities/study/api.js';
 import { useXrFormat } from '../../../capabilities/study/xr/format.js';
-import { ActionError } from '../../../capabilities/study/xr/ScreenState.js';
+import { Problem } from '../../../capabilities/library/xr/Problem.js';
 import { sessionPath, sessionTitle } from '../../../capabilities/study/xr/session-title.js';
 
 type T = ReturnType<typeof useI18n>['t'];
@@ -100,7 +100,7 @@ export function ActiveSessions(props: { sessions: readonly SessionResponse[]; ch
   });
   return (
     <>
-      <ActionError error={abandon.error} />
+      <Problem error={abandon.error} />
       <DataTable
         caption={t('xr.hub.active.caption')}
         columns={columns}

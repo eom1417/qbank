@@ -21,7 +21,8 @@ import { fetchSession, fetchSummary, retryWrong } from '../api.js';
 import { useXrFormat } from './format.js';
 import { MixComposition } from './MixComposition.js';
 import { useQuestionColumns } from './ResultsTable.js';
-import { ActionError, Missing, Waiting } from './ScreenState.js';
+import { Problem } from '../../library/xr/Problem.js';
+import { Missing, Waiting } from './ScreenState.js';
 import { reviewPath, sessionPath, sessionTitle } from './session-title.js';
 
 interface Loaded {
@@ -93,7 +94,7 @@ function NextSteps({ session, summary }: Loaded) {
           {t('xr.results.home')}
         </Button>
       </div>
-      <ActionError error={retry.error} />
+      <Problem error={retry.error} />
     </>
   );
 }

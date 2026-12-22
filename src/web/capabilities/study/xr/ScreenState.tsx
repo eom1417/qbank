@@ -1,11 +1,7 @@
 import { useNavigate } from 'react-router';
 import { Button } from '../../../design-system/components/xr/core/Button.js';
 import { EmptyState } from '../../../design-system/components/xr/core/Data.js';
-import { Callout } from '../../../design-system/components/xr/core/Feedback.js';
-import {
-  CircleHelp,
-  TriangleExclamationPoint,
-} from '../../../design-system/components/xr/core/icons.js';
+import { CircleHelp } from '../../../design-system/components/xr/core/icons.js';
 import { useI18n, type MessageKey } from '../../../platform/i18n/i18n.js';
 
 /** A page whose data is on its way: an empty, busy frame (no invented figures meanwhile). */
@@ -31,16 +27,5 @@ export function Missing({ error }: { error?: MessageKey }) {
         }
       />
     </main>
-  );
-}
-
-/** An action the server refused or could not do, in its own words; nothing when none. */
-export function ActionError({ error }: { error: MessageKey | null }) {
-  const { t } = useI18n();
-  if (!error) return null;
-  return (
-    <Callout icon={TriangleExclamationPoint} tone="warning">
-      {t(error)}
-    </Callout>
   );
 }

@@ -66,6 +66,7 @@ export function NotesPanel(props: { note: string; onSave(text: string): Promise<
       <label className="x-field">
         <span className="x-field-label">{t('notes.label')}</span>
         <textarea
+          dir="auto"
           className="x-input"
           value={text}
           placeholder={t('notes.placeholder')}

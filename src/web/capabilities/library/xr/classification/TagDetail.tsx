@@ -14,9 +14,10 @@ import { SelectField, TextField } from '../../../../design-system/components/xr/
 import { PageSection } from '../../../../design-system/components/xr/shell/AppShell.js';
 import { questionCount } from '../../../../platform/i18n/count-words.js';
 import { fill } from '../../../../platform/i18n/fill.js';
-import { useI18n, type MessageKey } from '../../../../platform/i18n/i18n.js';
+import { useI18n } from '../../../../platform/i18n/i18n.js';
 import { updateTag } from '../../taxonomy-api.js';
 import { DeleteTagDialog, MergeTagDialog } from './ClassDialogs.js';
+import { Problem } from '../Problem.js';
 import { levelKey } from './level-name.js';
 import type { ClassificationData } from './use-classification.js';
 import { useRunChange } from './use-run-change.js';
@@ -24,16 +25,6 @@ import { useRunChange } from './use-run-change.js';
 interface PartProps {
   tag: TagResponse;
   onChanged(): void;
-}
-
-function Problem({ error }: { error: MessageKey | null }) {
-  const { t } = useI18n();
-  if (!error) return null;
-  return (
-    <Callout icon={TriangleExclamationPoint} tone="warning">
-      {t(error)}
-    </Callout>
-  );
 }
 
 function NameAndAliases({ tag, onChanged }: PartProps) {

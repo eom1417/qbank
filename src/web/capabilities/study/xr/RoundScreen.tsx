@@ -15,7 +15,8 @@ import { fetchRoundChoices, fetchRounds, startRound, updateRoundChoices } from '
 import { percentText } from './format.js';
 import { RoundOutcomes } from './RoundOutcomes.js';
 import { roundKindName, roundWindow, useRoundLength } from './RoundsList.js';
-import { ActionError, Missing, Waiting } from './ScreenState.js';
+import { Problem } from '../../library/xr/Problem.js';
+import { Missing, Waiting } from './ScreenState.js';
 
 const pathOf = (kind: RoundKind, sessionId: string) =>
   `/${kind === 'weekly' ? 'study' : 'exam'}/sessions/${sessionId}`;
@@ -56,7 +57,7 @@ function Consent({ consent }: { consent: ReturnType<typeof useChoices> }) {
           onChange={(compare) => void save.run({ compare })}
         />
       </div>
-      <ActionError error={save.error} />
+      <Problem error={save.error} />
     </PageSection>
   );
 }
@@ -99,7 +100,7 @@ function MyResult({ round, kind }: { round: RoundSummary; kind: RoundKind }) {
       <Button variant="primary" icon={Play} disabled={open.busy} onClick={() => void open.run()}>
         {t(mine ? 'xr.rounds.resume' : 'xr.rounds.start')}
       </Button>
-      <ActionError error={open.error} />
+      <Problem error={open.error} />
     </div>
   );
 }

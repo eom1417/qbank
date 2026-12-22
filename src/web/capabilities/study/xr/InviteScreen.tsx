@@ -18,7 +18,8 @@ import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 import { acceptInvite, decideInvite, fetchInvites } from '../api.js';
 import { bankNames } from './IncomingInvites.js';
-import { ActionError, Missing, Waiting } from './ScreenState.js';
+import { Problem } from '../../library/xr/Problem.js';
+import { Missing, Waiting } from './ScreenState.js';
 
 /** Where an accepted invitation leads: the first bank it opens (read only, DEC-51). */
 const bankPath = (invite: ReceivedInvite) =>
@@ -98,7 +99,7 @@ function Pending({ invite }: { invite: ReceivedInvite }) {
           {t('xr.invite.decline')}
         </Button>
       </div>
-      <ActionError error={decline.error} />
+      <Problem error={decline.error} />
     </>
   );
 }

@@ -51,6 +51,7 @@ export function TextField(props: TextFieldProps) {
       <input
         id={id}
         className="x-input"
+        dir="auto"
         type={props.type ?? 'text'}
         autoComplete={props.autoComplete}
         value={props.value}
@@ -71,6 +72,7 @@ export function TextArea(props: Omit<TextFieldProps, 'type'>) {
       <textarea
         id={id}
         className="x-input"
+        dir="auto"
         value={props.value}
         placeholder={props.placeholder}
         disabled={props.disabled}

@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { useSearchParams } from 'react-router';
 import { Tabs } from '../../../design-system/components/xr/core/Tabs.js';
 import { PageHeader, Row, Rows } from '../../../design-system/components/xr/shell/AppShell.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
+import { useTabParam } from '../../../platform/routing/use-tab-param.js';
 import { Links } from '../../../capabilities/channels/xr/Links.js';
 import { Invitations } from '../../../capabilities/study/xr/Invitations.js';
 
@@ -25,9 +25,7 @@ function RoundsLink() {
  */
 export function SharingScreen({ rounds }: { rounds?: ReactNode }) {
   const { t } = useI18n();
-  const [params, setParams] = useSearchParams();
-  const asked = params.get('tab') as Tab | null;
-  const tab: Tab = asked && TABS.includes(asked) ? asked : 'invitations';
+  const [tab, setTab] = useTabParam(TABS);
   const tabs = TABS.map((id) => ({ id, label: t(`xr.share.tab.${id}`) }));
   const panels: Record<Tab, ReactNode> = {
     invitations: <Invitations />,
@@ -37,12 +35,7 @@ export function SharingScreen({ rounds }: { rounds?: ReactNode }) {
   return (
     <>
       <PageHeader title={t('xr.share.title')} description={t('xr.share.description')} />
-      <Tabs
-        label={t('xr.share.title')}
-        tabs={tabs}
-        current={tab}
-        onChange={(next) => setParams({ tab: next })}
-      >
+      <Tabs label={t('xr.share.title')} tabs={tabs} current={tab} onChange={setTab}>
         {panels[tab]}
       </Tabs>
     </>

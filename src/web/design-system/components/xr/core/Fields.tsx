@@ -17,6 +17,7 @@ export function SearchField(props: {
       <Search className="x-icon x-search-icon" aria-hidden="true" />
       <input
         type="search"
+        dir="auto"
         className="x-input x-search-input"
         placeholder={props.placeholder}
         value={props.value}
