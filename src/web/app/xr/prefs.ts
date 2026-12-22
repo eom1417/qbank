@@ -6,6 +6,7 @@
 import { useEffect } from 'react';
 import type { AccountResponse, UpdateAccountRequest } from '../../../contracts/identity.js';
 import type { ReadingPrefs } from '../../design-system/components/xr/study/StudyDialogs.js';
+import type { ArabicFace } from '../../platform/i18n/i18n.js';
 
 const APPEARANCES = ['clinic', 'calm', 'warm'] as const;
 type Appearance = (typeof APPEARANCES)[number];
@@ -37,7 +38,7 @@ export function changesOf(before: ReadingPrefs, after: ReadingPrefs): UpdateAcco
 }
 
 /** Puts the preferences on <html>, where every new-experience token reads them. */
-export function useXrDocument(prefs: ReadingPrefs) {
+export function useXrDocument(prefs: ReadingPrefs, arabicFace: ArabicFace) {
   useEffect(() => {
     const html = document.documentElement;
     const values: [string, string][] = [
@@ -45,9 +46,9 @@ export function useXrDocument(prefs: ReadingPrefs) {
       ['data-x-appearance', prefs.appearance],
       ['data-x-theme', prefs.theme],
       ['data-x-step', String(prefs.step)],
-      ['data-x-arabic', 'plex'],
+      ['data-x-arabic', arabicFace],
     ];
     for (const [name, value] of values) html.setAttribute(name, value);
     return () => values.forEach(([name]) => html.removeAttribute(name));
-  }, [prefs.appearance, prefs.theme, prefs.step]);
+  }, [prefs.appearance, prefs.theme, prefs.step, arabicFace]);
 }

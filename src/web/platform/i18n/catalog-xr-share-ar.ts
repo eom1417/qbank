@@ -55,7 +55,7 @@ export const xrShareAr: Record<keyof typeof xrShareEn, string> = {
   'xr.share.tab.invitations': 'الدعوات',
   'xr.share.tab.links': 'الروابط',
   'xr.share.tab.rounds': 'الجولات',
-  'xr.share.rounds.open': 'افتح الجولات',
+  'xr.share.open': 'افتح',
   'xr.share.close': 'إغلاق',
   'xr.share.actions': 'إجراءات',
   'xr.share.invite.open': 'ادعُ شخصًا',

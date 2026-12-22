@@ -185,7 +185,7 @@ export const xrImportsEn = {
   'xr.imp.dup.keep': 'Keep both',
   'xr.imp.dup.exclude': 'Exclude {n}',
   'xr.imp.dup.open': 'Open Duplicates',
-  'xr.imp.ed.title': 'Q{n} · Edit',
+  'xr.imp.ed.title': 'Q {n} · Edit',
   'xr.imp.ed.version': 'Version {v}',
   'xr.imp.ed.back.quality': 'Quality',
   'xr.imp.ed.back.question': 'Question',

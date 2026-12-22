@@ -57,7 +57,7 @@ export const en = {
   ...cliLoginEn,
   ...backupEn,
   ...healthEn,
-  'app.name': 'QBank Engine',
+  'app.name': 'QBank',
   'shell.language': 'العربية',
   'shell.theme.system': 'Theme: system',
   'shell.theme.light': 'Theme: light',

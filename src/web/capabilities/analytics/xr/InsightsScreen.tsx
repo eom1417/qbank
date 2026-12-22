@@ -14,6 +14,7 @@ import { SelectField } from '../../../design-system/components/xr/core/Inputs.js
 import { Segmented } from '../../../design-system/components/xr/core/Segmented.js';
 import { PageHeader, PageSection } from '../../../design-system/components/xr/shell/AppShell.js';
 import { useQuery } from '../../../platform/api/use-query.js';
+import { useDates } from '../../../platform/i18n/dates.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n, type MessageKey } from '../../../platform/i18n/i18n.js';
 import { fetchBanks } from '../../library/api.js';
@@ -97,10 +98,10 @@ const trendColumns = (t: T): Column<TrendPoint>[] => [
 ];
 
 function Trend({ weeks }: { weeks: InsightsResponse['weeks'] }) {
-  const { t, locale } = useI18n();
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
+  const { t } = useI18n();
+  const { calendarDay } = useDates();
   const points = weeks.map((w) => ({
-    label: date.format(new Date(w.weekStart)),
+    label: calendarDay(w.weekStart),
     value: w.accuracy.percent ?? 0,
     n: w.accuracy.whole,
   }));

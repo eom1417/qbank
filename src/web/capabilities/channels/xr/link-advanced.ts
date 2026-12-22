@@ -1,4 +1,5 @@
 import type { SharePolicy } from '../../../../contracts/sharing.js';
+import { datesIn } from '../../../platform/i18n/dates.js';
 import type { Speaker } from '../../../platform/i18n/count-words.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import type { MessageKey } from '../../../platform/i18n/i18n.js';
@@ -103,10 +104,7 @@ function ruleLines(policy: SharePolicy, s: Speaker, now: Date): string[] {
   if (passPercent !== null) lines.push(fill(s.t('xr.gaps7.policy.pass'), { n: passPercent }));
   if (navigation === 'forward') lines.push(s.t('xr.gaps7.policy.forward'));
   if (startsAt && Date.parse(startsAt) > now.getTime()) {
-    const date = new Date(startsAt).toLocaleString(s.locale, {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    });
+    const date = datesIn(s.locale).moment(startsAt);
     lines.push(fill(s.t('xr.gaps7.policy.opens'), { date }));
   }
   return lines;

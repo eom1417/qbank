@@ -6,6 +6,7 @@ import { SelectField, TextField } from '../../../design-system/components/xr/cor
 import { PageSection } from '../../../design-system/components/xr/shell/AppShell.js';
 import { useQuery } from '../../../platform/api/use-query.js';
 import { errorMessageKey } from '../../../platform/api/messages.js';
+import { useDates } from '../../../platform/i18n/dates.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n, type MessageKey } from '../../../platform/i18n/i18n.js';
 import { fetchGoal, saveGoal } from '../api.js';
@@ -14,8 +15,8 @@ import { browserZone } from '../browser-zone.js';
 import { PushPermission } from './PushPermission.js';
 
 const ZONES = ['Asia/Riyadh', 'Asia/Dubai', 'Africa/Cairo', 'Europe/London', 'UTC'];
-/** ISO weekdays, Monday first; 1 January 2024 was a Monday. */
-const DAYS = [1, 2, 3, 4, 5, 6, 7];
+/** ISO weekdays, Sunday first; 1 January 2024 was a Monday. */
+const DAYS = [7, 1, 2, 3, 4, 5, 6];
 const MOST = 2000;
 
 type Save = (change: Partial<WeeklyGoalRequest>) => void;
@@ -38,9 +39,12 @@ function Pace({ goal }: { goal: WeeklyGoalResponse }) {
 }
 
 function WeeklyGoal({ goal, save }: { goal: WeeklyGoalResponse; save: Save }) {
-  const { t, locale } = useI18n();
-  const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' });
-  const days = DAYS.map((d) => ({ value: d, label: weekday.format(Date.UTC(2024, 0, d)) }));
+  const { t } = useI18n();
+  const { weekday } = useDates();
+  const days = DAYS.map((d) => ({
+    value: d,
+    label: weekday(new Date(Date.UTC(2024, 0, d)).toISOString(), 'short'),
+  }));
   const [target, setTarget] = useState(goal.questions ? String(goal.questions) : '');
   const onTarget = (text: string) => {
     setTarget(text);

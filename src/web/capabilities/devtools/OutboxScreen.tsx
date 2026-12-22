@@ -5,14 +5,14 @@ import { PageHeader, PageSection } from '../../design-system/components/xr/shell
 import { apiRequest } from '../../platform/api/client.js';
 import { useQuery } from '../../platform/api/use-query.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
-import { useWhen } from '../../platform/i18n/use-when.js';
+import { useDates } from '../../platform/i18n/dates.js';
 
 const fetchOutbox = () => apiRequest('GET', '/api/dev/outbox', OutboxResponse);
 
 /** Local mail outbox (DEC-28): read the e-mails the app would have sent. Development only. */
 export function OutboxScreen() {
   const { t } = useI18n();
-  const when = useWhen();
+  const when = useDates().moment;
   const { state } = useQuery(fetchOutbox);
   const messages = state.status === 'ready' ? state.data.messages : [];
   return (

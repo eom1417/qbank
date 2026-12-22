@@ -24,7 +24,7 @@ import { useQuery } from '../../../platform/api/use-query.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 import { fetchQueue, fetchStatus } from '../api.js';
-import { useWhen } from '../../../platform/i18n/use-when.js';
+import { useDates } from '../../../platform/i18n/dates.js';
 import { backupHealth, queueOrder } from '../view.js';
 import { Loaded } from './Loaded.js';
 
@@ -47,7 +47,7 @@ function Pages({ item }: { item: QueueItem }) {
 
 function QueueTable({ data }: { data: QueueResponse }) {
   const { t } = useI18n();
-  const when = useWhen();
+  const when = useDates().moment;
   const columns: Column<QueueItem>[] = [
     { key: 'who', label: t('xr.op.account'), render: (j) => <bdi>{j.accountEmail}</bdi> },
     {
@@ -90,7 +90,7 @@ type Backup = ServerStatusResponse['backup'];
 /** The last backup's time and result; a warning when it failed, is late, or never ran. */
 function BackupStat({ backup }: { backup: Backup }) {
   const { t } = useI18n();
-  const when = useWhen();
+  const when = useDates().moment;
   if (!backup) return <Stat label={t('xr.op.backup')} value="-" />;
   const ok = backup.ok;
   const value = (

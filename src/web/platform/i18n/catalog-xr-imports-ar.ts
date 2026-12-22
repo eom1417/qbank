@@ -177,7 +177,7 @@ export const xrImportsAr: Record<keyof typeof xrImportsEn, string> = {
   'xr.imp.dup.keep': 'أبقِ الاثنين',
   'xr.imp.dup.exclude': 'استبعد {n}',
   'xr.imp.dup.open': 'افتح المكررات',
-  'xr.imp.ed.title': 'س{n} · تحرير',
+  'xr.imp.ed.title': 'س {n} · تحرير',
   'xr.imp.ed.version': 'الإصدار {v}',
   'xr.imp.ed.back.quality': 'الجودة',
   'xr.imp.ed.back.question': 'السؤال',

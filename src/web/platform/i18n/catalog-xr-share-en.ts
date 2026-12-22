@@ -55,7 +55,7 @@ export const xrShareEn = {
   'xr.share.tab.invitations': 'Invitations',
   'xr.share.tab.links': 'Links',
   'xr.share.tab.rounds': 'Rounds',
-  'xr.share.rounds.open': 'Open rounds',
+  'xr.share.open': 'Open',
   'xr.share.close': 'Close',
   'xr.share.actions': 'Actions',
   'xr.share.invite.open': 'Invite someone',

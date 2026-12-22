@@ -74,9 +74,9 @@ function usePrefsState() {
 
 /** The new experience's frame: its tokens on <html>, its text catalogue, in-app links. */
 export function XrRoot({ children }: { children: ReactNode }) {
-  const { locale } = useI18n();
+  const { locale, arabicFace } = useI18n();
   const prefs = usePrefsState();
-  useXrDocument(prefs.prefs);
+  useXrDocument(prefs.prefs, arabicFace);
   useInAppLinks();
   return (
     <PrefsContext.Provider value={prefs}>

@@ -37,11 +37,11 @@ function Diff({ text, other }: { text: string; other: string }) {
   );
 }
 
-const printed = (side: DuplicatePair['a']) => `${side.number} · ${side.fileName}`;
-
 function Pair({ pair, onDecided }: { pair: DuplicatePair; onDecided(): void }) {
   const { t } = useI18n();
   const { a, b } = pair;
+  const printed = (side: DuplicatePair['a']) =>
+    `${fill(t('xr.q.no'), { n: side.number })} · ${side.fileName}`;
   const act = useAction(async (decision: Parameters<typeof decidePair>[1]) => {
     await decidePair(pair.id, decision);
     onDecided();

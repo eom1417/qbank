@@ -8,6 +8,7 @@ import {
 } from '../../../design-system/components/xr/core/Data.js';
 import { Callout } from '../../../design-system/components/xr/core/Feedback.js';
 import { CircleCheck, Hourglass, Info } from '../../../design-system/components/xr/core/icons.js';
+import { useDates } from '../../../platform/i18n/dates.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 import type { AttemptApi } from '../api.js';
@@ -18,9 +19,8 @@ type PictureApi = Pick<AttemptApi, 'picture'>;
 
 /** When more, or anything, will be shown (after some hours, or when the share ends). */
 function useLater(moreAt: string | null) {
-  const { locale } = useI18n();
-  if (moreAt === null) return null;
-  return new Date(moreAt).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
+  const { moment } = useDates();
+  return moreAt === null ? null : moment(moreAt);
 }
 
 /** Each answer as revealed: the key, and whether the person's answer was right. */
