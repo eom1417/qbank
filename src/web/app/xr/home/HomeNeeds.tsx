@@ -17,7 +17,8 @@ import {
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 import type { MessageKey } from '../../../platform/i18n/catalog-en.js';
-import { sessionTitle, type HomeData } from './home-data.js';
+import { sessionTitle } from '../../../capabilities/study/xr/session-title.js';
+import type { HomeData } from './home-data.js';
 
 type Item = RowProps & { key: string };
 type T = (key: MessageKey) => string;

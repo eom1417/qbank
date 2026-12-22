@@ -5,7 +5,8 @@ import { useQuery } from '../../platform/api/use-query.js';
 import { fill } from '../../platform/i18n/fill.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
 import { RoundChoicesFields } from './RoundChoicesFields.js';
-import { fetchMonthlyCompare, fetchMonthlyHistory, fetchWeeklyReview } from './rounds-api.js';
+import { fetchMonthlyHistory, fetchWeeklyReview } from './rounds-api.js';
+import { useMonthlyCompare } from './use-monthly-compare.js';
 
 /** The week's shared review: how the members did per question, no names (M45). */
 function WeeklyResults({ roundId }: { roundId: string }) {
@@ -54,17 +55,15 @@ function MonthlyResults({ roundId }: { roundId: string }) {
 
 /** This month's scores beside those of members who also agreed to compare, no names (M51). */
 function MonthlyCompare({ roundId }: { roundId: string }) {
-  const { t } = useI18n();
-  const { state } = useQuery(useCallback(() => fetchMonthlyCompare(roundId), [roundId]));
-  if (state.status !== 'ready' || state.data.shown !== 'shown') return null;
-  const { mine, others } = state.data;
+  const lines = useMonthlyCompare(roundId);
   return (
-    <Stack>
-      <MutedText>{fill(t('rounds.compare.mine'), mine)}</MutedText>
-      {others.map((score, index) => (
-        <MutedText key={index}>{fill(t('rounds.compare.other'), score)}</MutedText>
-      ))}
-    </Stack>
+    lines && (
+      <Stack>
+        {lines.map((line, index) => (
+          <MutedText key={index}>{line}</MutedText>
+        ))}
+      </Stack>
+    )
   );
 }
 

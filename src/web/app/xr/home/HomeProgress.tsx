@@ -3,7 +3,8 @@ import { BookOpen } from '../../../design-system/components/xr/core/icons.js';
 import { PageSection, Row, Rows } from '../../../design-system/components/xr/shell/AppShell.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
-import { sessionPath, sessionTitle, type HomeData } from './home-data.js';
+import { sessionPath, sessionTitle } from '../../../capabilities/study/xr/session-title.js';
+import type { HomeData } from './home-data.js';
 
 /** Sessions left unfinished, each opening at the question the learner left. */
 export function ContinueSection({ active }: { active: HomeData['active'] }) {

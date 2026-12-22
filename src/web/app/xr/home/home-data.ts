@@ -6,9 +6,9 @@ import { fetchActiveSessions, fetchInvites } from '../../../capabilities/study/a
 import { fetchRounds } from '../../../capabilities/study/rounds-api.js';
 import { fetchRecentImports } from '../../../capabilities/sources/api.js';
 import { useQuery } from '../../../platform/api/use-query.js';
-import type { MessageKey } from '../../../platform/i18n/catalog-en.js';
 
-const ready = <T>(state: { status: string; data?: T }) =>
+/** A query's data once it is ready, null before (or on failure: that section stays out). */
+export const ready = <T>(state: { status: string; data?: T }) =>
   state.status === 'ready' ? (state as { data: T }).data : null;
 
 const fetchAllHistory = () => fetchHistory('', '');
@@ -27,14 +27,3 @@ export function useHomeData() {
 }
 
 export type HomeData = ReturnType<typeof useHomeData>;
-
-const KINDS = ['random', 'new', 'wrong', 'weak', 'due', 'flagged', 'smart_mix'];
-
-/** "Tutor · New": the session's mode and, when it has a name, its kind. */
-export const sessionTitle = (t: (key: MessageKey) => string, mode: string, kind: string) => {
-  const head = t(mode === 'exam' ? 'xr.home.exam' : 'xr.home.tutor');
-  return KINDS.includes(kind) ? `${head} · ${t(`xr.build.kind.${kind}` as MessageKey)}` : head;
-};
-
-export const sessionPath = (mode: string, id: string) =>
-  mode === 'exam' ? `/exam/sessions/${id}` : `/study/sessions/${id}`;

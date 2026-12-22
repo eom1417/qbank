@@ -1,4 +1,4 @@
-import type { ItemResponse, SummaryResponse } from '../../../../contracts/study.js';
+import type { ItemResponse } from '../../../../contracts/study.js';
 import { AppError, notFound } from '../../../platform/errors/index.js';
 import type { Actor } from '../../identity/index.js';
 import type { ItemRow, SessionRow } from '../adapters/session-repository.js';
@@ -88,7 +88,7 @@ async function toItem(
   };
 }
 
-export { changeableNow, itemAt, toItem };
+export { changeableNow, itemAt, provenanceShown, toItem };
 
 export async function getItem(deps: StudyDeps, actor: Actor, sessionId: string, position: number) {
   return toItem(deps, actor, await itemAt(deps, actor, sessionId, position));
@@ -125,39 +125,6 @@ export async function answerItem(
     (i) => i.position === item.position,
   );
   return toItem(deps, actor, { session, item: saved ?? item, total });
-}
-
-/** The end of the session (FR-12-010, UI-15): counts with what each is out of, and the wrong ones. */
-export async function summary(
-  deps: StudyDeps,
-  actor: Actor,
-  sessionId: string,
-): Promise<SummaryResponse> {
-  const session = await ownedSession(deps, actor, sessionId);
-  const items = await deps.sessions.itemsOf(actor.accountId, session.id);
-  const answered = items.filter((i) => i.answered_at !== null);
-  const correct = answered.filter((i) => i.correct === true).length;
-  const chapters = new Map<string | null, { answered: number; correct: number }>();
-  for (const item of answered) {
-    const chapterId = (item.snapshot as Snapshot).chapterId;
-    const counts = chapters.get(chapterId) ?? { answered: 0, correct: 0 };
-    chapters.set(chapterId, {
-      answered: counts.answered + 1,
-      correct: counts.correct + (item.correct ? 1 : 0),
-    });
-  }
-  return {
-    total: items.length,
-    answered: answered.length,
-    correct,
-    wrong: answered.length - correct,
-    skipped: items.length - answered.length,
-    seconds: answered.reduce((sum, i) => sum + (i.seconds ?? 0), 0),
-    byChapter: [...chapters].map(([chapterId, counts]) => ({ chapterId, ...counts })),
-    wrongItems: answered
-      .filter((i) => i.correct === false)
-      .map((i) => ({ position: i.position, excerpt: (i.snapshot as Snapshot).stem.slice(0, 160) })),
-  };
 }
 
 /**

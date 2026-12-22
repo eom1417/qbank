@@ -28,7 +28,8 @@ import {
   submitExam,
 } from '../use-cases/exam.js';
 import type { StudyDeps } from '../use-cases/deps.js';
-import { answerItem, getItem, retryWrong, summary } from '../use-cases/items.js';
+import { answerItem, getItem, retryWrong } from '../use-cases/items.js';
+import { summary } from '../use-cases/summary.js';
 import {
   activeSessions,
   finishSession,
