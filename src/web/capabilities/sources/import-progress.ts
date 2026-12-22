@@ -13,7 +13,8 @@ export interface ImportShare {
   of: 'pages' | ImportResponse['steps'][number]['step'] | null;
 }
 
-const share = (done: number, total: number) => Math.min(100, Math.floor((done / total) * 100));
+/** Never 100 while something still runs: only the end of the import is whole (DF-28). */
+const share = (done: number, total: number) => Math.min(99, Math.floor((done / total) * 100));
 
 export function importShare(job: ImportResponse): ImportShare {
   if (FINISHED_STAGES.has(job.stage)) return { percent: 100, done: 0, total: 0, of: null };

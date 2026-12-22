@@ -136,4 +136,7 @@ export const xrGaps5En = {
   'xr.g5.job.usage': '{calls} calls · tokens {input} in, {output} out',
   'xr.g5.job.pictures': 'Pictures kept ({n})',
   'xr.g5.job.picture': '{alt} · page {page}',
+  'xr.imp.held.approve': 'Approve the safe ones',
+  'xr.imp.held.approved': '{n} approved. {kept} still need you.',
+  'xr.imp.held.showDeferred': 'Show deferred questions ({n})',
 } as const;

@@ -45,8 +45,8 @@ out, the old link stops working, and a new link is made.
 
 ## 3. Make a bank and import a book
 
-1. In the **Library**, type a bank name and press **Create bank**, then **Open bank → Import
-   files**.
+1. In the **Library**, press **New bank**, name it and press **Create bank**. Then open
+   **Imports** and pick the bank there (a new one can be named on the spot too).
 2. Choose one or more PDFs, and confirm you have the right to use them.
 3. **Leave out pages that identify a patient.**
 4. Optional: choose your AI and **how thorough** it is (high, balanced, economy, or custom, where
@@ -68,7 +68,7 @@ out, the old link stops working, and a new link is made.
        same thing**.
    - Each question shows badges for what the AI changed; the original stays in its history.
    - Tick **"Let my AI read whole pages"** for scans and complex layouts.
-5. Press **Upload and start**. The import report says honestly what was read, what waits for your
+5. Press **Start import**. The import report says honestly what was read, what waits for your
    review, and what could not be read.
 
 **Without AI**, QBank reads text pages and scans (OCR in Arabic and English), and finds printed
@@ -77,8 +77,9 @@ ever guessed.
 
 ## 4. Review
 
-**Review questions** lists questions by severity: no answer, garbled text, an unsure picture, and so
-on.
+**Imports → Quality center → Held** lists the questions that wait for you, filtered by reason: no
+answer, garbled text, an unsure picture, and so on. Select several to approve the safe ones, defer
+them or exclude them; deferred ones can be shown again.
 
 In the editor:
 
@@ -89,9 +90,9 @@ In the editor:
   you leave the difficulty unset, your results estimate it after 5 attempts.
 - **Fix suggestion:** your AI suggests a fix, shown as a diff that you accept or reject.
 
-Press **Approve** to make the question ready to study.
+Settle each reason to make the question ready to study.
 
-**Duplicate questions** are shown side by side, and you decide: keep both, or exclude one.
+**Duplicates**, in the same place, are shown side by side, and you decide: keep both, or exclude one.
 
 **Check again with AI:** in the bank's file list, each file has a button that checks its saved
 questions again with the same choices, even after the original was deleted. Answers you set
@@ -111,20 +112,23 @@ the question page.
 - **Smart Mix and today's plan:** a mix of new, weak and due questions, with the reason for each
   one.
 - **Report a problem** while studying: the report waits in review and changes nothing.
+- **Highlight and strike out:** select text to highlight it in one of four colours; tap a highlight
+  to recolour or erase it. Strike out options you rule out. Both are saved with your account.
 - **Preferences:** in **Settings → study preferences**, choose the default number of questions and
   when the source's explanation shows.
 
 ## 6. Your progress
 
-- **Analytics:** score and accuracy, each figure shown with what it is out of. Also your trend,
+- **Insights:** score and accuracy, each figure shown with what it is out of. Also your trend,
   session history and a suggested next session.
-- **Search:** in question text, options and notes.
+- **Library → Questions:** search question text, options and notes, and filter by book, year,
+  classification, marks and your past answers.
 - **Results report:** an HTML file you download for yourself.
 
 ## 7. Sharing
 
 Every way questions leave your bank is a "share"; the bank itself stays private. From the bank
-page → **Shares** (the old publishing channels are there too):
+page → **Share…**, or **Links** for the ones you made:
 
 - **Start from a preset:** **formal exam** (a link with an access code, one timed attempt, only the
   score after submitting), **open practice** (the answer and explanation after each question),
@@ -149,14 +153,9 @@ Connecting an agent step by step: `docs/CHANNELS.md`.
 
 ## 8. Look and feel
 
-**Settings → Look and experience** has four experiences:
+**Settings** has three appearances: **Clinic**, **Calm** and **Warm**.
 
-- **Clinic Pro:** the default.
-- **Calm Minimal.**
-- **Native Mobile.**
-- **Study Warm.**
-
-The look changes at once and is saved for you. Every experience works in light and dark, and in
+The look changes at once and is saved for you. Every appearance works in light and dark, and in
 Arabic and English.
 
 ## 9. AI (optional)
