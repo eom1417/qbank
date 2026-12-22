@@ -22,7 +22,7 @@ const UNTOUCHED: ItemState = {
  * One question shown outside any session (library detail, the landing's sample): everything
  * revealed, nothing changeable, never an attempt (FR-17-005).
  */
-export function readOnlySession(question: QuestionView, reveal: Reveal): StudySession {
+export function readOnlySession(question: QuestionView, reveal: Reveal | null): StudySession {
   return {
     rules: { mode: 'tutor', review: true, forwardOnly: false, usesMark: false, startedAt: 0 },
     total: 1,

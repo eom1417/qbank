@@ -25,11 +25,20 @@ interface SessionBarProps {
   onExit(): void;
 }
 
+/** A share-link take keeps only the share's own mark (C-9): no account to keep the rest in. */
+function shownMarks(rules: Rules, layout: Layout) {
+  const tools = !rules.limited;
+  return {
+    showMark: rules.usesMark,
+    showFlag: tools && (!rules.usesMark || layout !== 'phone'),
+    showFav: tools && layout !== 'phone',
+  };
+}
+
 function Marks({ rules, layout, state, onToggle }: SessionBarProps) {
   const t = useXrText();
   const wide = layout === 'wide';
-  const showMark = rules.usesMark;
-  const showFlag = !rules.usesMark || layout !== 'phone';
+  const { showMark, showFlag, showFav } = shownMarks(rules, layout);
   return (
     <div className="x-bar-group" role="group" aria-label={t('bar.marks')}>
       {showMark && (
@@ -58,7 +67,7 @@ function Marks({ rules, layout, state, onToggle }: SessionBarProps) {
           onClick={() => onToggle('flag')}
         />
       )}
-      {layout !== 'phone' && (
+      {showFav && (
         <IconButton
           icon={Star}
           tone="fav"
@@ -136,6 +145,7 @@ export function SessionBar(props: SessionBarProps) {
   const t = useXrText();
   const { rules, layout } = props;
   const progress = props.total > 0 ? props.answered / props.total : 0;
+  const marks = !rules.limited || rules.usesMark;
   return (
     <header className="x-bar">
       <div className="x-bar-row">
@@ -148,8 +158,8 @@ export function SessionBar(props: SessionBarProps) {
             <span className="x-bar-save">{props.saveLine}</span>
           )}
           {!rules.review && <Timer deadline={rules.deadline} startedAt={rules.startedAt} />}
-          {!rules.limited && <span className="x-bar-sep" aria-hidden="true" />}
-          {!rules.limited && <Marks {...props} />}
+          {marks && <span className="x-bar-sep" aria-hidden="true" />}
+          {marks && <Marks {...props} />}
           <span className="x-bar-sep" aria-hidden="true" />
           <Tools {...props} />
         </div>

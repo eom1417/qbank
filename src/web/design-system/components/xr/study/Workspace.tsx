@@ -129,7 +129,10 @@ function useMenu(session: StudySession, ui: Ui, layout: Layout): MenuItem[] {
   const items = [
     ...(layout === 'phone' && !session.rules.limited ? phoneItems(session, ui, t) : []),
     open('reading', 'menu.reading', ALargeSmall),
-    open('report', 'menu.report', MessageSquareExclamationPoint),
+    // A share-link take has no account to send a report from (C-9).
+    ...(session.rules.limited
+      ? []
+      : [open('report', 'menu.report', MessageSquareExclamationPoint)]),
     open('keys', 'menu.keys', Keyboard, '?'),
   ];
   if (!session.rules.review) items.push(open('finish', 'menu.finish', ListChecks, 'E'));
@@ -185,7 +188,7 @@ function useKeys(session: StudySession, ui: Ui, hl: Highlighting, act: Actions) 
     },
     primary: act.primary,
     move: act.move,
-    toggle: (kind) => tools && (kind !== 'mark' || session.rules.usesMark) && session.toggle(kind),
+    toggle: (kind) => (kind === 'mark' ? session.rules.usesMark : tools) && session.toggle(kind),
     highlight: () => tools && hl.prompt && !hl.prompt.target && hl.color(hl.lastColor),
     notes: () => tools && ui.togglePanel('notes'),
     navigator: () => ui.togglePanel('navigator'),

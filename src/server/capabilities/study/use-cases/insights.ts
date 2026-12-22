@@ -38,7 +38,7 @@ export async function learnerInsights(
       .filter((a) => a.at.getTime() >= since)
       .map((a) => ({ ...a, questionId: q.id })),
   );
-  const classes = await deps.questions.classesOf(actor.accountId, bankIds);
+  const classes = await deps.questions.classesOf(actor.accountId, { bankIds });
   const ofKind = (kind: 'system' | 'category') => classes.filter((c) => c.kind === kind);
   return {
     answered: answers.length,

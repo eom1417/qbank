@@ -166,6 +166,18 @@ const ClassAccuracy = z
   .strict();
 
 /**
+ * Accuracy by system and by main category, weakest first (S-19, S-14): groups with fewer
+ * answers than `groupMinimum` fold into `other`.
+ */
+export const ClassBreakdown = z
+  .object({
+    systems: z.array(ClassAccuracy),
+    categories: z.array(ClassAccuracy),
+    groupMinimum: z.number().int(),
+  })
+  .strict();
+
+/**
  * The learner's own results in a period (S-19, FR-16-002, FR-16-003): every graded answer, the
  * different questions they were on, accuracy (right of answered), weeks, and the weakest
  * systems and categories first. No other learner is ever compared.
@@ -176,10 +188,7 @@ export const InsightsResponse = z
     unique: z.number().int(),
     accuracy: Rate,
     weeks: TrendResponse.shape.weeks,
-    systems: z.array(ClassAccuracy),
-    categories: z.array(ClassAccuracy),
-    /** Fewer answers than this in a group and it folds into `other`. */
-    groupMinimum: z.number().int(),
+    ...ClassBreakdown.shape,
   })
   .strict();
 export type InsightsResponse = z.infer<typeof InsightsResponse>;

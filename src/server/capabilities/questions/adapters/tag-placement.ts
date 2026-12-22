@@ -97,13 +97,20 @@ export interface QuestionClass {
   kind: 'system' | 'category';
 }
 
-/** The systems and main categories the owner's questions in these banks carry. */
+/** Which of the owner's questions: those in these banks, or these questions themselves. */
+export type ClassScope = { bankIds: readonly string[] } | { questionIds: readonly string[] };
+
+/** The systems and main categories the owner's questions in these banks (or these) carry. */
 export async function classesOf(
   db: Db,
   ownerId: string,
-  bankIds: readonly string[],
+  scope: ClassScope,
 ): Promise<QuestionClass[]> {
-  if (bankIds.length === 0) return [];
+  const [column, ids] =
+    'bankIds' in scope
+      ? (['q.bank_id', scope.bankIds] as const)
+      : (['q.id', scope.questionIds] as const);
+  if (ids.length === 0) return [];
   const rows = await db
     .selectFrom('question_tag as qt')
     .innerJoin('tag as t', 't.id', 'qt.tag_id')
@@ -111,7 +118,7 @@ export async function classesOf(
     .select(['qt.question_id', 't.id', 't.name', 't.kind'])
     .where('t.owner_id', '=', ownerId)
     .where('q.owner_id', '=', ownerId)
-    .where('q.bank_id', 'in', [...bankIds])
+    .where(column, 'in', [...ids])
     .where('t.kind', 'in', ['system', 'category'])
     .execute();
   return rows.map((row) => ({

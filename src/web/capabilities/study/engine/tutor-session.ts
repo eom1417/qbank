@@ -83,8 +83,12 @@ const tutorRules = (session: SessionResponse): Rules => ({
   startedAt: Date.parse(session.createdAt),
 });
 
-export function useTutorSession(sessionId: string, failText: string): StudySession | null {
-  const tutor = useTutor(sessionId);
+export function useTutorSession(
+  sessionId: string,
+  failText: string,
+  startAt: number | null = null,
+): StudySession | null {
+  const tutor = useTutor(sessionId, startAt);
   const navigate = useNavigate();
   const tools = useItemTools(sessionId, tutor.item, tutor.setItem);
   const item = tutor.item;

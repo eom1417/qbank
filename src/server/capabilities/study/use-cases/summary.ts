@@ -2,6 +2,7 @@ import type { SummaryItem, SummaryResponse } from '../../../../contracts/study.j
 import type { Actor } from '../../identity/index.js';
 import type { Snapshot } from '../../exam-rules/index.js';
 import type { ItemRow, SessionRow } from '../adapters/session-repository.js';
+import { accuracyByClass, SESSION_GROUP_MINIMUM } from '../domain/class-accuracy.js';
 import { solutionShown } from '../domain/session-view.js';
 import type { StudyDeps } from './deps.js';
 import { provenanceShown } from './items.js';
@@ -47,6 +48,33 @@ async function summaryItems(
   });
 }
 
+/**
+ * The session's accuracy by system and main category (S-14), grouped as Insights groups them
+ * (S-19). An open exam has graded nothing, so it has no groups (FR-13-006).
+ */
+async function classesOfSession(
+  deps: StudyDeps,
+  accountId: string,
+  session: SessionRow,
+  answered: readonly ItemRow[],
+) {
+  if (session.mode === 'exam' && session.status !== 'finished')
+    return { systems: [], categories: [] };
+  const answers = answered.map((item) => ({
+    questionId: item.question_id ?? `item:${item.position}`,
+    correct: item.correct === true,
+  }));
+  const questionIds = answered.flatMap((item) => (item.question_id ? [item.question_id] : []));
+  const classes = await deps.questions.classesOf(accountId, { questionIds });
+  const ofKind = (kind: 'system' | 'category') =>
+    accuracyByClass(
+      answers,
+      classes.filter((c) => c.kind === kind),
+      SESSION_GROUP_MINIMUM,
+    );
+  return { systems: ofKind('system'), categories: ofKind('category') };
+}
+
 /** The end of the session (FR-12-010, UI-15): counts with what each is out of, and the wrong ones. */
 export async function summary(
   deps: StudyDeps,
@@ -78,5 +106,7 @@ export async function summary(
       .filter((i) => i.correct === false)
       .map((i) => ({ position: i.position, excerpt: (i.snapshot as Snapshot).stem.slice(0, 160) })),
     items: await summaryItems(deps, actor.accountId, session, items),
+    ...(await classesOfSession(deps, actor.accountId, session, answered)),
+    groupMinimum: SESSION_GROUP_MINIMUM,
   };
 }

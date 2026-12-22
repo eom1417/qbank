@@ -31,7 +31,6 @@ import { InviteScreen } from '../capabilities/study/xr/InviteScreen.js';
 import { Results } from '../capabilities/study/xr/Results.js';
 import { RoundScreen } from '../capabilities/study/xr/RoundScreen.js';
 import { StudyBuilder } from '../capabilities/study/xr/StudyBuilder.js';
-import { XrTakeApp } from '../capabilities/take/xr/XrTakeApp.js';
 import { AppShell } from './AppShell.js';
 import { BankScreen } from './xr/library/BankScreen.js';
 import { QuestionBrowser } from './xr/library/QuestionBrowser.js';
@@ -41,8 +40,7 @@ import { SharingScreen } from './xr/sharing/SharingScreen.js';
 import { StateScreen, XrRouteError } from './xr/states/StateScreen.js';
 import { StudyHub } from './xr/study/StudyHub.js';
 import { Welcome } from './xr/welcome/Welcome.js';
-import { XrRoot } from './xr/XrRoot.js';
-import { XrStudy } from './xr/XrStudy.js';
+import { XrStudy, XrTake } from './xr/XrStudy.js';
 
 /** A signed-in page. */
 function own(path: string, element: ReactNode): RouteObject {
@@ -124,11 +122,7 @@ export const router = createBrowserRouter([
   // A shared exam or practice (DEC-39): people without an account, outside the app's shell.
   {
     path: '/t/:token',
-    element: (
-      <XrRoot>
-        <XrTakeApp />
-      </XrRoot>
-    ),
+    element: <XrTake />,
     errorElement: <XrRouteError />,
   },
   {

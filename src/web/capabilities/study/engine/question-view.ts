@@ -22,10 +22,92 @@ const langOf = (text: string): 'en' | 'ar' =>
 const figures = (ids: readonly string[]): Block[] =>
   ids.map((mediaId) => ({ kind: 'figure', mediaId }));
 
-function mediaOf(ids: readonly string[], url: (id: string) => string) {
+/** Only pictures with an address: one still on its way is left out until it arrives. */
+function mediaOf(ids: readonly string[], url: (id: string) => string | null) {
   return Object.fromEntries(
-    ids.map((id): [string, Media] => [id, { id, src: url(id), alt: '', caption: '' }]),
+    ids.flatMap((id): [string, Media][] => {
+      const src = url(id);
+      return src === null ? [] : [[id, { id, src, alt: '', caption: '' }]];
+    }),
   );
+}
+
+/**
+ * A question as any study source sends it (a study session item, a share-link attempt item):
+ * its stored fields, a printed reference, and the solution only once the server sent one.
+ */
+export interface QuestionParts {
+  stem: string;
+  options: readonly { letter: string; label: string; text: string }[];
+  multiSelect: boolean;
+  pictureIds: readonly string[];
+  optionPictureIds: Readonly<Record<string, readonly string[]>>;
+  case: { text: string; pictures: readonly string[] } | null;
+  /** Printed reference, e.g. "Book 2024 · Q 12"; empty when there is none to show. */
+  source: string;
+  solution: {
+    answers: string[];
+    explanation: string | null;
+    pictureIds: readonly string[];
+    sourceName: string;
+  } | null;
+}
+
+function revealOf(q: QuestionParts, layouts: Record<string, FieldLayout>): Reveal | null {
+  const s = q.solution;
+  if (!s) return null;
+  const explanation = s.explanation === null ? null : layoutField(s.explanation);
+  if (explanation) layouts['explanation'] = explanation;
+  return {
+    correct: s.answers,
+    explanation: [...(explanation?.blocks ?? []), ...figures(s.pictureIds)],
+    sourceName: s.sourceName,
+    references: [],
+  };
+}
+
+function optionsOf(q: QuestionParts, layouts: Record<string, FieldLayout>) {
+  return q.options.map((o) => {
+    const layout = layoutField(o.text, { from: optionTextStart(o), tables: false });
+    layouts[`option:${o.letter}`] = layout;
+    const own = q.optionPictureIds[o.letter] ?? [];
+    return { letter: o.letter, blocks: [...layout.blocks, ...figures(own)] };
+  });
+}
+
+function caseOf(q: QuestionParts, layouts: Record<string, FieldLayout>) {
+  if (!q.case) return undefined;
+  const layout = layoutField(q.case.text);
+  layouts['case'] = layout;
+  const blocks = [...layout.blocks, ...figures(q.case.pictures)];
+  return { title: '', blocks, continued: false };
+}
+
+/** Every picture the question may show now: stem, case, options and a sent solution. */
+export const questionPictureIds = (q: QuestionParts) => [
+  ...q.pictureIds,
+  ...(q.case?.pictures ?? []),
+  ...Object.values(q.optionPictureIds).flat(),
+  ...(q.solution?.pictureIds ?? []),
+];
+
+/** The question, its reveal (null until the server sends one) and each field's offset map. */
+export function shapeQuestion(id: string, q: QuestionParts, url: (id: string) => string | null) {
+  const stem = layoutField(q.stem);
+  const layouts: Record<string, FieldLayout> = { stem };
+  const view: QuestionView = {
+    id,
+    lang: langOf(`${q.case?.text ?? ''}${q.stem}`),
+    source: q.source,
+    topics: [],
+    case: caseOf(q, layouts),
+    stem: [...stem.blocks, ...figures(q.pictureIds)],
+    options: optionsOf(q, layouts),
+    choose: q.multiSelect ? 0 : 1,
+    media: mediaOf(questionPictureIds(q), url),
+    plain: true,
+  };
+  return { view, reveal: revealOf(q, layouts), layouts };
 }
 
 const sourceOf = (item: ItemResponse) => {
@@ -34,58 +116,13 @@ const sourceOf = (item: ItemResponse) => {
   return `${p.source}${p.year ? ` ${p.year}` : ''} · Q ${p.number}`;
 };
 
-function revealOf(item: ItemResponse, layouts: Record<string, FieldLayout>): Reveal | null {
-  const s = item.solution;
-  if (!s) return null;
-  const explanation = s.explanation === null ? null : layoutField(s.explanation);
-  if (explanation) layouts['explanation'] = explanation;
-  return {
-    correct: s.answers,
-    explanation: [...(explanation?.blocks ?? []), ...figures(s.pictureIds)],
-    sourceName: item.provenance?.source ?? '',
-    references: [],
-  };
-}
-
-function optionsOf(item: ItemResponse, layouts: Record<string, FieldLayout>) {
-  return item.options.map((o) => {
-    const layout = layoutField(o.text, { from: optionTextStart(o), tables: false });
-    layouts[`option:${o.letter}`] = layout;
-    const own = item.optionPictureIds[o.letter] ?? [];
-    return { letter: o.letter, blocks: [...layout.blocks, ...figures(own)] };
-  });
-}
-
-function caseOf(item: ItemResponse, layouts: Record<string, FieldLayout>) {
-  if (!item.case) return undefined;
-  const layout = layoutField(item.case.text);
-  layouts['case'] = layout;
-  const blocks = [...layout.blocks, ...figures(item.case.pictures)];
-  return { title: '', blocks, continued: false };
-}
-
-const allPictures = (item: ItemResponse) => [
-  ...item.pictureIds,
-  ...(item.case?.pictures ?? []),
-  ...Object.values(item.optionPictureIds).flat(),
-  ...(item.solution?.pictureIds ?? []),
-];
-
-/** The question, its reveal (null until the server sends one) and each field's offset map. */
+/** A study session item in the workspace. */
 export function questionViewOf(sessionId: string, item: ItemResponse, url: (id: string) => string) {
-  const stem = layoutField(item.stem);
-  const layouts: Record<string, FieldLayout> = { stem };
-  const view: QuestionView = {
-    id: `${sessionId}:${item.position}`,
-    lang: langOf(`${item.case?.text ?? ''}${item.stem}`),
-    source: sourceOf(item),
-    topics: [],
-    case: caseOf(item, layouts),
-    stem: [...stem.blocks, ...figures(item.pictureIds)],
-    options: optionsOf(item, layouts),
-    choose: item.multiSelect ? 0 : 1,
-    media: mediaOf(allPictures(item), url),
-    plain: true,
-  };
-  return { view, reveal: revealOf(item, layouts), layouts };
+  const s = item.solution;
+  const solution = s && { ...s, sourceName: item.provenance?.source ?? '' };
+  return shapeQuestion(
+    `${sessionId}:${item.position}`,
+    { ...item, source: sourceOf(item), solution },
+    url,
+  );
 }

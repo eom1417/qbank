@@ -6,7 +6,7 @@ import { xrLibraryEn } from './catalog-xr-library-en.js';
 import { xrEntryEn } from './catalog-xr-entry-en.js';
 import { xrAccountEn } from './catalog-xr-account-en.js';
 import { xrStudyAreaEn } from './catalog-xr-studyarea-en.js';
-
+import { xrGaps2En } from './catalog-xr-gaps2-en.js';
 /** The shell: its five destinations and the account menu. */
 export const xrEn = {
   'xr.nav.main': 'Main',
@@ -29,4 +29,5 @@ export const xrEn = {
   ...xrEntryEn,
   ...xrAccountEn,
   ...xrStudyAreaEn,
+  ...xrGaps2En,
 } as const;

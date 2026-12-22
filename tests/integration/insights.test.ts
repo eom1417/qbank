@@ -3,7 +3,7 @@ import type { createClient } from '../support/client.js';
 import { ownerWithBank, registeredBrowser } from '../support/client.js';
 import { useReviewSuite } from '../support/questions.js';
 import { answer, itemAt, startTutor } from '../support/study.js';
-import { makeTags, tagQuestion } from '../support/study-library.js';
+import { classifyQuestions } from '../support/study-library.js';
 
 // S-19 Insights: the learner's own results by period and bank, the weakest systems and
 // categories first (small groups fold into "other", DEC-08), and the due-for-review forecast
@@ -31,20 +31,10 @@ async function library() {
     bankId,
     Array.from({ length: 8 }, (_, i) => ({ stem: `Insight ${i + 1}?` })),
   );
-  const tag = await makeTags(owner, ['Cardiology', 'Renal', 'Arrhythmia']);
-  await owner.patch(`/api/tags/${tag['Cardiology']}`, { kind: 'system' });
-  await owner.patch(`/api/tags/${tag['Renal']}`, { kind: 'system' });
-  await owner.patch(`/api/tags/${tag['Arrhythmia']}`, { kind: 'category' });
-  for (const [at, id] of ids.entries()) {
+  const tag = await classifyQuestions(owner, ids, (at) => {
     const names = at < 3 ? ['Cardiology', 'Arrhythmia'] : at < 6 ? ['Cardiology'] : [];
-    if (at === 6) names.push('Renal');
-    if (names.length)
-      await tagQuestion(
-        owner,
-        id,
-        names.map((n) => tag[n] ?? ''),
-      );
-  }
+    return at === 6 ? [...names, 'Renal'] : names;
+  });
   return { owner, bankId, ids, cardiology: tag['Cardiology'], arrhythmia: tag['Arrhythmia'] };
 }
 
