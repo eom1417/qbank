@@ -6,7 +6,9 @@ import {
   choose,
   chooseSaved,
   finish,
+  navigator,
   next,
+  onPhone,
   openSession,
   position,
   sessionResponses,
@@ -22,10 +24,10 @@ import { t, x } from './support-text.js';
 const book = useSyntheticBooks({ renal: { count: 100, topic: 'renal' } });
 
 /** The navigator's button for question n, whatever its state. */
-const cell = (page: Page, n: number) =>
-  page
-    .getByRole('complementary', { name: x('bar.navigator') })
-    .getByRole('listitem', { name: new RegExp(`^${x('nav.cell', { n })}(,|$)`) });
+const cell = async (page: Page, n: number) =>
+  (await navigator(page)).getByRole('listitem', {
+    name: new RegExp(`^${x('nav.cell', { n })}(,|$)`),
+  });
 
 test('Exam: no answer on screen or in any response until it is submitted, then the results (JY-08)', async ({
   page,
@@ -64,22 +66,22 @@ test('a 100-question exam: the navigator jumps anywhere, marks follow, a reload 
   await openSession(page, 'exam', id);
   await expect(position(page, 1, 100)).toBeVisible();
   await expect(
-    page.getByRole('heading', { name: x('nav.range', { from: 1, to: 50 }) }),
+    (await navigator(page)).getByRole('heading', { name: x('nav.range', { from: 1, to: 50 }) }),
   ).toBeVisible();
-  await cell(page, 73).click();
+  await (await cell(page, 73)).click();
   await expect(position(page, 73, 100)).toBeVisible();
   await choose(page, 'C');
   await page.getByRole('button', { name: x('bar.mark') }).click();
-  await cell(page, 100).click();
+  await (await cell(page, 100)).click();
   await expect(position(page, 100, 100)).toBeVisible();
-  await expect(cell(page, 73)).toHaveAccessibleName(new RegExp(x('nav.answered')));
-  await expect(cell(page, 73)).toHaveAccessibleName(new RegExp(x('nav.marked')));
+  await expect(await cell(page, 73)).toHaveAccessibleName(new RegExp(x('nav.answered')));
+  await expect(await cell(page, 73)).toHaveAccessibleName(new RegExp(x('nav.marked')));
   const filters = page.getByRole('radiogroup', { name: x('nav.filter') });
   await expect(filters.getByRole('radio', { name: `${x('nav.f.answered')} 1` })).toBeVisible();
   // A reload (or coming back later) opens the session where it was left.
   await page.reload();
   await expect(position(page, 100, 100)).toBeVisible();
-  await cell(page, 73).click();
+  await (await cell(page, 73)).click();
   await expect(
     page.getByRole('radio', { name: x('answer.option', { letter: 'C' }) }),
   ).toBeChecked();
@@ -108,7 +110,11 @@ test('results and the session read again from history, answers as they were (JY-
     page.getByText(t('xr.results.accuracy.detail', { correct: 2, answered: 4 })),
   ).toBeVisible();
   await page.getByRole('button', { name: t('xr.results.review.incorrect', { n: 2 }) }).click();
-  await expect(page.getByRole('banner').getByText(x('mode.review'))).toBeVisible();
+  // Read again, not sat again: the explanation is there, with no clock and nothing to finish.
+  await expect(page.getByRole('region', { name: x('expl.title') })).toBeVisible();
+  await expect(page.getByRole('timer')).toHaveCount(0);
+  if (!onPhone(page))
+    await expect(page.getByRole('banner').getByText(x('mode.review'))).toBeVisible();
 
   await page.goto('/study/history');
   const row = page.getByRole('row').filter({ hasText: '50%' });

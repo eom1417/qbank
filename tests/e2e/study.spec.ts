@@ -9,6 +9,7 @@ import {
   position,
   startSession,
   submitAnswer,
+  onPhone,
 } from './support-study.js';
 import { setChecked, t, x } from './support-text.js';
 
@@ -55,7 +56,10 @@ test('study setup: an exam states its rules and starts in exam mode (FR-13-002)'
   await expect(summary.getByText(t('xr.build.rules.none'))).toBeVisible();
   await summary.getByRole('button', { name: t('xr.build.start.exam', { n: 10 }) }).click();
   await expect(page).toHaveURL(/\/exam\/sessions\/[\w-]+$/);
-  await expect(page.getByRole('banner').getByText(x('mode.exam'))).toBeVisible();
+  // Marking for review belongs to an exam alone.
+  await expect(page.getByRole('button', { name: x('bar.mark') })).toBeVisible();
+  if (!onPhone(page))
+    await expect(page.getByRole('banner').getByText(x('mode.exam'))).toBeVisible();
 });
 
 test('Tutor: choose, send, see the verdict and the book explanation, move on, finish (JY-07)', async ({

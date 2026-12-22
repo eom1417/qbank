@@ -1,6 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { sampleBank, signedUp } from './support-api.js';
-import { openSession, startSession } from './support-study.js';
+import {
+  expectTool,
+  navigator,
+  onPhone,
+  openSession,
+  pressTool,
+  startSession,
+} from './support-study.js';
 import { setChecked, t, x } from './support-text.js';
 
 // Journeys 12 to 18: the workspace tools a learner keeps across reloads, each saved on the
@@ -104,12 +111,11 @@ test('a private note autosaves and is there after a reload, and in the Notes col
   page,
 }) => {
   await tutorOpen(page, 'notes');
-  await page.getByRole('button', { name: x('bar.notes') }).click();
+  await pressTool(page, x('bar.notes'));
   await page.getByLabel(x('notes.label')).fill('Check the T waves again');
   await expect(page.getByText(x('save.saved'))).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('button', { name: x('bar.notesHas') })).toBeVisible();
-  await page.getByRole('button', { name: x('bar.notesHas') }).click();
+  await pressTool(page, onPhone(page) ? x('bar.notes') : x('bar.notesHas'));
   await expect(page.getByLabel(x('notes.label'))).toHaveValue('Check the T waves again');
   await page.goto('/library');
   await expect(page.getByRole('link', { name: `${t('xr.lib.notes')} 1` })).toBeVisible();
@@ -121,13 +127,13 @@ test('flag and favourite: kept on reload, counted in the navigator, the library 
   await tutorOpen(page, 'marks');
   const marks = page.getByRole('group', { name: x('bar.marks') });
   await marks.getByRole('button', { name: x('bar.flag') }).click();
-  await marks.getByRole('button', { name: x('bar.favorite') }).click();
+  await pressTool(page, x('bar.favorite'));
   await expect(marks.getByRole('button', { name: x('bar.flagged') })).toBeVisible();
-  await expect(marks.getByRole('button', { name: x('bar.favorited') })).toBeVisible();
+  await expectTool(page, x('bar.favorited'));
   await page.reload();
   await expect(marks.getByRole('button', { name: x('bar.flagged') })).toBeVisible();
-  await expect(marks.getByRole('button', { name: x('bar.favorited') })).toBeVisible();
-  const filters = page.getByRole('radiogroup', { name: x('nav.filter') });
+  await expectTool(page, x('bar.favorited'));
+  const filters = (await navigator(page)).getByRole('radiogroup', { name: x('nav.filter') });
   await expect(filters.getByRole('radio', { name: `${x('nav.f.flagged')} 1` })).toBeVisible();
 
   await page.goto('/library');

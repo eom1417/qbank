@@ -27,5 +27,7 @@ export const xEn = (key: XrKey, vars: Vars = {}) => fill(xrEn[key], vars);
  * drawn mark, so the click lands on the label as a person's does.
  */
 export async function setChecked(control: Locator, checked = true) {
+  // Clear of a phone's fixed bars, as a learner scrolls it, since a forced click looks at nothing.
+  await control.evaluate((input) => input.scrollIntoView({ block: 'center' }));
   await control.setChecked(checked, { force: true });
 }

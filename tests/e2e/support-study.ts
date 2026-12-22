@@ -35,6 +35,35 @@ export async function choose(page: Page, letter: string) {
   await setChecked(page.getByRole('radio', { name: x('answer.option', { letter }) }));
 }
 
+/** The phone project: the bar keeps only the essentials there, and the More menu holds the rest. */
+export const onPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 600;
+
+/** Notes or favourite: a button of the bar, or an entry of the More menu on a phone. */
+export async function pressTool(page: Page, name: string) {
+  if (!onPhone(page)) return page.getByRole('button', { name, exact: true }).click();
+  await page.getByRole('button', { name: x('bar.more') }).click();
+  await page.getByRole('menuitem', { name }).click();
+}
+
+/** What a tool says of its state (favourited), wherever it is kept. */
+export async function expectTool(page: Page, name: string) {
+  if (!onPhone(page)) return expect(page.getByRole('button', { name, exact: true })).toBeVisible();
+  await page.getByRole('button', { name: x('bar.more') }).click();
+  await expect(page.getByRole('menuitem', { name })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menuitem', { name })).toHaveCount(0);
+}
+
+/** The navigator: docked beside the question, or a sheet a phone opens on demand. */
+export async function navigator(page: Page) {
+  const name = x('bar.navigator');
+  if (!onPhone(page)) return page.getByRole('complementary', { name });
+  const sheet = page.getByRole('dialog', { name });
+  if (!(await sheet.isVisible())) await page.getByRole('button', { name }).click();
+  await expect(sheet).toBeVisible();
+  return sheet;
+}
+
 /** Where an answer is kept: a session's choice, or a share link's item. */
 const CHOICE = /\/items\/\d+(\/choice)?$/;
 const kept = (response: Response) => response.request().method() === 'PUT' && response.ok();
