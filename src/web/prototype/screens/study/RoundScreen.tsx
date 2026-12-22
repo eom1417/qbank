@@ -127,7 +127,7 @@ function MyResult({ round }: { round: Round }) {
   const label = session ? l('Resume', 'استأنف') : l('Start', 'ابدأ');
   const open = () => (session ? go(`#/session?id=${session.id}`) : start());
   return (
-    <div className="proto-actions">
+    <div className="x-actions">
       <Button variant="primary" icon={Play} disabled={round.opensInDays > 0} onClick={open}>
         {label}
       </Button>

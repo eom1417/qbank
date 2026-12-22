@@ -4,7 +4,6 @@ import '../design-system/tokens/xr/assets.js';
 import { App } from './App.js';
 import { SettingsProvider } from './settings.js';
 import './proto.css';
-import './screens.css';
 
 const root = document.getElementById('root');
 if (root) {

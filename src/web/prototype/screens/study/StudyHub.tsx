@@ -34,7 +34,7 @@ function activeColumns(
     return <ProgressBar value={s.position + 1} max={n} label={label} />;
   };
   const actions = (s: SessionRecord) => (
-    <div className="proto-cell-actions">
+    <div className="x-cell-actions">
       <Button size="compact" variant="primary" onClick={() => go(`#/session?id=${s.id}`)}>
         {l('Resume', 'استأنف')}
       </Button>
@@ -171,7 +171,7 @@ function HistoryTable({ sessions }: { sessions: SessionRecord[] }) {
   ];
   return (
     <>
-      <div className="proto-toolbar proto-toolbar--plain">
+      <div className="x-toolbar x-toolbar--plain">
         <Segmented
           label={l('Mode', 'النمط')}
           size="compact"

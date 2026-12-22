@@ -13,7 +13,7 @@ import { useNet } from '../SessionScreen.js';
 function Suggested(props: { provider: string; onUse(): void; onDismiss(): void }) {
   const l = useL();
   return (
-    <div className="proto-actions">
+    <div className="x-actions">
       <Badge icon={Sparkles}>
         {l(
           `${props.provider} suggests A · simulated, no real call`,
@@ -33,7 +33,7 @@ function Suggested(props: { provider: string; onUse(): void; onDismiss(): void }
 function Ask({ provider, failed, onAsk }: { provider: string; failed: boolean; onAsk(): void }) {
   const l = useL();
   return (
-    <div className="proto-actions">
+    <div className="x-actions">
       <Button size="compact" icon={Sparkles} onClick={onAsk}>
         {failed
           ? l(`Try ${provider} again`, `أعد المحاولة مع ${provider}`)

@@ -20,7 +20,7 @@ function Ask({ provider, failed, onAsk }: { provider: string; failed: boolean; o
     ? l('No suggestions came back. Nothing changed.', 'لم تصل اقتراحات. لم يتغير شيء.')
     : l('Sends question text to this provider only.', 'يُرسل نص الأسئلة إلى هذا المزوّد فقط.');
   return (
-    <div className="proto-actions">
+    <div className="x-actions">
       <Button icon={Sparkles} onClick={onAsk}>
         {label}
       </Button>
@@ -42,7 +42,7 @@ function Suggestion({
 }) {
   const l = useL();
   const actions = (
-    <span className="proto-cell-actions">
+    <span className="x-cell-actions">
       <Button size="compact" variant="primary" onClick={() => assign([id], tag.id)}>
         {l('Accept', 'اقبل')}
       </Button>

@@ -22,7 +22,7 @@ export function OriginalPage({ e }: { e: Editable }) {
   const where =
     e.page > 0 ? l(`Page ${e.page}`, `الصفحة ${e.page}`) : l('Source page', 'صفحة المصدر');
   return (
-    <figure className="proto-page">
+    <figure className="x-screen-page">
       <img
         src={`${base}media/book-page.svg`}
         alt={l(`Simulated image of ${where} from ${e.book}`, `صورة محاكاة لـ${where} من ${e.book}`)}

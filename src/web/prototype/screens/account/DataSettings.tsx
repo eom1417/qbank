@@ -64,7 +64,7 @@ export function DataSettings() {
           'تُنسخ بياناتك احتياطيًا يوميًا. تُحذف ملفات الكتب الأصلية بعد 7 أيام من انتهاء استيرادها.',
         )}
       </p>
-      <div className="proto-actions">
+      <div className="x-actions">
         <Button icon={Download} onClick={() => setExported(true)}>
           {l('Export my data', 'صدّر بياناتي')}
         </Button>
@@ -78,13 +78,13 @@ export function DataSettings() {
         )}
       </div>
       {owner && (
-        <div className="proto-actions">
+        <div className="x-actions">
           <Button variant="quiet" icon={FolderTree} onClick={() => go('#/library/classification')}>
             {l('Manage classification', 'إدارة التصنيف')}
           </Button>
         </div>
       )}
-      <div className="proto-actions">
+      <div className="x-actions">
         <Button variant="quiet" icon={Trash2} onClick={() => setDeleting(true)}>
           {l('Delete account…', 'احذف الحساب…')}
         </Button>

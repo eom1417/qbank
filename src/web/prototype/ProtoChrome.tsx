@@ -118,7 +118,7 @@ function DemoFields({ onGo }: { onGo(): void }) {
       </Button>
       <span className="x-field-label">{l('Entry pages and states', 'صفحات الدخول والحالات')}</span>
       {DEMOS.map(([href, en, ar]) => (
-        <a key={href} className="proto-link" href={href} onClick={onGo}>
+        <a key={href} className="x-link" href={href} onClick={onGo}>
           {l(en, ar)}
         </a>
       ))}
@@ -152,10 +152,10 @@ export function ProtoChrome() {
           <NetworkFields />
           <DemoFields onGo={() => setOpen(false)} />
           <span className="x-field-label">{t('labs')}</span>
-          <a className="proto-link" href="#/lab/navigator" onClick={() => setOpen(false)}>
+          <a className="x-link" href="#/lab/navigator" onClick={() => setOpen(false)}>
             {t('labNavigator')}
           </a>
-          <a className="proto-link" href="#/lab/type" onClick={() => setOpen(false)}>
+          <a className="x-link" href="#/lab/type" onClick={() => setOpen(false)}>
             {t('labType')}
           </a>
         </div>

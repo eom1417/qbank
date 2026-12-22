@@ -73,7 +73,7 @@ function Selects({ filter, onFilter, fixedBank }: Props) {
   const { banks, systems, statuses, history, sorts } = optionsFor(l, d);
   const owner = d.role === 'owner';
   return (
-    <div className="proto-filter-row">
+    <div className="x-filter-row">
       {!fixedBank && (
         <SelectField
           label={l('Bank', 'البنك')}
@@ -114,7 +114,7 @@ export function BrowseFilters(props: Props) {
   const { filter, onFilter } = props;
   const { marks } = optionsFor(l, d);
   return (
-    <div className="proto-filters">
+    <div className="x-filters">
       <SearchField
         label={l('Search questions', 'ابحث في الأسئلة')}
         placeholder={l('Words from the question or its number', 'كلمات من السؤال أو رقمه')}

@@ -75,14 +75,14 @@ export function TakeScreen({ params }: { params: URLSearchParams }) {
   if (!link || link.status !== 'active' || spent) {
     const c = spent && link.status === 'active' ? spentText(link, l) : closedText(link, l);
     return (
-      <main className="proto-take">
+      <main className="x-take">
         <EmptyState icon={c.icon} title={c.title} body={c.body} />
       </main>
     );
   }
   const missing = link.askName && !name.trim();
   return (
-    <main className="proto-take">
+    <main className="x-take">
       <h1 className="x-page-title">
         <bdi>{link.title}</bdi>
       </h1>
@@ -95,7 +95,7 @@ export function TakeScreen({ params }: { params: URLSearchParams }) {
           onChange={setName}
         />
       )}
-      <div className="proto-actions">
+      <div className="x-actions">
         <Button
           variant="primary"
           icon={Play}

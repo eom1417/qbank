@@ -93,7 +93,7 @@ export function Classification() {
       />
       <div className="x-split x-split--index">
         <TreePane current={current} onSelect={setCurrent} />
-        <aside className="proto-side">
+        <aside className="x-side">
           {tag && <TagDetail key={tag.id} tag={tag} onGone={() => setCurrent(null)} />}
           {!tag && <p className="x-hint">{hint}</p>}
         </aside>

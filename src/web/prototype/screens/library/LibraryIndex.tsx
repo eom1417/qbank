@@ -34,7 +34,7 @@ type Fmt = ReturnType<typeof useFormat>;
 
 function bankColumns(d: Db, l: L, f: Fmt): Column<Bank>[] {
   const name = (b: Bank) => (
-    <span className="proto-cell-title">
+    <span className="x-cell-title">
       <a href={`#/library/bank?id=${b.id}`}>
         <bdi>{b.name}</bdi>
       </a>
@@ -157,7 +157,7 @@ function Toolbar(props: {
     { value: 'size' as const, label: l('Size', 'الحجم') },
   ];
   return (
-    <div className="proto-toolbar proto-toolbar--plain">
+    <div className="x-toolbar x-toolbar--plain">
       <Segmented
         label={l('Sort', 'الترتيب')}
         size="compact"
@@ -242,7 +242,7 @@ export function LibraryIndex() {
       />
       <div className="x-split x-split--detail">
         <BankList owner={owner} />
-        <aside className="proto-side">
+        <aside className="x-side">
           <LibraryIndexLinks owner={owner} />
         </aside>
       </div>

@@ -36,7 +36,7 @@ export function BankClassification({ bankId }: { bankId: string }) {
           />
         ))}
       </Rows>
-      <div className="proto-actions">
+      <div className="x-actions">
         <Button onClick={() => go('#/library/classification')}>
           {l('Manage classification', 'أدر التصنيف')}
         </Button>

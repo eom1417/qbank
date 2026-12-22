@@ -52,7 +52,7 @@ function MyMarks({ id }: { id: string }) {
             setSaved(false);
           }}
         />
-        <div className="proto-actions">
+        <div className="x-actions">
           <Button size="compact" onClick={save} disabled={note === m.note}>
             {l('Save note', 'احفظ الملاحظة')}
           </Button>
@@ -161,10 +161,10 @@ export function QuestionDetail({ params }: { params: URLSearchParams }) {
         actions={actions}
       />
       <div className="x-split x-split--detail">
-        <div className="proto-reading">
+        <div className="x-screen-reading">
           <QuestionBody session={readOnlySession(contentOf(d, id))} onOpenMedia={() => undefined} />
         </div>
-        <aside className="proto-side">
+        <aside className="x-side">
           <MyMarks id={id} />
           <Attempts id={id} />
         </aside>

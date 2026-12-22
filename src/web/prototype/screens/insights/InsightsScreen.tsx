@@ -41,7 +41,7 @@ function Filters(props: {
     { value: '7' as const, label: l('7 days', '7 أيام') },
   ];
   return (
-    <div className="proto-filter-row">
+    <div className="x-filter-row">
       <Segmented
         label={l('Period', 'الفترة')}
         segments={ranges}

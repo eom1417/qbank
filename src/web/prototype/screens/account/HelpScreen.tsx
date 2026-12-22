@@ -71,7 +71,7 @@ function Feedback() {
             setSent(false);
           }}
         />
-        <div className="proto-actions">
+        <div className="x-actions">
           <Button
             icon={Send}
             disabled={!text.trim()}

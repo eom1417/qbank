@@ -33,7 +33,7 @@ export function PushPermission() {
   if (g.push === 'denied') return <Denied />;
   if (g.push === 'granted')
     return (
-      <div className="proto-actions">
+      <div className="x-actions">
         <Badge tone="success">{l('Notifications allowed', 'الإشعارات مسموحة')}</Badge>
         <Button size="compact" icon={BellRing} onClick={() => setGoal({ testSent: true })}>
           {l('Send a test reminder', 'أرسل تذكيرًا تجريبيًا')}

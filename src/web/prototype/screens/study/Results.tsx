@@ -145,7 +145,7 @@ function NextSteps({ record }: { record: SessionRecord }) {
       `#/session?id=${retryIncorrect(record, l(`Retry incorrect · ${wrong}`, `إعادة الخاطئة · ${wrong}`))}`,
     );
   return (
-    <div className="proto-actions">
+    <div className="x-actions">
       <Button
         variant="primary"
         icon={CircleX}

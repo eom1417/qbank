@@ -45,37 +45,10 @@ body {
   min-block-size: var(--x-h-compact);
   color: inherit;
 }
-.proto-link {
+.x-link {
   color: var(--x-accent-ink);
 }
 
-/* Screen layout helpers */
-.proto-actions,
-.proto-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--x-s-3);
-  padding-block: var(--x-s-4);
-}
-.proto-toolbar {
-  max-inline-size: var(--x-w-page);
-  margin: 0 auto var(--x-s-6);
-  padding-block: 0;
-}
-.proto-toolbar .x-search {
-  flex: 1;
-  min-inline-size: var(--x-w-popover);
-}
-.proto-note {
-  display: flex;
-  align-items: center;
-  gap: var(--x-s-2);
-  max-inline-size: var(--x-w-page);
-  margin: var(--x-s-4) auto 0;
-  color: var(--x-ink-3);
-  font-size: var(--x-t-label);
-}
 .proto-navlab {
   max-inline-size: var(--x-w-panel-wide);
   margin-block-start: var(--x-s-4);
@@ -91,35 +64,12 @@ body {
   padding-block: var(--x-s-4);
 }
 
-/* Import stage timeline */
-.proto-stages {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--x-s-2) var(--x-s-6);
-  margin: var(--x-s-6) 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--x-t-label);
-}
-.proto-stage {
-  display: flex;
-  align-items: center;
-  gap: var(--x-s-2);
-  color: var(--x-ink-3);
-}
-.proto-stage[data-state='done'] {
-  color: var(--x-ink-2);
-}
-.proto-stage[data-state='now'] {
-  color: var(--x-accent-ink);
-  font-weight: var(--x-w-strong);
-}
-.proto-stage-dot {
-  inline-size: var(--x-dot);
-  block-size: var(--x-dot);
-  border-radius: var(--x-r-pill);
-  background: currentColor;
-}
 .proto-specimen > * {
   min-inline-size: 0;
+}
+
+.proto-strip-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

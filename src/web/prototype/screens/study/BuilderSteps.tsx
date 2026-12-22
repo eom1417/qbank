@@ -127,7 +127,7 @@ export function EmptyPool({ culprit, onClear }: { culprit: string; onClear(): vo
   const l = useL();
   return (
     <Callout icon={TriangleExclamationPoint} tone="warning">
-      <p className="proto-callout-line">
+      <p className="x-callout-line">
         {l(
           `No questions match. The ${culprit} filter left none.`,
           `لا أسئلة مطابقة. مرشح ${culprit} لم يترك شيئًا.`,

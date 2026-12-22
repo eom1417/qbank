@@ -39,7 +39,7 @@ function NameAndAliases({ tag }: { tag: Tag }) {
         {l('Rename', 'أعد التسمية')}
       </Button>
       <span className="x-field-label">{l('Aliases', 'أسماء بديلة')}</span>
-      <p className="proto-chiplist">
+      <p className="x-chiplist">
         {tag.aliases.length
           ? tag.aliases.map((a) => <Badge key={a}>{a}</Badge>)
           : l('None', 'لا شيء')}
@@ -73,7 +73,7 @@ function Parents({ tag }: { tag: Tag }) {
   return (
     <div className="x-form">
       <span className="x-field-label">{l('Parents', 'الأصول')}</span>
-      <p className="proto-chiplist">
+      <p className="x-chiplist">
         {names.length
           ? names.map((n) => <Badge key={n}>{n}</Badge>)
           : l('Top level', 'المستوى الأعلى')}
@@ -114,7 +114,7 @@ export function TagDetail({ tag, onGone }: { tag: Tag; onGone(): void }) {
     <PageSection title={`${levelName(tag, l)} · ${l(`${enQuestions(n)}`, `${arQuestions(n)}`)}`}>
       <NameAndAliases tag={tag} />
       <Parents tag={tag} />
-      <div className="proto-actions">
+      <div className="x-actions">
         <Button icon={Search} onClick={() => go(`#/library/questions?tag=${tag.id}`)}>
           {l('Show questions', 'اعرض الأسئلة')}
         </Button>

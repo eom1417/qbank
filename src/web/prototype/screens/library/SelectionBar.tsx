@@ -6,7 +6,7 @@ export function SelectionBar({ count, children }: { count: number; children: Rea
   const l = useL();
   const label = l('Selected questions', 'الأسئلة المحددة');
   return (
-    <div className="proto-bulk" role="region" aria-label={label}>
+    <div className="x-bulk" role="region" aria-label={label}>
       <strong className="x-tnum">{l(`${count} selected`, `${count} محدد`)}</strong>
       {children}
     </div>

@@ -68,7 +68,7 @@ function linkColumns(l: L): Column<ShareLink>[] {
     ended: l('Ended', 'منتهٍ'),
   };
   const action = (x: ShareLink) => (
-    <span className="proto-cell-actions">
+    <span className="x-cell-actions">
       {x.status === 'active' && (
         <Button size="compact" onClick={() => setLinkStatus(x.id, 'paused')}>
           {l('Pause', 'أوقف')}
@@ -114,7 +114,7 @@ function Invitations() {
   const [inviting, setInviting] = useState(false);
   return (
     <>
-      <div className="proto-actions">
+      <div className="x-actions">
         <Button variant="primary" icon={Mail} onClick={() => setInviting(true)}>
           {l('Invite someone', 'ادعُ شخصًا')}
         </Button>
@@ -152,7 +152,7 @@ function Links() {
   const [creating, setCreating] = useState(false);
   return (
     <>
-      <div className="proto-actions">
+      <div className="x-actions">
         <Button variant="primary" icon={Link2} onClick={() => setCreating(true)}>
           {l('New link', 'رابط جديد')}
         </Button>

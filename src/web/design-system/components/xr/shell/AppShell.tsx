@@ -4,6 +4,7 @@ import type { LucideIcon } from '../core/icons.js';
 import { useLayout } from '../core/use-layout.js';
 import './shell.css';
 import './page.css';
+import './screens.css';
 
 export interface ShellNavItem {
   id: string;

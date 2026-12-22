@@ -64,7 +64,7 @@ function Summary({ job, view }: { job: ImportJob; view: JobView }) {
           detail={l('AI-changed: 0 · Excluded: 0', 'غيّره الذكاء الاصطناعي: 0 · مستبعد: 0')}
         />
       </Stats>
-      <div className="proto-actions">
+      <div className="x-actions">
         {view.held > 0 && (
           <Button variant="primary" icon={ClipboardCheck} onClick={() => go('#/imports/quality')}>
             {l(`Review held (${view.held})`, `راجع المعلقة (${view.held})`)}
@@ -98,7 +98,7 @@ function JobActions({ job, view }: { job: ImportJob; view: JobView }) {
   const l = useL();
   const [cancelling, setCancelling] = useState(false);
   return (
-    <div className="proto-actions">
+    <div className="x-actions">
       {view.status === 'failed' && (
         <Button variant="primary" icon={RotateCcw} onClick={() => retryJob(job.id)}>
           {l('Retry', 'أعد المحاولة')}

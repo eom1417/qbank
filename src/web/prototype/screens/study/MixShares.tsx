@@ -21,7 +21,7 @@ export function MixShares({ shares, onShares }: { shares: Shares; onShares(next:
   );
   return (
     <>
-      <div className="proto-filter-row">
+      <div className="x-filter-row">
         {parts.map(([key, label]) => (
           <TextField
             key={key}

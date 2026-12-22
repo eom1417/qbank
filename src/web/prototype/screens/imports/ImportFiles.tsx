@@ -150,7 +150,7 @@ export function FilesStep({
         accept=".pdf,image/*"
         onFiles={onAdd}
       />
-      <div className="proto-actions">
+      <div className="x-actions">
         <Button variant="quiet" disabled={sample} onClick={addSample}>
           {l('Try the sample book', 'جرّب الكتاب النموذجي')}
         </Button>

@@ -98,7 +98,7 @@ export function Welcome() {
     setStep(2);
   };
   return (
-    <main className="proto-auth">
+    <main className="x-auth">
       <p className="x-hint x-tnum">{l(`Step ${step} of 3`, `الخطوة ${step} من 3`)}</p>
       <h1 className="x-page-title">{l('Welcome to QBank', 'مرحبًا بك في QBank')}</h1>
       {step === 1 && <FirstBank onNext={named} />}

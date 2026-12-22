@@ -80,7 +80,7 @@ export function AccessibilitySettings() {
           'تتبع الحركة إعداد «تقليل الحركة» في جهازك. كل إجراء يعمل بلوحة المفاتيح وقارئ الشاشة، واللون ليس الإشارة الوحيدة أبدًا.',
         )}
       </Callout>
-      <div className="proto-actions">
+      <div className="x-actions">
         <Button onClick={() => setKeys(true)}>
           {l('Keyboard shortcuts', 'اختصارات لوحة المفاتيح')}
         </Button>

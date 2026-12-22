@@ -66,7 +66,7 @@ function useImportDraft() {
 function StartBar({ draft }: { draft: ReturnType<typeof useImportDraft> }) {
   const l = useL();
   return (
-    <div className="proto-actions">
+    <div className="x-actions">
       <Button variant="primary" icon={Play} disabled={!draft.canStart} onClick={draft.start}>
         {l(`Start import (${draft.ready.length})`, `ابدأ الاستيراد (${draft.ready.length})`)}
       </Button>

@@ -67,7 +67,7 @@ function Running({ job, view }: { job: ImportJob; view: JobView }) {
   );
   const label = reading || !view.stage ? page : stageName(view.stage, l);
   return (
-    <span className="proto-progress">
+    <span className="x-screen-progress">
       <span className="x-tnum">{label}</span>
       {reading ? (
         <ProgressBar value={view.pagesDone} max={job.pagesTotal} running={true} label={label} />

@@ -11,14 +11,14 @@ import { updateHeld } from '../../sim/import-actions.js';
 function Diff({ text, other }: { text: string; other: string }) {
   const theirs = new Set(other.toLowerCase().split(/[\s.,:;?]+/));
   return (
-    <p className="proto-diff">
+    <p className="x-diff">
       {text.split(/(\s+)/).map((word, i) => {
         const differs = word.trim() && !theirs.has(word.toLowerCase().replace(/[.,:;?]+$/, ''));
         if (!differs) return <span key={i}>{word}</span>;
         return (
           <mark
             key={i}
-            className="proto-diff-word"
+            className="x-diff-word"
             data-strong={/except|not|least/i.test(word) || undefined}
           >
             {word}
@@ -37,7 +37,7 @@ function Pair({ a, b }: { a: HeldQuestion; b: HeldQuestion }) {
   };
   return (
     <PageSection title={`${a.printed} · ${b.printed}`}>
-      <div className="proto-compare">
+      <div className="x-compare">
         <div>
           <strong>{a.printed}</strong>
           <Diff text={a.stem} other={b.stem} />
@@ -53,7 +53,7 @@ function Pair({ a, b }: { a: HeldQuestion; b: HeldQuestion }) {
           'الكلمات المعلَّمة مختلفة. أحدهما يسأل عن الاستثناء، فقد يصح الإبقاء على الاثنين.',
         )}
       </p>
-      <div className="proto-actions">
+      <div className="x-actions">
         <Button onClick={keep}>{l('Keep both', 'أبقِ الاثنين')}</Button>
         <Button variant="quiet" onClick={() => updateHeld(a.id, { status: 'excluded' })}>
           {l(`Exclude ${a.printed}`, `استبعد ${a.printed}`)}

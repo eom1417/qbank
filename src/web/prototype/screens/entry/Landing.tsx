@@ -24,17 +24,17 @@ const promises = (l: L) => [
 export function Landing() {
   const l = useL();
   return (
-    <main className="proto-landing">
+    <main className="x-landing">
       <p className="x-shell-brand">QBank</p>
-      <h1 className="proto-headline">
+      <h1 className="x-headline">
         {l('Study from your own question books', 'ادرس من كتب أسئلتك')}
       </h1>
-      <ul className="proto-policy">
+      <ul className="x-policy">
         {promises(l).map((line) => (
           <li key={line}>{line}</li>
         ))}
       </ul>
-      <div className="proto-actions">
+      <div className="x-actions">
         <Button variant="primary" onClick={() => go('#/sign-in?mode=up')}>
           {l('Create account', 'أنشئ حسابًا')}
         </Button>
@@ -43,7 +43,7 @@ export function Landing() {
           {l('Help', 'المساعدة')}
         </Button>
       </div>
-      <div className="proto-sample" inert={true}>
+      <div className="x-sample" inert={true}>
         <QuestionBody
           session={readOnlySession(questionById('sim-neuro-12'))}
           onOpenMedia={() => undefined}

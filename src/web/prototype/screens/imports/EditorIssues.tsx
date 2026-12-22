@@ -33,18 +33,18 @@ function Fidelity({ draft, onDraft, onResolve }: IssueProps) {
   return (
     <div className="x-form">
       <p
-        className="proto-diff"
+        className="x-diff"
         aria-label={l('Differences from the page reading', 'الفروق عن قراءة الصفحة')}
       >
         {wordDiff(draft.stem, reading).map((w, i) => (
-          <span key={i} className="proto-diff-word" data-kind={w.kind}>
+          <span key={i} className="x-diff-word" data-kind={w.kind}>
             {w.kind === 'added' && <span className="x-sr">{l('added: ', 'مضاف: ')}</span>}
             {w.kind === 'removed' && <span className="x-sr">{l('removed: ', 'محذوف: ')}</span>}
             {w.text}{' '}
           </span>
         ))}
       </p>
-      <div className="proto-actions">
+      <div className="x-actions">
         <Button
           size="compact"
           variant="primary"
@@ -67,7 +67,7 @@ function Issue(props: IssueProps & { reason: HeldReason }) {
   const l = useL();
   const { reason } = props;
   return (
-    <li className="proto-issue">
+    <li className="x-issue">
       <Badge tone="warning">{reasonName(reason, l)}</Badge>
       <p>{reasonFix(reason, l)}</p>
       {reason === 'fidelity' && <Fidelity {...props} />}
@@ -102,7 +102,7 @@ export function EditorIssues(props: IssueProps) {
     );
   return (
     <PageSection title={l(`To resolve (${props.open.length})`, `للحل (${props.open.length})`)}>
-      <ul className="proto-issues">
+      <ul className="x-issues">
         {props.open.map((r) => (
           <Issue key={r} reason={r} {...props} />
         ))}

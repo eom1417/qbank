@@ -35,7 +35,7 @@ function Options({ draft, onChange }: FieldsProps) {
     <fieldset className="x-form">
       <legend className="x-field-label">{l('Options', 'الخيارات')}</legend>
       {draft.options.map((o, i) => (
-        <div key={i} className="proto-pair">
+        <div key={i} className="x-pair">
           <TextField
             label={l(`Option ${letter(i)}`, `الخيار ${letter(i)}`)}
             value={o}

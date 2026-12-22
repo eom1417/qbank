@@ -80,7 +80,7 @@ export function StateScreen({ kind }: { kind: StateKind }) {
   const spec = SPECS[kind];
   const say = (words: Words) => l(...words);
   return (
-    <main className="proto-state">
+    <main className="x-state">
       <EmptyState
         icon={spec.icon}
         title={say(spec.title)}

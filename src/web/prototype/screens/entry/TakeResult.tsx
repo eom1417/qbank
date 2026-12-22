@@ -53,7 +53,7 @@ export function TakeResult({ params }: { params: URLSearchParams }) {
   if (!record || !record.finished || !link) return <StateScreen kind="not-found" />;
   if (link.reveal === 'nothing')
     return (
-      <main className="proto-take">
+      <main className="x-take">
         <EmptyState
           icon={Hourglass}
           title={l('Submitted', 'سُلّمت')}
@@ -71,7 +71,7 @@ export function TakeResult({ params }: { params: URLSearchParams }) {
     outcome: r.outcomes[i] ?? 'unanswered',
   }));
   return (
-    <main className="proto-take">
+    <main className="x-take">
       <h1 className="x-page-title">
         <bdi>{link.title}</bdi>
       </h1>

@@ -20,7 +20,7 @@ function CodeOnce({ code }: { code: string }) {
   };
   return (
     <Callout icon={KeyRound}>
-      <p className="proto-code x-tnum">{code}</p>
+      <p className="x-code x-tnum">{code}</p>
       <p>
         {l(
           'Shown once. Send it to them with the invitation; it works one time.',

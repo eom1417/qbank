@@ -41,7 +41,7 @@ function InviteeTerms() {
   const l = useL();
   return (
     <Callout icon={ShieldCheck}>
-      <ul className="proto-policy">
+      <ul className="x-policy">
         <li>
           {l(
             'You can study this bank; you cannot change its questions.',
@@ -109,7 +109,7 @@ export function InviteScreen({ params }: { params: URLSearchParams }) {
         description={bank?.name}
       />
       <InviteeTerms />
-      <div className="proto-actions">
+      <div className="x-actions">
         <Button variant="primary" onClick={accept}>
           {l('Accept', 'اقبل')}
         </Button>

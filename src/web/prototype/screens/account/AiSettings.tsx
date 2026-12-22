@@ -38,7 +38,7 @@ function ProviderNote({ status }: { status: ProviderStatus }) {
     ),
   };
   return (
-    <p className="proto-actions">
+    <p className="x-actions">
       {statusBadge(status, l)}
       <span className="x-hint">{notes[status]}</span>
     </p>

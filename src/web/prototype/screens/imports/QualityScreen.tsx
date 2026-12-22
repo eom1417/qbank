@@ -32,7 +32,7 @@ type Tab = 'held' | 'duplicates';
 
 function columns(l: L, picked: string[], onPick: (id: string) => void): Column<HeldQuestion>[] {
   const reasons = (h: HeldQuestion) => (
-    <span className="proto-chiplist">
+    <span className="x-chiplist">
       {h.reasons.map((r) => (
         <Badge key={r} tone="warning">
           {reasonName(r, l)}

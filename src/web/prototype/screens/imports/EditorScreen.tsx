@@ -123,7 +123,7 @@ function Editor({ e }: { e: Editable }) {
         actions={actions}
       />
       {ed.notice && (
-        <p className="proto-callout-line">
+        <p className="x-callout-line">
           <InlineStatus tone="quiet" icon={Check}>
             {ed.notice}
           </InlineStatus>

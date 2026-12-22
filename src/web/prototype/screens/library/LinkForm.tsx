@@ -37,7 +37,7 @@ export function PolicyCard({
   const l = useL();
   return (
     <Callout icon={ShieldCheck}>
-      <ul className="proto-policy">
+      <ul className="x-policy">
         {policyLines(link, l, reader).map((line) => (
           <li key={line}>{line}</li>
         ))}
@@ -166,7 +166,7 @@ export function LinkForm({ open, onClose }: { open: boolean; onClose(): void }) 
       footer={footer}
     >
       {made && (
-        <p className="proto-code">{`${location.origin}${location.pathname}#/t?token=${made}`}</p>
+        <p className="x-code">{`${location.origin}${location.pathname}#/t?token=${made}`}</p>
       )}
       {!made && <LinkFields draft={draft} set={set} />}
       <PolicyCard link={link} />

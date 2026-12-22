@@ -53,7 +53,7 @@ function OtherWays({ mode }: { mode: Mode }) {
   const l = useL();
   const ways: Mode[] = ['in', 'up', 'reset', 'pair'];
   return (
-    <div className="proto-actions">
+    <div className="x-actions">
       {ways
         .filter((m) => m !== mode)
         .map((m) => (
@@ -130,7 +130,7 @@ export function AuthScreen({ params }: { params: URLSearchParams }) {
   const asked = params.get('mode');
   const mode: Mode = asked === 'up' || asked === 'reset' || asked === 'pair' ? asked : 'in';
   return (
-    <main className="proto-auth">
+    <main className="x-auth">
       <p className="x-shell-brand">QBank</p>
       <h1 className="x-page-title">{titleOf(mode, l)}</h1>
       <Callout icon={Info}>

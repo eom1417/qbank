@@ -36,7 +36,7 @@ function statusBadge(r: BrowseRow, l: L) {
 
 function marksOf(r: BrowseRow, l: L) {
   return (
-    <span className="proto-marks">
+    <span className="x-marks">
       {r.flag && <Flag className="x-icon x-icon--s" aria-label={l('Flagged', 'معلَّمة')} />}
       {r.fav && <Star className="x-icon x-icon--s" aria-label={l('Favourite', 'مفضلة')} />}
       {r.note && (
@@ -68,7 +68,7 @@ function columns(d: Db, l: L, picked: string[], onPick: (id: string) => void): C
       key: 'q',
       label: l('Question', 'السؤال'),
       render: (r) => (
-        <a href={href(r)} lang={r.lang} className="proto-excerpt">
+        <a href={href(r)} lang={r.lang} className="x-excerpt">
           <bdi>{r.excerpt}</bdi>
         </a>
       ),
