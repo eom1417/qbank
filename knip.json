@@ -1,8 +1,7 @@
 {
   "entry": [
     "migrations/*.ts",
-    "tests/**/*.test.{ts,tsx}",
-    "src/web/prototype/main.tsx"
+    "tests/**/*.test.{ts,tsx}"
   ],
   "project": [
     "src/**/*.{ts,tsx}",
