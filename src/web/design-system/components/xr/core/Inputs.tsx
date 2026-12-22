@@ -40,6 +40,8 @@ interface TextFieldProps extends FieldFrame {
   type?: 'text' | 'email' | 'number' | 'time' | 'password';
   placeholder?: string;
   disabled?: boolean | undefined;
+  /** The browser's autofill hint (e.g. `current-password`), so password managers can help. */
+  autoComplete?: string | undefined;
 }
 
 export function TextField(props: TextFieldProps) {
@@ -50,6 +52,7 @@ export function TextField(props: TextFieldProps) {
         id={id}
         className="x-input"
         type={props.type ?? 'text'}
+        autoComplete={props.autoComplete}
         value={props.value}
         placeholder={props.placeholder}
         disabled={props.disabled}
