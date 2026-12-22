@@ -10,6 +10,10 @@ export interface PoolFilter {
   chapterIds?: readonly string[] | undefined;
   topicIds?: readonly string[] | undefined;
   sourceIds?: readonly string[] | undefined;
+  /** D8: the books' edition years, any of them; null is a book of no known year. */
+  editionYears?: readonly (number | null)[] | undefined;
+  /** D8: the exam years, any of them; a question with none is left out once any is chosen. */
+  examYears?: readonly number[] | undefined;
   tagIds?: readonly string[] | undefined;
   /** Main categories (M50): any branch, or any of `tagIds`; subtopics narrow their own branch. */
   categories?:
@@ -68,7 +72,7 @@ const hasPictures = (placed: PlacedPictures | undefined) =>
     placed.explanation.length > 0 ||
     Object.values(placed.options).some((ids) => ids.length > 0));
 
-const some = (list: readonly string[] | undefined): list is readonly string[] =>
+const some = <T>(list: readonly T[] | undefined): list is readonly T[] =>
   list !== undefined && list.length > 0;
 
 type PoolQuery = ReturnType<typeof baseQuery>;
@@ -125,6 +129,25 @@ function byTags(query: PoolQuery, filter: PoolFilter, metadata: readonly string[
   return found;
 }
 
+/** Any of the edition years (D8): known ones by value, "not known" as a book with none. */
+function byEdition(query: PoolQuery, years: readonly (number | null)[] | undefined) {
+  if (years === undefined || years.length === 0) return query;
+  const known = years.filter((year): year is number => year !== null);
+  const unknown = years.includes(null);
+  return query.where((eb) =>
+    eb.or([
+      ...(known.length > 0 ? [eb('s.edition_year', 'in', known)] : []),
+      ...(unknown ? [eb('s.edition_year', 'is', null)] : []),
+    ]),
+  );
+}
+
+/** The book and exam years (D8): two separate dimensions, each "any of", both together. */
+function byYears(query: PoolQuery, filter: PoolFilter) {
+  const found = byEdition(query, filter.editionYears);
+  return some(filter.examYears) ? found.where('q.exam_year', 'in', filter.examYears) : found;
+}
+
 function baseQuery(
   db: Db,
   ownerId: string,
@@ -173,6 +196,7 @@ export function poolQuery(
   if (some(filter.chapterIds)) query = query.where('q.chapter_id', 'in', filter.chapterIds);
   if (some(filter.topicIds)) query = query.where('q.topic_id', 'in', filter.topicIds);
   if (some(filter.sourceIds)) query = query.where('q.source_id', 'in', filter.sourceIds);
+  query = byYears(query, filter);
   if (filter.flaggedOnly) query = query.where('m.flagged', '=', true);
   if (filter.favoritesOnly) query = query.where('m.favorite', '=', true);
   return byTags(query, filter, metadata).orderBy('q.created_at').orderBy('q.source_seq');

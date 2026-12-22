@@ -76,7 +76,7 @@ export function FocusFields({ choices }: { choices: Choices }) {
         selected={choices.tagIds}
         onChange={choices.setTagIds}
       />
-      {tags.untagged > 0 && (
+      {(tags.untagged > 0 || choices.untaggedOnly) && (
         <Checkbox
           label={fill(t('xr.build.untagged'), { n: tags.untagged })}
           checked={choices.untaggedOnly}

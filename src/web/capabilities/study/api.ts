@@ -4,7 +4,6 @@ import {
   ActiveSessionsResponse,
   AnswerImpactResponse,
   DueResponse,
-  FacetsResponse,
   TopicsResponse,
   type MixShares,
   ExamStateResponse,
@@ -23,6 +22,7 @@ import {
   InviteCreated,
   InviteListResponse,
 } from '../../../contracts/study-invites.js';
+import { FacetsResponse, type Standing } from '../../../contracts/study-facets.js';
 import { apiRequest } from '../../platform/api/client.js';
 
 const session = (id: string) => `/api/study/sessions/${id}`;
@@ -34,13 +34,20 @@ export const previewStudy = (scope: StudyScope, kind: StudyKind, shares?: MixSha
     ...(shares ? { shares } : {}),
   });
 
-/** The tags the chosen banks and sources hold, with counts (M42). */
 /** The question books of these banks, from whichever library they are (M43). */
 export const fetchBooks = (bankIds: readonly string[]) =>
   apiRequest('POST', '/api/study/books', BooksResponse, { bankIds });
 
-export const fetchFacets = (scope: StudyScope) =>
-  apiRequest('POST', '/api/study/facets', FacetsResponse, { scope });
+/** The scope's filter values and counts, cascaded on the server from its picks (FLT-01). */
+export const fetchFacets = (
+  scope: StudyScope,
+  asked: { kind?: StudyKind | undefined; status?: Standing | undefined } = {},
+) =>
+  apiRequest('POST', '/api/study/facets', FacetsResponse, {
+    scope,
+    ...(asked.kind ? { kind: asked.kind } : {}),
+    ...(asked.status ? { status: asked.status } : {}),
+  });
 
 export const startStudy = (scope: StudyScope, kind: StudyKind, size: number, shares?: MixShares) =>
   apiRequest('POST', '/api/study/sessions', SessionResponse, {

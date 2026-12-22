@@ -112,6 +112,8 @@ export const QuestionResponse = z
       .strict(),
     /** Newer information, kept apart from the book's answer (FR-24-002). */
     updateNote: z.string().nullable(),
+    /** D8: the year it was set in an exam, apart from its book's edition year; null when unknown. */
+    examYear: z.number().int().nullable(),
     /** The file's own answer, when the AI triage overturned it (DEC-16). */
     fileAnswer: z.string().nullable(),
     /** The triage's deciding reason (DEC-33). */
@@ -173,6 +175,8 @@ export const EditQuestionRequest = z
     chapterId: z.uuid().nullable().optional(),
     topicId: z.uuid().nullable().optional(),
     tagIds: z.array(z.uuid()).max(50).optional(),
+    /** D8: the exam year, apart from the book's edition year; null clears it. */
+    examYear: z.number().int().min(1900).max(2100).nullable().optional(),
     /** 1 (easy) to 5 (hard), set by the owner; null clears it (FR-11-005). */
     difficulty: z.number().int().min(1).max(5).nullable().optional(),
     /** The change applies the user's AI fix suggestion (FR-01-009: the history says so). */

@@ -13,7 +13,7 @@ const NO_YEAR: YearChoice = 'none';
 /** The books of the chosen banks, and their edition years (M42). */
 function BookFields({ choices }: { choices: Choices }) {
   const { t } = useI18n();
-  const years = [...new Set(choices.books.map((b) => b.editionYear ?? NO_YEAR))].sort();
+  const years = choices.editionYears.map((y) => y.year ?? NO_YEAR);
   const books = choices.books.map((b) => ({
     value: b.id,
     label: b.editionYear ? b.fileName + ' (' + String(b.editionYear) + ')' : b.fileName,

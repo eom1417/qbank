@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { StudyScope } from './study.js';
+import { Standing } from './study-facets.js';
 
 /** How many rows one page of the browser holds at most (no unbounded lists). */
 export const BROWSE_PAGE_MAX = 100;
@@ -14,7 +15,7 @@ export const BrowseRequest = z
     scope: StudyScope.extend({ bankIds: z.array(z.uuid()).min(1).max(200) }),
     q: z.string().trim().max(200).optional(),
     /** ready = eligible; held = detected or needs review; excluded. */
-    status: z.enum(['any', 'ready', 'held', 'excluded']).default('any'),
+    status: Standing.default('any'),
     /** Last answer wrong, never answered, or due for review again. */
     history: z.enum(['any', 'incorrect', 'never', 'due']).default('any'),
     /** Only questions the learner wrote a note on. */

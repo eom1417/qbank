@@ -32,6 +32,7 @@ import { createBank } from '../api.js';
 import type { Collection } from './browse-model.js';
 import { collectionCount, NO_COUNTS, useLibraryData, type BankCounts } from './library-data.js';
 import { Problem } from './Problem.js';
+import { SharedBanks } from './SharedBanks.js';
 
 type Sort = 'name' | 'size';
 type T = ReturnType<typeof useI18n>['t'];
@@ -197,7 +198,7 @@ function BankList({ data }: { data: ReturnType<typeof useLibraryData> & { sort: 
   );
 }
 
-/** Library index (S-05): the owner's banks with real counts, and the collections. */
+/** Library index (S-05): the owner's banks with real counts, banks shared with the account, and the collections. */
 export function LibraryIndex() {
   const { t } = useI18n();
   const navigate = useNavigate();
@@ -224,6 +225,7 @@ export function LibraryIndex() {
         <div>
           <Toolbar sort={sort} onSort={setSort} archived={archived} onArchived={setArchived} />
           <BankList data={{ ...data, sort }} />
+          <SharedBanks />
         </div>
         <aside className="x-side">
           <LibraryIndexLinks bankIds={bankIds} />

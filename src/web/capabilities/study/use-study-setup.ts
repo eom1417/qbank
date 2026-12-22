@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type {
   MixShares,
   PreviewResponse,
@@ -7,7 +7,7 @@ import type {
 } from '../../../contracts/study.js';
 
 import { previewStudy } from './api.js';
-import { branchesOf, useScopeChoices } from './use-scope-choices.js';
+import { useScopeChoices, type ScopeOptions } from './use-scope-choices.js';
 import type { TimingKind } from './ExamOptions.js';
 import { useSession } from '../identity/session.js';
 
@@ -37,28 +37,13 @@ function usePreview(scope: StudyScope | null, kind: StudyKind) {
   return { available: scope === null || scope.bankIds.length > 0 ? available : null, groups };
 }
 
-/** The scope from the chosen banks, books, years, systems, categories, topics, favourites. */
-export function useStudyScope(bankIds: readonly string[], favoritesOnly: boolean) {
-  const choices = useScopeChoices(bankIds);
-  const { place, systemTagIds, tagIds, untaggedOnly, categoryIds, subtopicIds } = choices;
-  const categories = useMemo(
-    () => branchesOf(categoryIds, subtopicIds),
-    [categoryIds, subtopicIds],
-  );
-  // No place: the chosen years match no chosen book, so nothing is studied (never all books).
-  const scope = useMemo<StudyScope | null>(
-    () =>
-      place && {
-        ...place,
-        ...(systemTagIds.length > 0 ? { systemTagIds } : {}),
-        ...(tagIds.length > 0 ? { tagIds } : {}),
-        ...(categories.length > 0 ? { categories } : {}),
-        ...(untaggedOnly ? { untaggedOnly } : {}),
-        ...(favoritesOnly ? { favoritesOnly } : {}),
-      },
-    [place, systemTagIds, tagIds, categories, untaggedOnly, favoritesOnly],
-  );
-  return { choices, scope };
+/**
+ * The scope from the chosen banks and the server-owned picks (FLT-01): books, edition and exam
+ * years, systems, categories, topics, favourites; the facets follow the session kind (DF-23).
+ */
+export function useStudyScope(bankIds: readonly string[], options: ScopeOptions = {}) {
+  const choices = useScopeChoices(bankIds, options);
+  return { choices, scope: choices.scope };
 }
 
 /** The setup's choices and the live count of questions ready in them (FR-03-006, UI-13). */
@@ -75,7 +60,7 @@ export function useStudySetup(initialBank: string | null) {
   const [timing, setTiming] = useState<TimingKind>('none');
   const [amount, setAmount] = useState(30);
   const [shares, setShares] = useState<MixShares>(DEFAULT_SHARES);
-  const { choices, scope } = useStudyScope(bankIds, favoritesOnly);
+  const { choices, scope } = useStudyScope(bankIds, { kind, favoritesOnly });
   const { available, groups } = usePreview(scope, kind);
   const toggleBank = (id: string) =>
     setBankIds((all) => (all.includes(id) ? all.filter((b) => b !== id) : [...all, id]));

@@ -19,6 +19,21 @@ export async function metadataTagIds(db: Db, ownerId: string) {
   return tags.filter((tag) => isMetadataTag(tag.name)).map((tag) => tag.id);
 }
 
+/** Each question's own classifications, exam, year and source tags aside (M42). */
+export async function medicalTagsOf(db: Db, ownerId: string, ids: readonly string[]) {
+  const metadata = new Set(await metadataTagIds(db, ownerId));
+  const rows = await db
+    .selectFrom('question_tag')
+    .select(['question_id', 'tag_id'])
+    .where('question_id', 'in', [...ids])
+    .execute();
+  const tags = new Map<string, string[]>();
+  for (const row of rows)
+    if (!metadata.has(row.tag_id))
+      tags.set(row.question_id, [...(tags.get(row.question_id) ?? []), row.tag_id]);
+  return tags;
+}
+
 /**
  * The owner's tags with their stored level and parents (M51). Nothing is inferred from a name:
  * a tag with no level recorded stays ungrouped until the owner or their AI places it.

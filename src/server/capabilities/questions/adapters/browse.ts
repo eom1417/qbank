@@ -1,7 +1,7 @@
 import type { Db } from '../../../platform/db/index.js';
 import { textMatch } from './search.js';
 import { poolQuery, type PoolFilter, type QuestionStatus } from './study-pool.js';
-import { metadataTagIds } from './tag-placement.js';
+import { medicalTagsOf, metadataTagIds } from './tag-placement.js';
 
 /**
  * What the question browser narrows by (S-07): a study scope's place filters over the chosen
@@ -11,6 +11,8 @@ interface BrowseFilter extends PoolFilter {
   statuses: readonly QuestionStatus[];
   text?: string | undefined;
   noted?: boolean | undefined;
+  /** Whose notes `noted` reads (M43): the person browsing, the owner when omitted. */
+  noteOwnerId?: string | undefined;
 }
 
 /** One match, lightly: what sorting and the history filter need. */
@@ -44,7 +46,7 @@ async function browseKeys(db: Db, ownerId: string, filter: BrowseFilter) {
           .selectFrom('question_note as n')
           .select('n.id')
           .whereRef('n.question_id', '=', 'q.id')
-          .where('n.owner_id', '=', ownerId),
+          .where('n.owner_id', '=', filter.noteOwnerId ?? ownerId),
       ),
     );
   const rows = await query.execute();
@@ -55,21 +57,6 @@ async function browseKeys(db: Db, ownerId: string, filter: BrowseFilter) {
     book: bookName(row.file_name),
     year: row.edition_year,
   }));
-}
-
-/** Each question's own classifications, exam, year and source tags aside (M42). */
-async function tagsOf(db: Db, ownerId: string, ids: readonly string[]) {
-  const metadata = new Set(await metadataTagIds(db, ownerId));
-  const rows = await db
-    .selectFrom('question_tag')
-    .select(['question_id', 'tag_id'])
-    .where('question_id', 'in', [...ids])
-    .execute();
-  const tags = new Map<string, string[]>();
-  for (const row of rows)
-    if (!metadata.has(row.tag_id))
-      tags.set(row.question_id, [...(tags.get(row.question_id) ?? []), row.tag_id]);
-  return tags;
 }
 
 /** The questions with a note of the owner's. */
@@ -84,21 +71,24 @@ async function notedOf(db: Db, ownerId: string, ids: readonly string[]) {
   return new Set(rows.map((row) => row.question_id));
 }
 
-/** One shown page's questions: excerpt, place, classifications, the owner's marks and notes. */
-async function browseDetails(db: Db, ownerId: string, ids: readonly string[]) {
+/**
+ * One shown page's questions of the owner's library: excerpt, place, classifications, and the
+ * reader's own marks and notes (the owner, or a learner invited to it, M43).
+ */
+async function browseDetails(db: Db, ownerId: string, ids: readonly string[], readerId = ownerId) {
   if (ids.length === 0) return [];
   const [rows, tags, noted] = await Promise.all([
     db
       .selectFrom('question as q')
       .leftJoin('question_mark as m', (j) =>
-        j.onRef('m.question_id', '=', 'q.id').on('m.owner_id', '=', ownerId),
+        j.onRef('m.question_id', '=', 'q.id').on('m.owner_id', '=', readerId),
       )
       .select(['q.id', 'q.bank_id', 'q.stem', 'q.source_page', 'm.flagged', 'm.favorite'])
       .where('q.owner_id', '=', ownerId)
       .where('q.id', 'in', [...ids])
       .execute(),
-    tagsOf(db, ownerId, ids),
-    notedOf(db, ownerId, ids),
+    medicalTagsOf(db, ownerId, ids),
+    notedOf(db, readerId, ids),
   ]);
   return rows.map((row) => ({
     id: row.id,
@@ -115,5 +105,6 @@ async function browseDetails(db: Db, ownerId: string, ids: readonly string[]) {
 /** The question browser's reads on one database. */
 export const createBrowse = (db: Db) => ({
   browseKeys: (ownerId: string, filter: BrowseFilter) => browseKeys(db, ownerId, filter),
-  browseDetails: (ownerId: string, ids: readonly string[]) => browseDetails(db, ownerId, ids),
+  browseDetails: (ownerId: string, ids: readonly string[], readerId?: string) =>
+    browseDetails(db, ownerId, ids, readerId),
 });

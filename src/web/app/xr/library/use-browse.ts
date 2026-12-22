@@ -60,7 +60,7 @@ export function useBrowse(initial: BrowseFilter, fixedBankId?: string, preset: P
   const [filter, setFilter] = useState(initial);
   const [page, setPage] = useState(0);
   const { banks, bankIds } = useBankIds(filter, fixedBankId);
-  const { choices, scope } = useStudyScope(bankIds, false);
+  const { choices, scope } = useStudyScope(bankIds, { status: filter.status });
   usePreset(choices, preset);
   const base = scope && bankIds.length > 0 ? JSON.stringify(requestOf(filter, scope, 0)) : '';
   useEffect(() => setPage(0), [base]);

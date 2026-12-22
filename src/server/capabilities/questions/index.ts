@@ -22,7 +22,7 @@ import {
   studyPool,
   type PoolFilter,
 } from './adapters/study-pool.js';
-import { facetsOf } from './adapters/study-facets.js';
+import { facetsOn } from './adapters/study-facets.js';
 import { detectDuplicates } from './use-cases/duplicates.js';
 import type { ImportedQuestion } from './domain/imported.js';
 export { copyKeyOf } from './domain/similarity.js';
@@ -117,7 +117,7 @@ function sharedInterface(settings: QuestionsSettings, deps: Deps) {
     /** The owner's eligible questions in a study scope, ready to snapshot (M9). */
     studyPool: (ownerId: string, filter: PoolFilter) => studyPool(settings.db, ownerId, filter),
     sameAsOf: (ownerId: string, ids: readonly string[]) => sameAsOf(settings.db, ownerId, ids),
-    facetsOf: (ownerId: string, filter: PoolFilter) => facetsOf(settings.db, ownerId, filter),
+    facetsOf: facetsOn(settings.db),
     /** The question books of these banks, with their years (M42, M43). */
     booksOf: (ownerId: string, bankIds: readonly string[]) =>
       booksOf(settings.db, ownerId, bankIds),
