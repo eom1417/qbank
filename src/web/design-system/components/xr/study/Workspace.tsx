@@ -287,6 +287,8 @@ function Body({ session, ui, layout, root, hl }: BodyProps) {
       <main
         className="x-ws-read"
         ref={root}
+        // It scrolls: a keyboard must reach it even once nothing in the question can be focused.
+        tabIndex={0}
         onPointerDown={hl.onPointerDown}
         onPointerUp={hl.onTap}
         onClickCapture={hl.onClickCapture}

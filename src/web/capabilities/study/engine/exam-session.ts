@@ -13,7 +13,13 @@ import { submitExam } from '../api.js';
 import { useExam } from '../use-exam.js';
 import { idle } from './item-state.js';
 import { examCells } from './session-map.js';
-import { saveProblemOf, toolState, useItemTools } from './tutor-session.js';
+import {
+  refusedBy,
+  saveProblemOf,
+  toolState,
+  useItemTools,
+  type Refused,
+} from './tutor-session.js';
 
 /** When the time runs out, by this browser's clock; the server's own clock decides. */
 function useExamDeadline(state: ExamStateResponse | null, refresh: () => Promise<unknown>) {
@@ -38,14 +44,14 @@ export function useExamSession(
   sessionId: string,
   failText: string,
   startAt: number | null = null,
-): StudySession | null {
+): StudySession | Refused | null {
   const exam = useExam(sessionId, startAt);
   const navigate = useNavigate();
   const [startedAt] = useState(() => Date.now());
   const tools = useItemTools(sessionId, exam.item, exam.setItem);
   const deadline = useExamDeadline(exam.state, exam.refresh);
   const { item, state } = exam;
-  if (!item || !state || !tools.shaped) return null;
+  if (!item || !state || !tools.shaped) return refusedBy(exam.error);
   const rules = examRules(state, deadline, startedAt);
   const submit = async () => {
     await submitExam(sessionId);

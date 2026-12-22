@@ -1,4 +1,6 @@
 .x-choice {
+  /* Holds its hidden input: in a scrolled drawer, focus would otherwise go to the wrong place. */
+  position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;

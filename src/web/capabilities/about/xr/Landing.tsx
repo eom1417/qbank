@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router';
 import { Button } from '../../../design-system/components/xr/core/Button.js';
 import { QuestionBody } from '../../../design-system/components/xr/study/QuestionBody.js';
+import { PageRegion } from '../../identity/PageRegion.js';
 import { useI18n, type MessageKey } from '../../../platform/i18n/i18n.js';
 import { landingSample } from './landing-sample.js';
 
@@ -18,7 +19,7 @@ export function Landing() {
   const { t } = useI18n();
   const navigate = useNavigate();
   return (
-    <main className="x-landing">
+    <PageRegion className="x-landing">
       <p className="x-shell-brand">{t('app.name')}</p>
       <h1 className="x-headline">{t('xr.landing.headline')}</h1>
       <ul className="x-policy">
@@ -43,6 +44,6 @@ export function Landing() {
         <a href="/terms">{t('legal.terms.title')}</a> ·{' '}
         <a href="/privacy">{t('legal.privacy.title')}</a>
       </p>
-    </main>
+    </PageRegion>
   );
 }

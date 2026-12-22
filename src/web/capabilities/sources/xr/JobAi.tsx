@@ -23,6 +23,10 @@ function stepOutcome(job: ImportResponse, t: T) {
   return `${t('import.ai.stopped')} (${said(t, 'ai.status', outcome)})`;
 }
 
+/** An AI that was refused or stopped is put right on the providers screen (M27). */
+const aiStopped = (job: ImportResponse) =>
+  !['done', 'not_used', null].includes(job.aiOutcome ?? null);
+
 /** The tokens one pipeline lesson used, estimated where the provider reported none. */
 function usageLine(row: Ai['usage'][number], t: T) {
   const line = fill(t('xr.g5.job.usage'), {
@@ -61,14 +65,17 @@ function AiRows({ ai, t }: { ai: Ai; t: T }) {
 export function JobAi({ job }: { job: ImportResponse }) {
   const { t } = useI18n();
   const { ai } = job;
-  if (!ai) return null;
   const outcome = stepOutcome(job, t);
+  if (!ai && !outcome) return null;
   return (
     <PageSection title={t('xr.g5.job.ai')}>
       {outcome && <p className="x-hint">{outcome}</p>}
-      <Rows label={t('xr.g5.job.ai')}>
-        <AiRows ai={ai} t={t} />
-      </Rows>
+      {aiStopped(job) && <a href="/settings/providers">{t('import.ai.openProviders')}</a>}
+      {ai && (
+        <Rows label={t('xr.g5.job.ai')}>
+          <AiRows ai={ai} t={t} />
+        </Rows>
+      )}
     </PageSection>
   );
 }

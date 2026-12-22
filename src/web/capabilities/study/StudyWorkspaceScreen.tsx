@@ -5,7 +5,8 @@ import type { StudySession } from '../../design-system/components/xr/study/sessi
 import { Workspace } from '../../design-system/components/xr/study/Workspace.js';
 import type { ReadingPrefs } from '../../design-system/components/xr/study/StudyDialogs.js';
 import { useExamSession } from './engine/exam-session.js';
-import { useTutorSession } from './engine/tutor-session.js';
+import { useTutorSession, type Refused } from './engine/tutor-session.js';
+import { Missing } from './xr/ScreenState.js';
 
 export interface Reading {
   prefs: ReadingPrefs;
@@ -35,9 +36,16 @@ export function ReadingWorkspace(props: {
   );
 }
 
-function Loaded({ session, reading }: { session: StudySession | null; reading: Reading }) {
+function Loaded(props: { session: StudySession | Refused | null; reading: Reading }) {
+  const { session, reading } = props;
   const navigate = useNavigate();
   const filter = useSearchParams()[0].get('filter');
+  if (session && 'refused' in session)
+    return (
+      <main>
+        <Missing error={session.refused} />
+      </main>
+    );
   return (
     <ReadingWorkspace
       session={session}

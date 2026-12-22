@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { ExamStateResponse, ItemResponse } from '../../../contracts/study.js';
 import { ApiError } from '../../platform/api/client.js';
+import { errorMessageKey } from '../../platform/api/messages.js';
+import type { MessageKey } from '../../platform/i18n/i18n.js';
 import type { SaveStatus } from '../exam-ui/save-status.js';
 import { useOpenAhead } from '../exam-ui/use-open-ahead.js';
 import { fetchExamState, flagExamItem, openExamItem, saveChoice } from './api.js';
@@ -22,7 +24,7 @@ function useExamState(sessionId: string) {
     if (next.status === 'finished') toResult();
     return next;
   }, [sessionId, toResult]);
-  return { state, setState, refresh, toResult };
+  return { state, refresh, toResult };
 }
 
 /**
@@ -30,9 +32,10 @@ function useExamState(sessionId: string) {
  * screen says honestly whether the last choice was saved (FR-13-007, FR-23-006).
  */
 export function useExam(sessionId: string, startAt: number | null) {
-  const { state, setState, refresh, toResult } = useExamState(sessionId);
+  const { state, refresh, toResult } = useExamState(sessionId);
   const [item, setItem] = useState<ItemResponse | null>(null);
   const [saving, setSaving] = useState<SaveStatus>('idle');
+  const [error, setError] = useState<MessageKey | null>(null);
   const ahead = useStudyAhead(sessionId, item);
   const open = useCallback((position: number) => openExamItem(sessionId, position), [sessionId]);
   const go = useOpenAhead({ open, ahead, show: setItem, setSaving, refresh });
@@ -41,7 +44,7 @@ export function useExam(sessionId: string, startAt: number | null) {
       .then(async (first) => {
         if (first.status === 'active') await go(startAt ?? first.position);
       })
-      .catch(() => setState(null));
+      .catch((e: unknown) => setError(errorMessageKey(e)));
   }, [refresh, go, startAt]);
   const choose = async (chosen: string[]) => {
     if (!item) return;
@@ -67,5 +70,5 @@ export function useExam(sessionId: string, startAt: number | null) {
     setItem(await saveEliminated(sessionId, item.position, letters));
     await refresh();
   };
-  return { state, item, setItem, saving, go, choose, toggleFlag, refresh, eliminate };
+  return { state, item, setItem, saving, error, go, choose, toggleFlag, refresh, eliminate };
 }

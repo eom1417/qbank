@@ -5,6 +5,7 @@ import { Badge, Callout } from '../../../design-system/components/xr/core/Feedba
 import { Settings, Sparkles } from '../../../design-system/components/xr/core/icons.js';
 import { PageSection, Row, Rows } from '../../../design-system/components/xr/shell/AppShell.js';
 import { peekProviderState } from '../../../capabilities/providers/api.js';
+import { ImportProvider } from '../../../capabilities/providers/xr/ImportProvider.js';
 import { useQuery } from '../../../platform/api/use-query.js';
 import { useI18n, type MessageKey } from '../../../platform/i18n/i18n.js';
 
@@ -59,6 +60,7 @@ export function AiSettings() {
       <Callout icon={Sparkles}>{t('xr.ai.about')}</Callout>
       {state.status === 'ready' && <ProviderRows providers={state.data.providers} />}
       {state.status === 'error' && <p className="x-hint">{t(state.error)}</p>}
+      <ImportProvider />
       <p className="x-hint">{t('xr.ai.capabilities')}</p>
       <div className="x-actions">
         <Button icon={Settings} onClick={() => void navigate('/settings/providers')}>

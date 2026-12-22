@@ -188,7 +188,7 @@ function HistoryLink({ bank }: { bank: string }) {
   return (
     <PageSection
       title={t('xr.insights.history')}
-      actions={<a href="/study?tab=history">{t('xr.insights.allSessions')}</a>}
+      actions={<a href="/study/history">{t('xr.insights.allSessions')}</a>}
     >
       <p className="x-hint">{fill(t('xr.insights.finished'), { n })}</p>
     </PageSection>

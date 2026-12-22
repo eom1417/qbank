@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router';
 import type { ItemResponse, SessionResponse } from '../../../../contracts/study.js';
 import type { Rules } from '../../../design-system/components/xr/study/model.js';
 import type { StudySession } from '../../../design-system/components/xr/study/session.js';
+import type { MessageKey } from '../../../platform/i18n/i18n.js';
 import { finishStudy, pictureUrlOf, reportQuestion } from '../api.js';
 import { useTutor } from '../use-tutor.js';
 import { useSessionAssist } from './assist.js';
@@ -85,17 +86,24 @@ const tutorRules = (session: SessionResponse): Rules => ({
   startedAt: Date.parse(session.createdAt),
 });
 
+/** The server does not show this session (gone, another's, or no longer shared), and why. */
+export interface Refused {
+  refused: MessageKey;
+}
+
+export const refusedBy = (error: MessageKey | null): Refused | null => error && { refused: error };
+
 export function useTutorSession(
   sessionId: string,
   failText: string,
   startAt: number | null = null,
-): StudySession | null {
+): StudySession | Refused | null {
   const tutor = useTutor(sessionId, startAt);
   const navigate = useNavigate();
   const tools = useItemTools(sessionId, tutor.item, tutor.setItem);
   const item = tutor.item;
   const cells = useTutorMap(sessionId, `${item?.position}:${!!item?.solution}:${item?.flagged}`);
-  if (!item || !tutor.session || !tools.shaped) return null;
+  if (!item || !tutor.session || !tools.shaped) return refusedBy(tutor.error);
   const rules = tutorRules(tutor.session);
   const finish = async () => {
     await finishStudy(sessionId);

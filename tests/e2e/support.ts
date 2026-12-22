@@ -1,37 +1,33 @@
-import { basename } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { buildPdfFixtures, type PdfFixtures } from '../support/pdf-fixtures.js';
+import type { Learner } from './support-api.js';
+import { setChecked, t } from './support-text.js';
 
-/** A unique learner per test run, so tests never depend on database cleanup. */
-export function newLearner(tag: string) {
-  const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  return {
-    name: `Learner ${tag}`,
-    email: `${tag}-${id}@example.test`,
-    password: 'e2e password long',
-  };
+/** Signs up through the real screen (Arabic) and lands on the first-run welcome. */
+export async function signUpInUi(page: Page, learner: Learner) {
+  await page.goto('/sign-up');
+  await page.getByLabel(t('auth.field.displayName')).fill(learner.name);
+  await page.getByLabel(t('xr.auth.email')).fill(learner.email);
+  await page.getByLabel(t('xr.auth.password')).fill(learner.password);
+  await setChecked(page.getByRole('checkbox', { name: t('auth.field.terms') }));
+  await page.getByRole('button', { name: t('xr.auth.signUp') }).click();
+  await expect(page).toHaveURL('/welcome');
 }
 
-type Learner = ReturnType<typeof newLearner>;
-
-/** Signs up through the real UI in the current UI language; labels come from the screen. */
-export async function signUp(page: Page, learner: Learner, labels: Record<string, string>) {
-  await page.goto('/sign-up');
-  await page.getByLabel(labels['name'] ?? '').fill(learner.name);
-  await page.getByLabel(labels['email'] ?? '').fill(learner.email);
-  await page.getByLabel(labels['password'] ?? '').fill(learner.password);
-  await page.getByLabel(labels['terms'] ?? '').check();
-  await page.getByRole('button', { name: labels['submit'] ?? '' }).click();
+/** Signs in through the real screen and waits for Home. */
+export async function signInInUi(page: Page, email: string, password: string) {
+  await page.goto('/sign-in');
+  await page.getByLabel(t('xr.auth.email')).fill(email);
+  await page.getByLabel(t('xr.auth.password')).fill(password);
+  await page.getByRole('button', { name: t('xr.auth.signIn'), exact: true }).click();
   await expect(page).toHaveURL('/');
 }
 
-export const AR = {
-  name: 'اسمك',
-  email: 'البريد الإلكتروني',
-  password: 'كلمة المرور',
-  terms: 'أوافق على الشروط، ولن أرفع إلا مواد يحق لي استخدامها.',
-  submit: 'إنشاء الحساب',
-};
+/** Opens the account menu of the shell and picks one of its items. */
+export async function accountMenu(page: Page, item: string) {
+  await page.getByRole('button', { name: t('xr.account') }).click();
+  await page.getByRole('menuitem', { name: item }).click();
+}
 
 /** The test PDFs, built once for the spec file; call the getter inside tests. */
 export function usePdfFixtures() {
@@ -46,77 +42,23 @@ export function usePdfFixtures() {
   };
 }
 
-/** A new learner's bank with the English fixture imported (8 questions, 7 to review). */
-export async function importedEnglishBank(page: Page, tag: string, file: string) {
-  await signUp(page, newLearner(tag), AR);
-  await importIntoNewBank(page, file);
+/** Opens a "more" menu by its button and picks one of its items. */
+export async function pickFromMenu(page: Page, menu: string, item: string) {
+  await page.getByRole('button', { name: menu }).first().click();
+  await page.getByRole('menuitem', { name: item }).click();
 }
 
-/** From the library: a new bank "Medicine" with `file` imported, back on the bank page. */
-export async function importIntoNewBank(page: Page, file: string) {
-  await page.getByLabel('اسم البنك').fill('Medicine');
-  await page.getByRole('button', { name: 'إنشاء البنك' }).click();
-  await page.getByRole('link', { name: 'فتح البنك' }).click();
-  await page.getByRole('link', { name: 'استورد ملفات' }).click();
-  await page.getByLabel('ملفات PDF').setInputFiles(file);
-  await page.getByLabel('أؤكد أنه يحق لي استخدام هذه الملفات لمذاكرتي الشخصية.').check();
-  await page.getByRole('button', { name: 'ارفع وابدأ' }).click();
-  const row = page.getByRole('listitem').filter({ hasText: basename(file) });
-  await expect(row.getByText('يحتاج مراجعتك')).toBeVisible({ timeout: 60_000 });
-  await page.getByRole('link', { name: 'العودة إلى البنك' }).click();
-}
+/** An open dialog or drawer by its title. */
+export const dialogOf = (page: Page, title: string) => page.getByRole('dialog', { name: title });
 
-/** In the open question: makes its first option the answer, saves, and approves if still needed. */
-export async function answerAndApprove(page: Page) {
-  const answers = page.getByLabel('الإجابة الصحيحة');
-  for (let i = 0; i < (await answers.count()); i++) await answers.nth(i).uncheck();
-  await answers.first().check();
-  await page.getByRole('button', { name: 'احفظ' }).click();
-  await expect(page.getByText('مصدر الإجابة: أنت')).toBeVisible();
-  // Choosing the answer settles a missing key; anything else still needs the approval.
-  const approve = page.getByRole('button', { name: 'اعتمد', exact: true });
-  if (await approve.isVisible()) await approve.click();
-  await expect(page.getByText('الحالة: جاهز للمذاكرة')).toBeVisible();
-}
+/** A row of the table with this caption, by a text it holds. */
+export const rowOf = (page: Page, table: string, text: string) =>
+  page.getByRole('table', { name: table }).getByRole('row').filter({ hasText: text });
 
-/** A bank with the English fixture imported and its first two questions answered. */
-export async function studyableBank(page: Page, tag: string, file: string) {
-  await importedEnglishBank(page, tag, file);
-  await approveFirstTwo(page);
-}
-
-/** From the bank page: its first two questions in review get an answer and are approved. */
-export async function approveFirstTwo(page: Page) {
-  await page.getByRole('link', { name: 'راجع الأسئلة' }).click();
-  for (let i = 0; i < 2; i++) {
-    await page.getByRole('link', { name: 'افتح' }).first().click();
-    await answerAndApprove(page);
-    await page.getByRole('link', { name: 'المراجعة' }).click();
-  }
-  await page.getByRole('link', { name: 'العودة إلى البنك' }).click();
-}
-
-/** Settings of a local install: restores the newest backup, and waits for the app to reload. */
-export async function restoreNewestBackup(page: Page, webUrl: string) {
-  await page.goto(`${webUrl}/settings`);
-  await page.getByRole('button', { name: 'استرجاع…' }).first().click();
-  await page.getByRole('button', { name: 'استرجع هذه النسخة' }).click();
-  const reloaded = page.waitForEvent('load');
-  await page.getByRole('button', { name: 'استبدل كل شيء بهذه النسخة' }).click();
-  await reloaded;
-}
-
-/** The providers state as the kit reports it, with one signed-in provider (`extra` adds to it). */
-export async function mockReadyProvider(page: Page, extra: Record<string, unknown> = {}) {
-  const provider = {
-    ...{ instanceId: 'claudeAgent', driver: 'claudeAgent', displayName: 'Claude' },
-    ...{ enabled: true, installed: true, version: '2', status: 'ready' },
-    ...{ auth: { status: 'authenticated' }, models: [] },
-    ...extra,
-  };
-  // The screens that list models ask with `?peek=1` (DEC-35): the same state, any query.
-  await page.route(
-    (url) => url.pathname === '/api/providers/state',
-    (route) => route.fulfill({ json: { providers: [provider], settings: {} } }),
-  );
-}
+/** A figure of a definition list: its label, then the value that follows it. */
+export const statOf = (page: Page, label: string) =>
+  page
+    .locator('dl > div')
+    .filter({ has: page.getByRole('term').filter({ hasText: label }) })
+    .getByRole('definition')
+    .first();

@@ -23,7 +23,7 @@ import { Missing, Waiting } from './ScreenState.js';
 
 /** Where an accepted invitation leads: the first bank it opens (read only, DEC-51). */
 const bankPath = (invite: ReceivedInvite) =>
-  invite.banks[0] ? `/banks/${invite.banks[0].id}` : '/library';
+  invite.banks[0] ? `/library/shared/${invite.banks[0].id}` : '/library';
 
 function Gone({ invite }: { invite: ReceivedInvite | undefined }) {
   const { t } = useI18n();

@@ -174,7 +174,8 @@ export function MediaViewer({ items, index, label, onIndex }: MediaViewerProps) 
       {media && index !== null && (
         <div className="x-mv" onKeyDown={onKey}>
           <Stage
-            media={media}
+            // A picture without its own description is still named, never hidden as decoration.
+            media={{ ...media, alt: media.alt || label(index) }}
             view={v}
             invert={invert}
             contrast={contrast}
