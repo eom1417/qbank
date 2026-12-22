@@ -14,9 +14,8 @@ import { text } from '../../platform/forms/use-submit.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
 import { SettingsForm, useAccountForm, useSavedForm } from './settings-form.js';
 import { useSession } from './session.js';
+import { explanationOptions, STUDY_DEFAULTS } from './study-defaults.js';
 import { SkinCard } from './SkinCard.js';
-
-const STUDY_DEFAULTS = { defaultSessionSize: 20, explanationMode: 'after_answer' } as const;
 
 function ProfileCard({ displayName }: { displayName: string }) {
   const { t } = useI18n();
@@ -75,10 +74,7 @@ function StudyCard({ preferences }: { preferences: AccountPreferences }) {
     explanationMode: text(data, 'explanationMode') as AccountPreferences['explanationMode'],
     reviewReminders: text(data, 'reviewReminders') as AccountPreferences['reviewReminders'],
   }));
-  const modes = (['after_answer', 'on_request'] as const).map((value) => ({
-    value,
-    label: t(`settings.study.explanation.${value}`),
-  }));
+  const modes = explanationOptions(t);
   // Re-mount when saved values change, so restoring the defaults shows the restored values.
   return (
     <SettingsForm key={JSON.stringify(preferences)} title="settings.study.title" form={form}>

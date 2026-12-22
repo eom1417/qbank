@@ -19,6 +19,7 @@ import { useI18n, type MessageKey } from '../../../platform/i18n/i18n.js';
 import { fetchBanks } from '../../library/api.js';
 import { fetchHistory, fetchInsights } from '../api.js';
 import { DueForecast } from './DueForecast.js';
+import { ImportQuality, NextSession, QuestionFault } from './InsightsMore.js';
 import { SystemBars } from './SystemBars.js';
 
 type Range = '' | '30' | '7';
@@ -104,6 +105,7 @@ function Trend({ weeks }: { weeks: InsightsResponse['weeks'] }) {
     n: w.accuracy.whole,
   }));
   if (points.length < 2) return <p className="x-hint">{t('xr.insights.trendNeeds')}</p>;
+  const small = weeks.filter((w) => w.smallSample).length;
   const labels = {
     chart: t('xr.insights.chart'),
     table: t('xr.insights.table'),
@@ -112,13 +114,16 @@ function Trend({ weeks }: { weeks: InsightsResponse['weeks'] }) {
   const describe = (p: TrendPoint) =>
     fill(t('xr.insights.point'), { week: p.label, rate: Math.round(p.value), n: p.n });
   return (
-    <TrendChart
-      label={t('xr.insights.weekly')}
-      points={points}
-      describe={describe}
-      columns={trendColumns(t)}
-      labels={labels}
-    />
+    <>
+      <TrendChart
+        label={t('xr.insights.weekly')}
+        points={points}
+        describe={describe}
+        columns={trendColumns(t)}
+        labels={labels}
+      />
+      {small > 0 && <p className="x-hint">{fill(t('xr.gaps6.trend.small'), { n: small })}</p>}
+    </>
   );
 }
 
@@ -169,7 +174,10 @@ function HistoryLink({ bank }: { bank: string }) {
   );
 }
 
-/** Insights (S-19): totals, weekly accuracy, weakest systems, reviews due. Own data only. */
+/**
+ * Insights (S-19): totals, a useful next session, weekly accuracy, weakest systems, reviews due
+ * and, for one bank, what its imports gave. Own data only.
+ */
 export function InsightsScreen() {
   const { t } = useI18n();
   const [range, setRange] = useState<Range>('');
@@ -182,10 +190,13 @@ export function InsightsScreen() {
       {state.status === 'ready' && (
         <>
           <Totals insights={state.data} />
+          <QuestionFault bank={bank} />
+          <NextSession bank={bank} />
           <Analysis insights={state.data} />
         </>
       )}
       <DueForecast bank={bank} />
+      {bank && <ImportQuality bank={bank} />}
       <HistoryLink bank={bank} />
     </>
   );

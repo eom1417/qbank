@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import {
   Alert,
   Button,
@@ -12,22 +12,16 @@ import {
   Subtitle,
 } from '../../design-system/index.js';
 import { useQuery } from '../../platform/api/use-query.js';
-import { useAction } from '../../platform/forms/use-submit.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
 import { fetchBanks } from '../library/api.js';
 import { GoalCard } from '../reminders/GoalCard.js';
-import { fetchDue, startStudy } from './api.js';
 import { TopicsCard } from './TopicsCard.js';
+import { useDuePlan } from './use-due-plan.js';
 
 /** Today's due questions with why, or what to study instead (FR-15-005, UAT-063). */
 function DueCard({ bankIds }: { bankIds: string[] }) {
   const { t } = useI18n();
-  const navigate = useNavigate();
-  const { state } = useQuery(useCallback(() => fetchDue(bankIds), [bankIds]));
-  const start = useAction(async (count: number) => {
-    const session = await startStudy({ bankIds }, 'due', Math.min(count, 200));
-    void navigate(`/study/sessions/${session.id}`);
-  });
+  const { state, start } = useDuePlan(bankIds);
   if (state.status !== 'ready') return null;
   const due = state.data;
   if (due.count === 0)

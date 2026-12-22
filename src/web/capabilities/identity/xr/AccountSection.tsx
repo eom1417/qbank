@@ -26,6 +26,46 @@ function usePasswordChange() {
   return { current, setCurrent, next, setNext, done, change };
 }
 
+/** The name others see (UI-25), saved to the account when the learner saves it. */
+function NameForm({ saved }: { saved: string }) {
+  const { t } = useI18n();
+  const { updateAccount } = useSession();
+  const [name, setName] = useState(saved);
+  const [done, setDone] = useState(false);
+  const save = useAction(async () => {
+    setDone(false);
+    await updateAccount({ displayName: name.trim() });
+    setDone(true);
+  });
+  const error = save.fieldErrors['displayName'];
+  const unchanged = !name.trim() || name.trim() === saved;
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    void save.run();
+  };
+  return (
+    <form className="x-form" onSubmit={submit} noValidate>
+      <TextField
+        label={t('xr.settings.name')}
+        value={name}
+        error={error && t(error)}
+        onChange={(next) => (setName(next), setDone(false))}
+      />
+      <div className="x-actions">
+        <Button type="submit" disabled={save.busy || unchanged}>
+          {t('settings.save')}
+        </Button>
+        {done && (
+          <InlineStatus tone="quiet" icon={Check}>
+            {t('settings.saved')}
+          </InlineStatus>
+        )}
+        {save.error && <InlineStatus tone="danger">{t(save.error)}</InlineStatus>}
+      </div>
+    </form>
+  );
+}
+
 /** E-mail and password accounts only: the current password, then a new one (UI-25). */
 function PasswordForm() {
   const { t } = useI18n();
@@ -67,7 +107,10 @@ function PasswordForm() {
   );
 }
 
-/** Who is signed in, signing out (accounts only), and the password where there is one. */
+/**
+ * Who is signed in and their name, signing out (accounts only), and the password where there is
+ * one; a Google-only server has none to change (DEC-42).
+ */
 export function AccountSection() {
   const { t } = useI18n();
   const { state, mode, signInMethod, signOut } = useSession();
@@ -75,16 +118,14 @@ export function AccountSection() {
   const { account } = state;
   return (
     <PageSection title={t('xr.settings.account')}>
+      <NameForm saved={account.displayName} />
       <dl className="x-form">
-        <dt className="x-field-label">{t('xr.settings.name')}</dt>
-        <dd>
-          <bdi>{account.displayName}</bdi>
-        </dd>
         <dt className="x-field-label">{t('xr.settings.email')}</dt>
         <dd>
           <bdi>{account.email}</bdi>
         </dd>
       </dl>
+      {signInMethod === 'google' && <p className="x-hint">{t('xr.gaps6.google')}</p>}
       {mode === 'accounts' && (
         <Button icon={LogOut} onClick={() => void signOut()}>
           {t('xr.signOut')}

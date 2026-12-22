@@ -15,16 +15,19 @@ import { useSession } from '../identity/session.js';
 import { fetchDue } from '../study/api.js';
 import { fetchBanks } from '../library/api.js';
 import { fetchRecentImports } from '../sources/api.js';
+import { importOutcome, type ImportOutcome } from './import-outcome.js';
 
 const SEEN_KEY = 'qbank.notices.seen';
 const PERIOD_MS = { daily: 24 * 3600 * 1000, weekly: 7 * 24 * 3600 * 1000 } as const;
 
 /** How an ended import is announced: never success when it was partial (FR-22-003). */
-function importText(stage: string): MessageKey {
-  if (stage === 'needs_review') return 'notice.import.review';
-  if (stage === 'partial_failure') return 'notice.import.partial';
-  return stage === 'failed' ? 'notice.import.failed' : 'notice.import.done';
-}
+const IMPORT_TEXT: Record<ImportOutcome, MessageKey> = {
+  review: 'notice.import.review',
+  partial: 'notice.import.partial',
+  failed: 'notice.import.failed',
+  done: 'notice.import.done',
+};
+const importText = (stage: string) => IMPORT_TEXT[importOutcome(stage)];
 
 /** Due reviews, only when the owner turned reminders on, at most once per period (FR-22-004). */
 function useDueReminder() {

@@ -1,5 +1,3 @@
-import { useState } from 'react';
-import { SupportReportResponse } from '../../../contracts/portability.js';
 import {
   Button,
   Card,
@@ -9,11 +7,10 @@ import {
   Stack,
   Subtitle,
 } from '../../design-system/index.js';
-import { apiRequest } from '../../platform/api/client.js';
-import { useAction } from '../../platform/forms/use-submit.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
 import { useModeCopy } from '../identity/mode-copy.js';
 import { FeedbackCard } from './FeedbackCard.js';
+import { useSupportReport } from './use-support-report.js';
 
 const TOPICS = ['pending', 'due', 'ai', 'import', 'rights', 'privacy'] as const;
 
@@ -21,17 +18,7 @@ const TOPICS = ['pending', 'due', 'ai', 'import', 'rights', 'privacy'] as const;
 function SupportCard() {
   const { t } = useI18n();
   const copy = useModeCopy();
-  const [text, setText] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-  const build = useAction(async () =>
-    setText(
-      JSON.stringify(
-        await apiRequest('GET', '/api/support/report', SupportReportResponse),
-        null,
-        2,
-      ),
-    ),
-  );
+  const { text, copied, build, copy: copyReport } = useSupportReport();
   return (
     <Card>
       <Stack>
@@ -43,10 +30,7 @@ function SupportCard() {
         {text && (
           <>
             <CodeText>{text}</CodeText>
-            <Button
-              variant="ghost"
-              onClick={() => void navigator.clipboard.writeText(text).then(() => setCopied(true))}
-            >
+            <Button variant="ghost" onClick={copyReport}>
               {t(copied ? 'support.copied' : 'support.copy')}
             </Button>
           </>

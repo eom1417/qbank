@@ -1,10 +1,7 @@
-import { useCallback } from 'react';
 import type { RestorePreviewResponse } from '../../../contracts/backup.js';
 import { Alert, ConfirmButton, MutedText, Stack } from '../../design-system/index.js';
-import { useQuery } from '../../platform/api/use-query.js';
-import { useAction } from '../../platform/forms/use-submit.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
-import { previewRestore, restoreBackup } from './api.js';
+import { useRestore } from './use-restore.js';
 
 type Summary = RestorePreviewResponse['now'];
 
@@ -21,12 +18,7 @@ function Counts({ label, counts }: { label: string; counts: Summary }) {
 /** What a restore brings back against what is here now, then two deliberate clicks. */
 export function RestorePanel({ id }: { id: string }) {
   const { t } = useI18n();
-  const { state } = useQuery(useCallback(() => previewRestore(id), [id]));
-  // Everything on screen changed: a fresh load shows the restored install as it is.
-  const restore = useAction(async () => {
-    await restoreBackup(id);
-    window.location.reload();
-  });
+  const { state, restore } = useRestore(id);
   if (state.status === 'loading') return <MutedText>{t('common.loading')}</MutedText>;
   if (state.status === 'error') return <Alert tone="error">{t(state.error)}</Alert>;
   const preview = state.data;
