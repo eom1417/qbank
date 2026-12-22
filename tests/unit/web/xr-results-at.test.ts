@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SessionResponse } from '../../../src/contracts/study.js';
-import { atOf } from '../../../src/web/capabilities/study/StudyWorkspaceScreen.js';
+import { atOf, exitOf } from '../../../src/web/capabilities/study/StudyWorkspaceScreen.js';
 import { openingPosition } from '../../../src/web/capabilities/study/use-tutor.js';
 import { reviewPath } from '../../../src/web/capabilities/study/xr/session-title.js';
 
@@ -24,5 +24,10 @@ describe('opening a result row at its question', () => {
     expect(openingPosition(1, session)).toBe(1);
     expect(openingPosition(null, session)).toBe(4);
     expect(openingPosition(5, session)).toBe(4);
+  });
+
+  it('leaves a finished session to its results and a running one to the sessions list', () => {
+    expect(exitOf('s1', true)).toBe('/study/sessions/s1/summary');
+    expect(exitOf('s1', false)).toBe('/study/history?tab=active');
   });
 });

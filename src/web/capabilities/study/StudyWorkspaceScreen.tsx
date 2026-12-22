@@ -36,8 +36,12 @@ export function ReadingWorkspace(props: {
   );
 }
 
-function Loaded(props: { session: StudySession | Refused | null; reading: Reading }) {
-  const { session, reading } = props;
+/** Where leaving goes: a finished session to its results, a running one to the sessions list. */
+export const exitOf = (id: string, finished: boolean) =>
+  finished ? `/study/sessions/${id}/summary` : '/study/history?tab=active';
+
+function Loaded(props: { id: string; session: StudySession | Refused | null; reading: Reading }) {
+  const { id, session, reading } = props;
   const navigate = useNavigate();
   const filter = useSearchParams()[0].get('filter');
   if (session && 'refused' in session)
@@ -50,7 +54,7 @@ function Loaded(props: { session: StudySession | Refused | null; reading: Readin
     <ReadingWorkspace
       session={session}
       reading={reading}
-      onExit={() => void navigate('/study')}
+      onExit={() => void navigate(exitOf(id, session?.rules.review === true))}
       startFilter={filter ? FILTERS[filter] : undefined}
     />
   );
@@ -64,12 +68,16 @@ interface FlowProps {
 
 function Tutor({ id, at, reading }: FlowProps) {
   const t = useXrText();
-  return <Loaded session={useTutorSession(id, t('save.markFailed'), at)} reading={reading} />;
+  return (
+    <Loaded id={id} session={useTutorSession(id, t('save.markFailed'), at)} reading={reading} />
+  );
 }
 
 function Exam({ id, at, reading }: FlowProps) {
   const t = useXrText();
-  return <Loaded session={useExamSession(id, t('save.markFailed'), at)} reading={reading} />;
+  return (
+    <Loaded id={id} session={useExamSession(id, t('save.markFailed'), at)} reading={reading} />
+  );
 }
 
 /** `?at=<position>`: the question a result row asked to open (S-14); anything else is ignored. */

@@ -10,13 +10,13 @@ import { Button } from '../../../design-system/components/xr/core/Button.js';
 import { Pencil, Play } from '../../../design-system/components/xr/core/icons.js';
 import { bookTitle } from '../../../capabilities/sources/book-title.js';
 import { PageHeader } from '../../../design-system/components/xr/shell/AppShell.js';
-import { QuestionBody } from '../../../design-system/components/xr/study/QuestionBody.js';
 import { useQuery } from '../../../platform/api/use-query.js';
 import { useAction } from '../../../platform/forms/use-submit.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 import { usePrintedNumber } from '../../../platform/i18n/printed-number.js';
-import { Attempts, MyMarks } from './DetailSide.js';
+import { MyMarks } from './DetailSide.js';
+import { QuestionLayout } from './QuestionLayout.js';
 import { readOnlySession } from './read-only-session.js';
 import { Problem } from '../../../capabilities/library/xr/Problem.js';
 
@@ -70,15 +70,11 @@ function Detail({ q }: { q: QuestionResponse }) {
         actions={actions}
       />
       <Problem error={study.error} />
-      <div className="x-split x-split--detail">
-        <div className="x-screen-reading">
-          <QuestionBody session={readOnlySession(q, book, printed)} onOpenMedia={() => undefined} />
-        </div>
-        <aside className="x-side">
-          <MyMarks id={q.id} />
-          <Attempts id={q.id} />
-        </aside>
-      </div>
+      <QuestionLayout
+        id={q.id}
+        session={readOnlySession(q, book, printed)}
+        marks={<MyMarks id={q.id} />}
+      />
     </>
   );
 }
