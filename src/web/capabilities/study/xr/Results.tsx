@@ -103,7 +103,7 @@ function ResultsPage({ session, summary }: Loaded) {
   const { t } = useI18n();
   const f = useXrFormat();
   const columns = useQuestionColumns(session);
-  const title = sessionTitle(t, session.mode, session.kind);
+  const title = sessionTitle(t, session);
   return (
     <>
       <PageHeader

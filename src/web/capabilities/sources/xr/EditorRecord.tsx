@@ -1,3 +1,4 @@
+import { useDates } from '../../../platform/i18n/dates.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 import { useCallback } from 'react';
 import type { ReportView } from '../../../../contracts/review.js';
@@ -41,15 +42,15 @@ export function EditorPictures({ ed }: { ed: Editor }) {
 }
 
 function Report({ report, onResolve }: { report: ReportView; onResolve(): void }) {
-  const { t, locale } = useI18n();
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
+  const { t } = useI18n();
+  const { day } = useDates();
   return (
     <li className="x-issue">
       <p className="x-actions">
         <Badge tone={report.resolved ? 'neutral' : 'warning'}>
           {t(`xr.g5.rep.${report.kind}`)}
         </Badge>
-        <span className="x-hint">{date.format(new Date(report.createdAt))}</span>
+        <span className="x-hint">{day(report.createdAt)}</span>
       </p>
       {report.comment && (
         <p>

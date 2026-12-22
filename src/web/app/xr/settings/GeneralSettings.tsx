@@ -3,7 +3,6 @@ import type { Locale } from '../../../../contracts/identity.js';
 import { Button } from '../../../design-system/components/xr/core/Button.js';
 import { Callout } from '../../../design-system/components/xr/core/Feedback.js';
 import { Accessibility, Smartphone } from '../../../design-system/components/xr/core/icons.js';
-import { Segmented } from '../../../design-system/components/xr/core/Segmented.js';
 import { PageSection } from '../../../design-system/components/xr/shell/AppShell.js';
 import {
   AppearanceFields,
@@ -11,6 +10,7 @@ import {
   SizeStepper,
 } from '../../../design-system/components/xr/study/StudyDialogs.js';
 import { useSession } from '../../../capabilities/identity/session.js';
+import { LanguageFields } from '../../../capabilities/identity/xr/LanguageFields.js';
 import { PairedDevices } from '../../../capabilities/identity/xr/PairedDevices.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 import { useReadingPrefs } from '../XrRoot.js';
@@ -30,28 +30,15 @@ export function AppearanceSettings() {
   );
 }
 
-/** The interface language, shown at once and saved to the account. */
+/** The interface language and typeface, shown at once; the language is saved to the account. */
 export function LanguageSettings() {
-  const { t, locale, setLocale } = useI18n();
+  const { t } = useI18n();
   const { updateAccount } = useSession();
-  const choose = (next: Locale) => {
-    setLocale(next);
-    void updateAccount({ locale: next }).catch(() => undefined);
-  };
+  const save = (locale: Locale) => void updateAccount({ locale }).catch(() => undefined);
   return (
     <PageSection title={t('xr.settings.language')}>
       <div className="x-reading">
-        <span className="x-field-label">{t('xr.settings.language')}</span>
-        <Segmented
-          label={t('xr.settings.language')}
-          stretch={true}
-          value={locale}
-          segments={[
-            { value: 'en', label: 'English' },
-            { value: 'ar', label: 'العربية' },
-          ]}
-          onChange={choose}
-        />
+        <LanguageFields onLocale={save} />
         <p className="x-hint">{t('xr.settings.language.hint')}</p>
       </div>
     </PageSection>

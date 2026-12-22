@@ -122,6 +122,8 @@ export const SessionResponse = z
     id: z.uuid(),
     mode: z.enum(['tutor', 'exam']),
     kind: z.enum(['random', 'new', 'wrong', 'due', 'flagged', 'retry', 'weak', 'smart_mix']),
+    /** The present names of the banks it is over, for its title; none for a retry session. */
+    bankNames: z.array(z.string()),
     /** A Smart Mix session's real composition, never the requested shares (FR-14-002). */
     mix: z
       .object({ new: z.number().int(), weak: z.number().int(), due: z.number().int() })

@@ -58,11 +58,11 @@ describe('share record and results', () => {
       ...{ submittedAt: null, correct: null, total: 10, percent: null, passed: null },
       status: 'active' as const,
     };
-    expect(attemptView(attempt)).toMatchObject({ done: false, score: null, percent: '—', at: AT });
+    expect(attemptView(attempt)).toMatchObject({ done: false, score: null, percent: null, at: AT });
     const done = { ...attempt, status: 'submitted' as const, correct: 7, percent: 70 };
     expect(attemptView({ ...done, submittedAt: '2026-12-02T00:00:00.000Z' })).toMatchObject({
       score: '7/10',
-      percent: '70%',
+      percent: 70,
       at: '2026-12-02T00:00:00.000Z',
     });
   });

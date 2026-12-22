@@ -1,4 +1,4 @@
-import { useNavigate, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { Button } from '../../../design-system/components/xr/core/Button.js';
 import { Callout } from '../../../design-system/components/xr/core/Feedback.js';
 import { Play, TriangleExclamationPoint } from '../../../design-system/components/xr/core/icons.js';
@@ -10,11 +10,14 @@ import { useStudySetup } from '../use-study-setup.js';
 import { KindSection, MixSection, ShapeSection } from './BuilderShape.js';
 import { FocusSection } from './BuilderFocus.js';
 import { SourceSection } from './BuilderSource.js';
-import { mixTotal, rulesKey, type Setup } from './builder-model.js';
+import { useXrFormat } from './format.js';
+import { culpritOf, mixTotal, rulesKey, type Setup } from './builder-model.js';
 
 /** What the live count says: counting, how many, fewer than asked, or none. */
-function CountLines({ available, size }: { available: number | null; size: number }) {
+function CountLines({ setup }: { setup: Setup }) {
   const { t } = useI18n();
+  const { questions } = useXrFormat();
+  const { available, size } = setup;
   if (available === null)
     return (
       <p className="x-rail-count x-tnum" role="status">
@@ -22,11 +25,11 @@ function CountLines({ available, size }: { available: number | null; size: numbe
       </p>
     );
   const fewer = available > 0 && available < size;
-  const none = available === 0;
+  const none = available === 0 && culpritOf(setup) === null;
   return (
     <>
       <p className="x-rail-count x-tnum" role="status">
-        {fill(t('xr.build.available'), { n: available })}
+        {fill(t('xr.build.available'), { n: questions(available) })}
       </p>
       {fewer && <p className="x-hint">{fill(t('xr.build.fewer'), { n: available })}</p>}
       {none && <p className="x-hint">{t('xr.build.none')}</p>}
@@ -44,7 +47,7 @@ function SummaryRail({ setup }: { setup: Setup }) {
   const startKey = setup.mode === 'tutor' ? 'xr.build.start.tutor' : 'xr.build.start.exam';
   return (
     <aside className="x-rail" aria-label={t('xr.build.summary')}>
-      <CountLines available={setup.available} size={setup.size} />
+      <CountLines setup={setup} />
       <p className="x-hint">{fill(t(rulesKey(setup.mode, setup.timing)), { n: setup.amount })}</p>
       {start.error && (
         <Callout icon={TriangleExclamationPoint} tone="warning">
@@ -58,15 +61,18 @@ function SummaryRail({ setup }: { setup: Setup }) {
   );
 }
 
-/** Studying with others: invitations (M43), weekly reviews and monthly assessments (M45–M46). */
-function TogetherLinks() {
+/** Which filter emptied the pool, with a way to remove just that one. */
+function EmptyPool({ setup }: { setup: Setup }) {
   const { t } = useI18n();
-  const navigate = useNavigate();
+  const culprit = culpritOf(setup);
+  if (!culprit) return null;
   return (
-    <>
-      <Button onClick={() => void navigate('/study/invites')}>{t('xr.build.together')}</Button>
-      <Button onClick={() => void navigate('/study/rounds')}>{t('xr.build.rounds')}</Button>
-    </>
+    <Callout icon={TriangleExclamationPoint} tone="warning">
+      <p className="x-callout-line">{fill(t('xr.build.empty'), { name: t(culprit.name) })}</p>
+      <Button size="compact" onClick={culprit.clear}>
+        {t('xr.build.empty.clear')}
+      </Button>
+    </Callout>
   );
 }
 
@@ -77,11 +83,7 @@ export function StudyBuilder() {
   const setup = useStudySetup(params.get('bank'));
   return (
     <>
-      <PageHeader
-        title={t('xr.build.title')}
-        description={t('xr.build.about')}
-        actions={<TogetherLinks />}
-      />
+      <PageHeader title={t('xr.build.title')} description={t('xr.build.about')} />
       <div className="x-split">
         <div>
           <ShapeSection setup={setup} />
@@ -89,6 +91,7 @@ export function StudyBuilder() {
           <FocusSection choices={setup.choices} />
           <KindSection setup={setup} />
           {setup.kind === 'smart_mix' && <MixSection setup={setup} />}
+          <EmptyPool setup={setup} />
         </div>
         <SummaryRail setup={setup} />
       </div>

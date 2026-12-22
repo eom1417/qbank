@@ -7,7 +7,6 @@ import {
   placeChanges,
   placeOf,
   withChapter,
-  withTag,
 } from '../../../src/web/capabilities/review/classification-state.js';
 import { labelsOf } from '../../../src/web/capabilities/review/note-labels.js';
 import { approvalReasons } from '../../../src/web/capabilities/sources/approval.js';
@@ -42,8 +41,8 @@ describe('the editor place: chapter, topic, classifications and difficulty (FR-0
       chapterId: null,
       topicId: null,
     });
-    expect(placeChanges(question, withTag(place, 't1'))).toEqual({ tagIds: [] });
-    expect(placeChanges(question, withTag(withTag(place, 't2'), 't2'))).toEqual({});
+    expect(placeChanges(question, { ...place, tagIds: [] })).toEqual({ tagIds: [] });
+    expect(placeChanges(question, { ...place, tagIds: [...place.tagIds] })).toEqual({});
   });
 
   it('clears the topic when the chapter changes', () => {

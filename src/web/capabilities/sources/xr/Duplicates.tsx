@@ -11,6 +11,7 @@ import { useQuery } from '../../../platform/api/use-query.js';
 import { useAction } from '../../../platform/forms/use-submit.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
+import { bookTitle } from '../book-title.js';
 import { decidePair, fetchPairs } from '../../duplicates/api.js';
 import { fetchBanks } from '../../library/api.js';
 import { diffWords, type DiffWord } from './diff-words.js';
@@ -37,11 +38,13 @@ function Diff({ text, other }: { text: string; other: string }) {
   );
 }
 
-const printed = (side: DuplicatePair['a']) => `${side.number} · ${side.fileName}`;
-
 function Pair({ pair, onDecided }: { pair: DuplicatePair; onDecided(): void }) {
   const { t } = useI18n();
   const { a, b } = pair;
+  const printed = (side: DuplicatePair['a']) => {
+    const number = fill(t('xr.q.no'), { n: side.number });
+    return a.fileName === b.fileName ? number : `${number} · ${bookTitle(side.fileName)}`;
+  };
   const act = useAction(async (decision: Parameters<typeof decidePair>[1]) => {
     await decidePair(pair.id, decision);
     onDecided();

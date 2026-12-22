@@ -8,6 +8,7 @@ import { RotateCcw } from '../../../design-system/components/xr/core/icons.js';
 import { PageSection } from '../../../design-system/components/xr/shell/AppShell.js';
 import { useQuery } from '../../../platform/api/use-query.js';
 import { useAction } from '../../../platform/forms/use-submit.js';
+import { useDates } from '../../../platform/i18n/dates.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 import { fetchBanks } from '../../library/api.js';
 import { startStudy } from '../../study/api.js';
@@ -34,10 +35,10 @@ function useReviewDue(bank: string, dueNow: number) {
 }
 
 function ForecastTable({ days }: { days: readonly Day[] }) {
-  const { t, locale } = useI18n();
-  const weekday = new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' });
+  const { t } = useI18n();
+  const { weekday } = useDates();
   const name = (day: Day, i: number) =>
-    i === 0 ? t('xr.insights.today') : weekday.format(new Date(`${day.date}T00:00:00Z`));
+    i === 0 ? t('xr.insights.today') : weekday(day.date, 'long');
   const cols: Column<Day & { i: number }>[] = [
     { key: 'd', label: t('xr.insights.day'), render: (r) => name(r, r.i) },
     { key: 'n', label: t('xr.insights.due'), numeric: true, render: (r) => r.due },

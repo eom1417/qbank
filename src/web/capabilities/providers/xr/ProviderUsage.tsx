@@ -2,6 +2,7 @@ import type { ProviderView } from '../../../../contracts/providers.js';
 import { Button } from '../../../design-system/components/xr/core/Button.js';
 import { DataTable, type Column } from '../../../design-system/components/xr/core/Data.js';
 import { Badge, ProgressBar } from '../../../design-system/components/xr/core/Feedback.js';
+import { useDates } from '../../../platform/i18n/dates.js';
 import { useI18n, type MessageKey } from '../../../platform/i18n/i18n.js';
 import { useModelTest, useResetCredit } from '../use-provider-tasks.js';
 
@@ -9,12 +10,12 @@ type Model = ProviderView['models'][number];
 
 /** The subscription's usage windows (session, weekly…), when they reset, and reset credits. */
 export function ProviderLimits({ provider }: { provider: ProviderView }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const when = useDates().moment;
   const consume = useResetCredit(provider.instanceId);
   const limits = provider.usageLimits;
   if (!limits || limits.windows.length === 0) return null;
   const credits = limits.resetCredits?.availableCount ?? 0;
-  const when = (iso: string) => new Date(iso).toLocaleString(locale);
   return (
     <div className="x-form">
       <h3 className="x-section-title">{t('providers.limits')}</h3>

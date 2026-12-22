@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 import type { ShareSecretResponse, ShareView } from '../../../../contracts/sharing.js';
 import { Button } from '../../../design-system/components/xr/core/Button.js';
 import {
@@ -16,6 +16,7 @@ import {
 } from '../../../design-system/components/xr/core/icons.js';
 import { PageHeader } from '../../../design-system/components/xr/shell/AppShell.js';
 import { useQuery } from '../../../platform/api/use-query.js';
+import { useDates } from '../../../platform/i18n/dates.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 import { fetchBank } from '../../library/api.js';
 import { Problem } from '../../library/xr/Problem.js';
@@ -29,9 +30,9 @@ import { ShareDrawer } from './ShareDrawer.js';
 type Panel = 'link' | 'agent' | null;
 
 function useShareColumns(onOpen: (share: ShareView) => void): Column<ShareView>[] {
-  const { t, locale } = useI18n();
-  const used = (x: ShareView) =>
-    x.lastUsedAt ? new Date(x.lastUsedAt).toLocaleString(locale) : t('sharing.neverUsed');
+  const { t } = useI18n();
+  const { moment } = useDates();
+  const used = (x: ShareView) => (x.lastUsedAt ? moment(x.lastUsedAt) : t('sharing.neverUsed'));
   return [
     { key: 'name', label: t('sharing.form.name'), render: (x) => <bdi>{x.name}</bdi> },
     { key: 'kind', label: t('xr.channels.kind'), render: (x) => t(`sharing.kind.${x.kind}`) },
@@ -115,7 +116,8 @@ export function XrChannels() {
   const name = useBankName(bankId);
   const { state, reload } = useQuery(useCallback(() => fetchShares(bankId), [bankId]));
   const [panel, setPanel] = useState<Panel>(null);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const asked = useSearchParams()[0].get('share');
+  const [openId, setOpenId] = useState<string | null>(asked);
   const [secret, setSecret] = useState<ShareSecretResponse | null>(null);
   const shares = state.status === 'ready' ? state.data.shares : [];
   const open = shares.find((s) => s.id === openId) ?? null;

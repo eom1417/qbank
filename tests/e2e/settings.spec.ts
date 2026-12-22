@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { sampleBank, signedUp } from './support-api.js';
 import { openSession, startSession } from './support-study.js';
-import { setChecked, t, tEn, x, xEn } from './support-text.js';
+import { t, tEn, x, xEn } from './support-text.js';
 import { signInInUi } from './support.js';
 
 // Journeys 32 and 33: what a person sets follows their account to every browser: appearance,

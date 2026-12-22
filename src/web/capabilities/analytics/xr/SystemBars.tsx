@@ -4,6 +4,7 @@ import { BarList } from '../../../design-system/components/xr/core/Charts.js';
 import { Segmented } from '../../../design-system/components/xr/core/Segmented.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n, type MessageKey } from '../../../platform/i18n/i18n.js';
+import { usePercent } from '../../../platform/i18n/percent.js';
 
 type Level = 'systems' | 'categories';
 type Group = InsightsResponse['systems'][number];
@@ -19,9 +20,10 @@ function nameOf(group: Group, minimum: number, t: (key: MessageKey) => string) {
 /** Accuracy per system or category, weakest first; small groups fold into "Other" (DEC-08). */
 export function SystemBars({ insights, empty }: { insights: Groups; empty?: string }) {
   const { t } = useI18n();
+  const percent = usePercent();
   const [level, setLevel] = useState<Level>('systems');
   const data = insights[level].map((g) => {
-    const rate = g.accuracy.percent === null ? '—' : `${g.accuracy.percent}%`;
+    const rate = percent(g.accuracy.percent);
     return {
       id: g.id ?? g.group,
       label: nameOf(g, insights.groupMinimum, t),

@@ -106,6 +106,10 @@ function useDropStale(
   return dropped;
 }
 
+/** Editions newest first; books without a year last. */
+const newestFirst = <Y extends { year: number | null }>(years: readonly Y[]) =>
+  [...years].sort((a, b) => (b.year ?? 0) - (a.year ?? 0));
+
 /**
  * The study scope's choices on the server-owned cascade (M42, FLT-01, FLT-03): edition years,
  * books, exam years, systems, categories, subtopics and topics, every value and count the
@@ -130,7 +134,7 @@ export function useScopeChoices(bankIds: readonly string[], options: ScopeOption
     ...picks,
     ...useSetters(setPicks),
     books: facets.facets.books,
-    editionYears: facets.facets.editionYears,
+    editionYears: newestFirst(facets.facets.editionYears),
     examYearChoices: facets.facets.examYears,
     tags,
     untaggedOnly,

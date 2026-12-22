@@ -4,7 +4,7 @@ import { fetchBanks } from '../../../capabilities/library/api.js';
 import { fetchGoal } from '../../../capabilities/reminders/api.js';
 import { fetchActiveSessions, fetchInvites } from '../../../capabilities/study/api.js';
 import { fetchRounds } from '../../../capabilities/study/rounds-api.js';
-import { fetchRecentImports } from '../../../capabilities/sources/api.js';
+import { fetchImports, fetchRecentImports } from '../../../capabilities/sources/api.js';
 import { useQuery } from '../../../platform/api/use-query.js';
 
 /** A query's data once it is ready, null before (or on failure: that section stays out). */
@@ -21,7 +21,8 @@ export function useHomeData() {
     goal: ready(useQuery(fetchGoal).state),
     invites: ready(useQuery(fetchInvites).state),
     rounds: ready(useQuery(fetchRounds).state),
-    imports: ready(useQuery(fetchRecentImports).state),
+    imports: ready(useQuery(fetchImports).state),
+    recent: ready(useQuery(fetchRecentImports).state),
     history: ready(useQuery(fetchAllHistory).state),
   };
 }

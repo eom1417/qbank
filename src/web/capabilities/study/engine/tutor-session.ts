@@ -13,6 +13,7 @@ import { finishStudy, pictureUrlOf, reportQuestion } from '../api.js';
 import { useTutor } from '../use-tutor.js';
 import { useSessionAssist } from './assist.js';
 import { useItemHighlightSync } from './item-highlights.js';
+import { usePrintedNumber } from '../../../platform/i18n/printed-number.js';
 import { idle, itemStateOf } from './item-state.js';
 import { useMarks } from './marks.js';
 import { useQuestionNote } from './notes.js';
@@ -25,9 +26,10 @@ export function useItemTools(
   item: ItemResponse | null,
   onSaved: (i: ItemResponse) => void,
 ) {
+  const printed = usePrintedNumber();
   const shaped = useMemo(
-    () => (item ? questionViewOf(sessionId, item, pictureUrlOf(sessionId)) : null),
-    [sessionId, item],
+    () => (item ? questionViewOf(sessionId, item, pictureUrlOf(sessionId), printed) : null),
+    [sessionId, item, printed],
   );
   const position = item?.position ?? -1;
   const highlights = useItemHighlightSync(

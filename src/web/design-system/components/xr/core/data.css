@@ -57,8 +57,10 @@
   font-size: var(--x-t-label);
 }
 
-/* Tables */
+/* Tables. The wrap is what its hidden (screen reader) texts are placed in, so a wide table
+   scrolls inside it and never widens the page. */
 .x-table-wrap {
+  position: relative;
   overflow-x: auto;
 }
 .x-table {

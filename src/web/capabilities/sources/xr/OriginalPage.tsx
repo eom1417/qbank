@@ -3,6 +3,7 @@ import type { SourceListResponse } from '../../../../contracts/sources.js';
 import { EmptyState } from '../../../design-system/components/xr/core/Data.js';
 import { Archive } from '../../../design-system/components/xr/core/icons.js';
 import { fill } from '../../../platform/i18n/fill.js';
+import { bookTitle } from '../book-title.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 
 export type EditorSource = SourceListResponse['sources'][number] | null;
@@ -22,7 +23,7 @@ export function OriginalPage({ q, source }: { q: QuestionResponse; source: Edito
         alt={fill(t('xr.imp.orig.alt'), { page: where, book: source.fileName })}
       />
       <figcaption className="x-hint">
-        <bdi>{`${source.fileName} · ${where}`}</bdi>
+        <bdi>{`${bookTitle(source.fileName)} · ${where}`}</bdi>
       </figcaption>
     </figure>
   );

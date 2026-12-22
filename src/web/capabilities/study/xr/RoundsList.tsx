@@ -77,7 +77,12 @@ function RoundRows({ rounds }: { rounds: readonly RoundSummary[] }) {
             title={roundKindName(kind, t)}
             meta={
               <>
-                <bdi>{r.name}</bdi> · {roundWindow(r, kind, t)} · {length(r, kind)}
+                {rounds.length > 1 && (
+                  <>
+                    <bdi>{r.name}</bdi> ·{' '}
+                  </>
+                )}
+                {roundWindow(r, kind, t)} · {length(r, kind)}
               </>
             }
             aside={<StateBadge mine={mySessionOf(r, kind)} />}
@@ -98,12 +103,12 @@ export function RoundsList(props: { rounds: readonly RoundSummary[]; onChanged()
   const [making, setMaking] = useState(false);
   return (
     <>
+      <RoundRows rounds={props.rounds} />
       <div className="x-actions">
         <Button icon={Plus} onClick={() => setMaking(true)}>
           {t('xrg1.rounds.new')}
         </Button>
       </div>
-      <RoundRows rounds={props.rounds} />
       <RoundForm open={making} onClose={() => setMaking(false)} onMade={props.onChanged} />
     </>
   );

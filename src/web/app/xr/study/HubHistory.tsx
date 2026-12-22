@@ -3,17 +3,17 @@ import type { SessionHistoryResponse } from '../../../../contracts/analytics.js'
 import { DataTable, type Column } from '../../../design-system/components/xr/core/Data.js';
 import { Segmented } from '../../../design-system/components/xr/core/Segmented.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
+import { usePercent } from '../../../platform/i18n/percent.js';
 import { useXrFormat } from '../../../capabilities/study/xr/format.js';
 import { sessionTitle } from '../../../capabilities/study/xr/session-title.js';
 
 type Past = SessionHistoryResponse['sessions'][number];
 type Mode = 'all' | 'tutor' | 'exam';
 type T = ReturnType<typeof useI18n>['t'];
+type Percent = ReturnType<typeof usePercent>;
 type Fmt = ReturnType<typeof useXrFormat>;
 
-const rate = (r: Past['score']) => (r.percent === null ? '—' : `${r.percent}%`);
-
-function historyColumns(t: T, f: Fmt): Column<Past>[] {
+function historyColumns(t: T, f: Fmt, percent: Percent): Column<Past>[] {
   return [
     { key: 'date', label: t('xr.hub.col.date'), render: (s) => f.date(s.createdAt) },
     {
@@ -21,7 +21,7 @@ function historyColumns(t: T, f: Fmt): Column<Past>[] {
       label: t('xr.hub.col.session'),
       render: (s) => (
         <a href={`/study/sessions/${s.id}/summary`}>
-          <bdi>{sessionTitle(t, s.mode, s.kind)}</bdi>
+          <bdi>{sessionTitle(t, s)}</bdi>
         </a>
       ),
     },
@@ -38,12 +38,17 @@ function historyColumns(t: T, f: Fmt): Column<Past>[] {
       secondary: true,
       render: (s) => s.score.whole,
     },
-    { key: 'score', label: t('xr.hub.col.score'), numeric: true, render: (s) => rate(s.score) },
+    {
+      key: 'score',
+      label: t('xr.hub.col.score'),
+      numeric: true,
+      render: (s) => percent(s.score.percent),
+    },
     {
       key: 'acc',
       label: t('xr.hub.col.accuracy'),
       numeric: true,
-      render: (s) => rate(s.accuracy),
+      render: (s) => percent(s.accuracy.percent),
     },
   ];
 }
@@ -52,6 +57,7 @@ function historyColumns(t: T, f: Fmt): Column<Past>[] {
 export function HistoryTable({ sessions }: { sessions: readonly Past[] }) {
   const { t } = useI18n();
   const f = useXrFormat();
+  const percent = usePercent();
   const [mode, setMode] = useState<Mode>('all');
   const shown = sessions.filter((s) => mode === 'all' || s.mode === mode);
   const modes = [
@@ -72,7 +78,7 @@ export function HistoryTable({ sessions }: { sessions: readonly Past[] }) {
       </div>
       <DataTable
         caption={t('xr.hub.history.caption')}
-        columns={historyColumns(t, f)}
+        columns={historyColumns(t, f, percent)}
         rows={shown}
         rowKey={(s) => s.id}
       />

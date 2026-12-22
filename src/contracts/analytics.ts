@@ -66,6 +66,7 @@ export const SessionHistoryResponse = z
           status: z.enum(['active', 'finished']),
           createdAt: z.iso.datetime(),
           bankIds: z.array(z.uuid()),
+          bankNames: z.array(z.string()),
           score: Rate,
           accuracy: Rate,
           seconds: z.number().int(),

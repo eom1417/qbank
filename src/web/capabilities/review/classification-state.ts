@@ -58,9 +58,3 @@ export const withChapter = (place: Place, chapterId: string): Place => ({
   chapterId,
   topicId: '',
 });
-
-/** The tag set with one tag added or taken off. */
-export const withTag = (place: Place, id: string): Place => ({
-  ...place,
-  tagIds: place.tagIds.includes(id) ? place.tagIds.filter((t) => t !== id) : [...place.tagIds, id],
-});

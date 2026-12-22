@@ -12,7 +12,7 @@ import { Play } from '../../../design-system/components/xr/core/icons.js';
 import { PageHeader, PageSection } from '../../../design-system/components/xr/shell/AppShell.js';
 import { fetchSummary } from '../api.js';
 import { fetchRoundChoices, fetchRounds, startRound, updateRoundChoices } from '../rounds-api.js';
-import { percentText } from './format.js';
+import { useXrFormat } from './format.js';
 import { RoundOutcomes } from './RoundOutcomes.js';
 import { EndRound } from './EndRound.js';
 import {
@@ -72,6 +72,7 @@ function Consent({ consent }: { consent: ReturnType<typeof useChoices> }) {
 /** The member's own finished result: private, with the way to every question. */
 function Finished({ sessionId }: { sessionId: string }) {
   const { t } = useI18n();
+  const { percent } = useXrFormat();
   const navigate = useNavigate();
   const { state } = useQuery(useCallback(() => fetchSummary(sessionId), [sessionId]));
   if (state.status !== 'ready') return null;
@@ -81,7 +82,7 @@ function Finished({ sessionId }: { sessionId: string }) {
       <Stats label={t('xr.rounds.mine.label')}>
         <Stat
           label={t('xr.results.score')}
-          value={percentText(s.correct, s.total)}
+          value={percent(s.correct, s.total)}
           detail={fill(t('xr.rounds.ofTotal'), { correct: s.correct, total: s.total })}
         />
       </Stats>

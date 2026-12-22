@@ -22,6 +22,7 @@ import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 import { fetchQuestion } from '../../review/api.js';
 import { fetchSources } from '../api.js';
+import { bookTitle } from '../book-title.js';
 import { EditorFields } from './EditorFields.js';
 import { EditorHistory } from './EditorHistory.js';
 import { EditorIssues } from './EditorIssues.js';
@@ -92,7 +93,7 @@ function Header({ ed, source }: { ed: Editor; source: EditorSource }) {
   return (
     <PageHeader
       title={fill(t('xr.imp.ed.title'), { n: ed.q.number })}
-      description={source ? `${source.fileName} · ${version}` : version}
+      description={source ? `${bookTitle(source.fileName)} · ${version}` : version}
       actions={actions}
     />
   );
@@ -120,9 +121,9 @@ function Editing({ initial, source }: { initial: QuestionResponse; source: Edito
       {ed.q.status === 'needs_review' && <EditorIssues ed={ed} jobs={jobs} />}
       <EditorFields draft={ed.draft} onChange={ed.onDraft} />
       <AnswerImpactNote ed={ed} />
+      <EditorOperations ed={ed} jobs={jobs} source={source} />
       <EditorPlace ed={ed} />
       <EditorPictures ed={ed} />
-      <EditorOperations ed={ed} jobs={jobs} source={source} />
     </div>
   );
   return (

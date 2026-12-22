@@ -15,17 +15,12 @@ import { TextArea, TextField } from '../../../design-system/components/xr/core/I
 import { PageSection, Row, Rows } from '../../../design-system/components/xr/shell/AppShell.js';
 import { useQuery } from '../../../platform/api/use-query.js';
 import { useAction } from '../../../platform/forms/use-submit.js';
+import { useDates } from '../../../platform/i18n/dates.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 import { Problem } from '../../../capabilities/library/xr/Problem.js';
 
 type Mark = { flagged?: boolean; favorite?: boolean };
-
-function useDate() {
-  const { locale } = useI18n();
-  const format = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
-  return (iso: string) => format.format(new Date(iso));
-}
 
 /** The owner's flag and favourite, each saved at once by the server. */
 function MarkSwitches({ id }: { id: string }) {
@@ -59,7 +54,7 @@ const noteMeta = (n: NoteView, date: (iso: string) => string) =>
 /** Notes on the question (the reader's own), newest last, each with its date and labels. */
 export function NoteList({ notes }: { notes: readonly NoteView[] }) {
   const { t } = useI18n();
-  const date = useDate();
+  const date = useDates().day;
   if (notes.length === 0) return null;
   return (
     <Rows label={t('xr.lib.notes')}>
@@ -132,7 +127,7 @@ export function MyMarks({ id }: { id: string }) {
 /** How many times the learner answered it, their level and when it is due again (M11). */
 export function Attempts({ id }: { id: string }) {
   const { t } = useI18n();
-  const date = useDate();
+  const date = useDates().day;
   const { state } = useQuery(useCallback(() => fetchMastery(id), [id]));
   if (state.status !== 'ready') return null;
   const m = state.data;

@@ -2,10 +2,10 @@ import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { Button } from '../../../design-system/components/xr/core/Button.js';
 import { TextField } from '../../../design-system/components/xr/core/Inputs.js';
-import { Segmented } from '../../../design-system/components/xr/core/Segmented.js';
 import { useI18n, type MessageKey } from '../../../platform/i18n/i18n.js';
 import { useOperatorFill } from '../mode-copy.js';
 import { useSession } from '../session.js';
+import { LanguageFields } from './LanguageFields.js';
 
 type Way = 'in' | 'up' | 'reset';
 
@@ -43,26 +43,6 @@ function OtherWays({ current }: { current: Way | null }) {
   );
 }
 
-/** The interface language, chosen before signing in (kept in this browser). */
-function LanguageField() {
-  const { t, locale, setLocale } = useI18n();
-  return (
-    <>
-      <span className="x-field-label">{t('xr.auth.language')}</span>
-      <Segmented
-        label={t('xr.auth.language')}
-        stretch={true}
-        value={locale}
-        segments={[
-          { value: 'en', label: t('xr.auth.lang.en') },
-          { value: 'ar', label: t('xr.auth.lang.ar') },
-        ]}
-        onChange={setLocale}
-      />
-    </>
-  );
-}
-
 /** The narrow public page every way in shares (S-02): brand, title, form, other ways, language. */
 export function AuthFrame(props: { title: string; current: Way | null; children: ReactNode }) {
   const { t } = useI18n();
@@ -73,7 +53,7 @@ export function AuthFrame(props: { title: string; current: Way | null; children:
       {props.children}
       <OtherWays current={props.current} />
       <div className="x-reading">
-        <LanguageField />
+        <LanguageFields />
       </div>
     </main>
   );

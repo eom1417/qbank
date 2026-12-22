@@ -16,7 +16,7 @@ import { useAction } from '../../../platform/forms/use-submit.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n, type MessageKey } from '../../../platform/i18n/i18n.js';
 import { closeFeedback, fetchResets } from '../api.js';
-import { useWhen } from '../../../platform/i18n/use-when.js';
+import { useDates } from '../../../platform/i18n/dates.js';
 import { useResetLink } from '../use-reset-link.js';
 import { openFeedback } from '../view.js';
 import { Loaded } from './Loaded.js';
@@ -53,7 +53,7 @@ function InboxTable<R>(props: {
 /** The link once asked for: shown in full to copy or send, and why it is new if it is. */
 function ResetActions({ item }: { item: ResetRequestItem }) {
   const { t } = useI18n();
-  const when = useWhen();
+  const when = useDates().moment;
   const { made, copied, get, copy, whatsapp } = useResetLink(item);
   // Shown in full only when it is not on the clipboard (no clipboard on plain http, or WhatsApp).
   const shown = made && !copied ? made.link : null;
@@ -85,7 +85,7 @@ function ResetActions({ item }: { item: ResetRequestItem }) {
 /** «Forgot password» requests waiting for the operator to pass the link on by hand (B4). */
 export function ResetsPanel() {
   const { t } = useI18n();
-  const when = useWhen();
+  const when = useDates().moment;
   const { state } = useQuery(fetchResets);
   const columns: Column<ResetRequestItem>[] = [
     {
@@ -142,7 +142,7 @@ function HandledButton({ item, onClosed }: { item: FeedbackItem; onClosed(): voi
 /** Open notes from the site's users, newest first; each is closed once handled. */
 export function FeedbackPanel({ data, reload }: { data: FeedbackListResponse; reload(): void }) {
   const { t } = useI18n();
-  const when = useWhen();
+  const when = useDates().moment;
   const columns: Column<FeedbackItem>[] = [
     {
       key: 'who',

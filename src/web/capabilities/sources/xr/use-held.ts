@@ -3,6 +3,7 @@ import { useQuery } from '../../../platform/api/use-query.js';
 import { fetchBanks } from '../../library/api.js';
 import { approveSafe, fetchQueue } from '../../review/api.js';
 import { fetchSources } from '../api.js';
+import { bookWithYear } from '../book-title.js';
 
 /** A held question with the bank and the book it came from. */
 export interface HeldItem extends ReviewItem {
@@ -15,7 +16,7 @@ const isHeld = (item: ReviewItem) => item.status === 'needs_review';
 
 async function heldOfBank(bankId: string): Promise<HeldItem[]> {
   const [queue, { sources }] = await Promise.all([fetchQueue(bankId), fetchSources(bankId)]);
-  const books = new Map(sources.map((s) => [s.id, s.fileName]));
+  const books = new Map(sources.map((s) => [s.id, bookWithYear(s)]));
   return queue.items
     .filter(isHeld)
     .map((item) => ({ ...item, bankId, book: books.get(item.sourceId) ?? '' }));

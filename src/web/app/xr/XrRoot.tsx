@@ -12,7 +12,6 @@ import { ar } from '../../design-system/components/xr/i18n/ar.js';
 import { en } from '../../design-system/components/xr/i18n/en.js';
 import { XrTextProvider } from '../../design-system/components/xr/i18n/text.js';
 import type { ReadingPrefs } from '../../design-system/components/xr/study/StudyDialogs.js';
-import '../../design-system/tokens/xr/assets.js';
 import { useSession } from '../../capabilities/identity/session.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
 import { changesOf, readingPrefsOf, useXrDocument } from './prefs.js';
@@ -74,9 +73,9 @@ function usePrefsState() {
 
 /** The new experience's frame: its tokens on <html>, its text catalogue, in-app links. */
 export function XrRoot({ children }: { children: ReactNode }) {
-  const { locale } = useI18n();
+  const { locale, arabicFace } = useI18n();
   const prefs = usePrefsState();
-  useXrDocument(prefs.prefs);
+  useXrDocument(prefs.prefs, arabicFace);
   useInAppLinks();
   return (
     <PrefsContext.Provider value={prefs}>

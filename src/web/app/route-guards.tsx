@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { Landing } from '../capabilities/about/xr/Landing.js';
 import { XrPair } from '../capabilities/identity/xr/XrPair.js';
@@ -39,11 +39,11 @@ export function Private({ children }: { children: ReactNode }) {
 export function Public({ children }: { children: ReactNode }) {
   const { state, mode } = useSession();
   const { pathname } = useLocation();
-  const formShown = useRef(false);
+  const [formShown, setFormShown] = useState(false);
   if (state.status === 'loading' || state.status === 'unreachable') return waiting(state.status);
   const away = state.status === 'signed-in' || mode === 'local';
-  if (!away) formShown.current = true;
-  const created = formShown.current && pathname === '/sign-up';
+  if (!away && !formShown) setFormShown(true);
+  const created = formShown && pathname === '/sign-up';
   return away ? <Navigate to={created ? '/welcome' : '/'} replace /> : children;
 }
 

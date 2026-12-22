@@ -96,6 +96,9 @@ export const xrAccountEn = {
   'xr.ai.off': 'Off',
   'xr.ai.manage': 'Manage providers',
   'xr.data.title': 'Data and privacy',
+  'xr.data.kept':
+    'Your data is backed up daily. Original book files are deleted 7 days after their import ends.',
+  'xr.data.originals': 'Original book files are deleted 7 days after their import ends.',
   'xr.data.backedUp': 'Your data is backed up daily. Last backup: {when}.',
   'xr.data.bank': 'Bank to export',
   'xr.data.export': 'Export this bank',
@@ -131,9 +134,12 @@ export const xrAccountEn = {
   'xr.help.a.held.title': 'Why a question is held',
   'xr.help.a.held.body':
     'A missing answer, a missing figure, an unclear boundary or a check that disagrees holds a question until you resolve it in the editor.',
+  'xr.help.a.retention.title': 'Original files are kept 7 days',
+  'xr.help.a.retention.body':
+    'After an import ends, its original file is kept for 7 days so you can reread pages, then deleted. Questions stay.',
   'xr.help.a.sharing.title': 'Sharing a bank',
   'xr.help.a.sharing.body':
-    'Invite people by email to a bank or to chosen book years. They study it read-only with their own private flags. You can revoke access at any time.',
+    'Invite people by email to a bank or to chosen book years. They study it read-only with their own private flags and notes. You can revoke access at any time.',
   'xr.help.a.ai.title': 'AI is optional',
   'xr.help.a.ai.body':
     'Nothing uses AI unless you choose a provider and turn on a capability. Each capability says what it sends. Suggestions are labelled and never applied by themselves.',

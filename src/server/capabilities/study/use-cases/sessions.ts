@@ -15,6 +15,7 @@ import { settleOverdue } from './submission.js';
 import { candidatesFor, mixGroups, smartMix, withSameQuestions } from '../domain/selection.js';
 import { DEFAULT_SHARES } from '../domain/smart-mix.js';
 import type { StudyDeps } from './deps.js';
+import { bankNamer } from './session-banks.js';
 import { libraryOf, stillInvited, studyBooks, studyScopeOf } from './library-scope.js';
 
 /** The scope's eligible questions, from its library, and the learner's own record, read once. */
@@ -98,11 +99,12 @@ export const snapshotOf = (q: PoolQuestion, reason?: Snapshot['reason']): Snapsh
   provenance: q.provenance,
 });
 
-function toSession(row: SessionRow, answered: number): SessionResponse {
+function toSession(row: SessionRow, answered: number, bankNames: string[]): SessionResponse {
   return {
     id: row.id,
     mode: row.mode,
     kind: row.kind,
+    bankNames,
     total: row.size,
     answered,
     position: row.position,
@@ -176,7 +178,8 @@ export async function ownedSession(deps: StudyDeps, actor: Actor, id: string) {
 export async function getSession(deps: StudyDeps, actor: Actor, id: string) {
   const row = await ownedSession(deps, actor, id);
   const counts = await deps.sessions.answeredCounts([row.id]);
-  return toSession(row, counts.get(row.id) ?? 0);
+  const bankNames = await bankNamer(deps, actor)(row);
+  return toSession(row, counts.get(row.id) ?? 0, bankNames);
 }
 
 /** Sessions still open, to carry on from any device (FR-12-008, FR-01-006). */
@@ -185,7 +188,11 @@ export async function activeSessions(deps: StudyDeps, actor: Actor) {
   const open = await Promise.all(all.map((row) => stillInvited(deps, actor, row)));
   const rows = all.filter((_, at) => open[at]);
   const counts = await deps.sessions.answeredCounts(rows.map((row) => row.id));
-  return { sessions: rows.map((row) => toSession(row, counts.get(row.id) ?? 0)) };
+  const namesOf = bankNamer(deps, actor);
+  const sessions = await Promise.all(
+    rows.map(async (row) => toSession(row, counts.get(row.id) ?? 0, await namesOf(row))),
+  );
+  return { sessions };
 }
 
 /** Remembers where the owner is in the session, to come back to the same place. */

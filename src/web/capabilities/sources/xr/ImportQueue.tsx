@@ -12,6 +12,7 @@ import {
   ProgressUnknown,
 } from '../../../design-system/components/xr/core/Feedback.js';
 import { FileUp } from '../../../design-system/components/xr/core/icons.js';
+import { useDates } from '../../../platform/i18n/dates.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n, type MessageKey } from '../../../platform/i18n/i18n.js';
 import { retryImport } from '../api.js';
@@ -65,19 +66,24 @@ function Running({ job }: { job: ImportResponse }) {
   );
 }
 
+/** Before its last page was read, or later: the reason itself is in its report. */
+const failedKey = (job: ImportResponse): MessageKey =>
+  job.pagesDone < job.pagesTotal ? 'xr.imp.q.stoppedReading' : 'xr.imp.q.failed';
+
 /** Where the job is, in words and real numbers; no time estimates (none exist). */
 export function JobProgress({ job }: { job: ImportResponse }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const { clock } = useDates();
   const status = jobStatus(job);
   if (status === 'running') return <Running job={job} />;
   if (status === 'waiting')
     return <>{fill(t('xr.imp.q.waiting'), { n: job.queuePosition ?? 0 })}</>;
   if (status === 'paused') {
-    const time = new Intl.DateTimeFormat(locale, { timeStyle: 'short' });
-    const until = time.format(new Date(job.ai?.resumesAt ?? job.createdAt));
+    const until = clock(job.ai?.resumesAt ?? job.createdAt);
     return <>{fill(t('xr.imp.q.paused'), { time: until })}</>;
   }
-  if (status === 'failed' || status === 'cancelled') return <>{t(`xr.imp.q.${status}`)}</>;
+  if (status === 'failed') return <>{t(failedKey(job))}</>;
+  if (status === 'cancelled') return <>{t('xr.imp.q.cancelled')}</>;
   return <>{fill(t('xr.imp.q.counts'), jobCounts(job))}</>;
 }
 
@@ -100,7 +106,7 @@ function Action({ job, onRetried }: { job: ImportResponse; onRetried(): void }) 
   );
 }
 
-function columns(t: T, date: Intl.DateTimeFormat, reload: () => void): Column<ImportResponse>[] {
+function columns(t: T, day: (iso: string) => string, reload: () => void): Column<ImportResponse>[] {
   return [
     {
       key: 'file',
@@ -117,7 +123,7 @@ function columns(t: T, date: Intl.DateTimeFormat, reload: () => void): Column<Im
       key: 'started',
       label: t('xr.imp.col.started'),
       secondary: true,
-      render: (j) => date.format(new Date(j.createdAt)),
+      render: (j) => day(j.createdAt),
     },
     {
       key: 'act',
@@ -129,14 +135,14 @@ function columns(t: T, date: Intl.DateTimeFormat, reload: () => void): Column<Im
 
 /** Every job with live state from the server; the user can leave the page at any time. */
 export function ImportQueue({ list }: { list: ImportList }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const { day } = useDates();
   if (list.jobs === null) return <ProgressUnknown label={t('xr.imp.loading')} />;
   if (list.jobs.length === 0) return <EmptyState icon={FileUp} title={t('xr.imp.none')} />;
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
   return (
     <DataTable
       caption={t('xr.imp.table')}
-      columns={columns(t, date, list.reload)}
+      columns={columns(t, day, list.reload)}
       rows={list.jobs}
       rowKey={(j) => j.id}
     />

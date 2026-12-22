@@ -12,7 +12,7 @@ describe('laying out stored text for the workspace', () => {
     expect(layoutField(text).blocks).toEqual([
       { kind: 'p', text: 'First line.' },
       { kind: 'p', text: 'Second line here.' },
-      { kind: 'table', head: ['A', 'B'], rows: [['1', '22']], numeric: [] },
+      { kind: 'table', head: ['A', 'B'], rows: [['1', '22']], numeric: [1] },
     ]);
   });
 
@@ -21,6 +21,27 @@ describe('laying out stored text for the workspace', () => {
       { kind: 'p', text: '|x|' },
       { kind: 'p', text: '|y|' },
     ]);
+  });
+});
+
+describe('lists and measured columns', () => {
+  it('shows bulleted lines as one list and still maps its offsets', () => {
+    const stored = 'Why not:\n• A: worse.\n• B: unsafe.';
+    const layout = layoutField(stored);
+    expect(layout.blocks).toEqual([
+      { kind: 'p', text: 'Why not:' },
+      { kind: 'list', items: ['A: worse.', 'B: unsafe.'] },
+    ]);
+    const raw = { start: stored.indexOf('unsafe'), end: stored.indexOf('unsafe') + 6 };
+    const shown = spanToDisplay(layout, raw);
+    expect(shown && spanToRaw(layout, shown)).toEqual(raw);
+  });
+
+  it('aligns columns of values, never names, ranges or limits', () => {
+    const block = layoutField(
+      '|Test|Result|Reference|\n|K|5.9 mmol/L|3.5–5.1 mmol/L|\n|NT|3,850 ng/L|< 125 ng/L|',
+    ).blocks[0];
+    expect(block).toMatchObject({ kind: 'table', numeric: [1] });
   });
 });
 

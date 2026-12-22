@@ -20,6 +20,7 @@ import { QuestionBody } from '../../../design-system/components/xr/study/Questio
 import { useQuery } from '../../../platform/api/use-query.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
+import { usePrintedNumber } from '../../../platform/i18n/printed-number.js';
 import { Attempts, NoteList } from './DetailSide.js';
 import { readOnlyItem } from './read-only-session.js';
 import { SharedGate } from './SharedGate.js';
@@ -49,8 +50,9 @@ function Detail({ bank, item }: { bank: SharedBank; item: ItemResponse }) {
   const { t } = useI18n();
   const id = item.questionId ?? '';
   const study = useSharedStudy(bank.id);
+  const printed = usePrintedNumber();
   const number = item.provenance?.number;
-  const title = number === undefined ? bank.name : `${bank.name} · ${number}`;
+  const title = number === undefined ? bank.name : `${bank.name} · ${printed(number)}`;
   const actions = (
     <Button
       variant="primary"
@@ -61,7 +63,7 @@ function Detail({ bank, item }: { bank: SharedBank; item: ItemResponse }) {
       {t('xr.q.study')}
     </Button>
   );
-  const session = readOnlyItem(item, sharedPictureUrlOf(bank.id, id));
+  const session = readOnlyItem(item, sharedPictureUrlOf(bank.id, id), printed);
   return (
     <>
       <PageHeader

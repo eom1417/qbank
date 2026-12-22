@@ -5,14 +5,15 @@ import {
   TriangleExclamationPoint,
 } from '../../../design-system/components/xr/core/icons.js';
 import { PageSection, Row, Rows } from '../../../design-system/components/xr/shell/AppShell.js';
+import { useDates } from '../../../platform/i18n/dates.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 import { healthLines } from '../health-lines.js';
 import { useHealth } from '../use-health.js';
 
 /** One row per part: an icon and words, never colour alone. */
 function Parts({ health }: { health: HealthResponse }) {
-  const { t, locale } = useI18n();
-  const when = (iso: string) => new Date(iso).toLocaleString(locale);
+  const { t } = useI18n();
+  const when = useDates().moment;
   return (
     <Rows label={t('health.title')}>
       {healthLines(health, t, when).map((line) => {

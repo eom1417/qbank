@@ -3,7 +3,7 @@ import type { xrGaps3En } from './catalog-xr-gaps3-en.js';
 /** Gap G3 in Arabic. */
 export const xrGaps3Ar: Record<keyof typeof xrGaps3En, string> = {
   'xr.g3.examYear': 'سنة الامتحان',
-  'xr.g3.dropped': 'لم تعد الاختيارات أعلاه تتيحها فأُزيلت: {names}.',
+  'xr.g3.dropped': 'أُزيل: {names} — غير موجود في الاختيارات أعلاه.',
   'xr.g3.upTo': 'حتى {n}',
   'xr.g3.shared': 'مشارك معك',
   'xr.g3.sharedBy': 'مشارك من {name} · للقراءة فقط',

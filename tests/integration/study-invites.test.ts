@@ -41,6 +41,12 @@ describe('inviting a person to study (M43)', () => {
     expect((await learner.post(`/api/study/invites/${inviteId}/accept`, {})).statusCode).toBe(400);
     expect((await acceptInvite(learner, inviteId, code)).statusCode).toBe(204);
     const sessionId = await startTutor(learner, bankId, 2);
+    const { name } = (await owner.get(`/api/banks/${bankId}`)).json();
+    expect((await learner.get('/api/study/sessions')).json().sessions).toMatchObject([
+      { id: sessionId, bankNames: [name] },
+    ]);
+    const history = async () => (await learner.get('/api/analytics/sessions')).json().sessions;
+    expect(await history()).toMatchObject([{ id: sessionId, bankNames: [name] }]);
     expect((await itemAt(learner, sessionId, 0)).statusCode).toBe(200);
     expect((await answer(learner, sessionId, 0, ['B'])).statusCode).toBe(200);
     expect((await owner.get(`/api/study/sessions/${sessionId}`)).statusCode).toBe(404);

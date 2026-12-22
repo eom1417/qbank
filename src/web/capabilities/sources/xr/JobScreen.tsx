@@ -7,6 +7,7 @@ import { CircleX, FileUp, WifiOff } from '../../../design-system/components/xr/c
 import { Steps } from '../../../design-system/components/xr/core/Steps.js';
 import { PageHeader, PageSection } from '../../../design-system/components/xr/shell/AppShell.js';
 import { useQuery } from '../../../platform/api/use-query.js';
+import { useDates } from '../../../platform/i18n/dates.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n, type MessageKey } from '../../../platform/i18n/i18n.js';
 import { fetchImport, fetchSources, queueMessage } from '../api.js';
@@ -23,10 +24,14 @@ type T = (key: MessageKey) => string;
 type Source = Awaited<ReturnType<typeof fetchSources>>['sources'][number];
 
 /** How long the original stays (DEC-13, BE-21): its real date, or that it is gone. */
-function retentionLine(job: ImportResponse, source: Source | undefined, t: T, locale: string) {
+function retentionLine(
+  job: ImportResponse,
+  source: Source | undefined,
+  t: T,
+  day: (iso: string) => string,
+) {
   if (!isFinished(job) || !source?.originalExpiresAt) return t('xr.imp.job.keep');
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
-  return fill(t('xr.imp.job.until'), { date: date.format(new Date(source.originalExpiresAt)) });
+  return fill(t('xr.imp.job.until'), { date: day(source.originalExpiresAt) });
 }
 
 /** The job's source, read again once the import ends (its retention date starts then). */
@@ -64,11 +69,12 @@ function QueuePlace({ job }: { job: ImportResponse }) {
 }
 
 function Job({ initial }: { initial: ImportResponse }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const { day } = useDates();
   const [job, setJob, offline] = usePolledImport(initial);
   const source = useSource(job);
   const gone = isFinished(job) && source?.hasOriginal === false;
-  const retention = gone ? t('xr.imp.job.gone') : retentionLine(job, source, t, locale);
+  const retention = gone ? t('xr.imp.job.gone') : retentionLine(job, source, t, day);
   const year = source?.editionYear;
   return (
     <>

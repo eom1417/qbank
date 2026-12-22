@@ -80,7 +80,7 @@ interface Job {
 const ENDED = ['completed', 'needs_review', 'partial_failure', 'failed', 'cancelled'];
 
 /** Waits until the import has ended (the worker reads it in the background). */
-export async function importEnded(page: Page, jobId: string): Promise<Job> {
+async function importEnded(page: Page, jobId: string): Promise<Job> {
   let job: Job = { id: jobId, stage: 'queued' };
   await expect
     .poll(

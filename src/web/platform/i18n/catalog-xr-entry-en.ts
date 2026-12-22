@@ -18,8 +18,7 @@ export const xrEntryEn = {
   'xr.auth.refused': 'Too many attempts. Try again in 15 minutes.',
   'xr.auth.google': 'Continue with Google',
   'xr.auth.language': 'Interface language',
-  'xr.auth.lang.en': 'English',
-  'xr.auth.lang.ar': 'العربية',
+  'xr.auth.arabicFace': 'Arabic typeface',
   'xr.landing.headline': 'Study from your own question books',
   'xr.landing.promise1':
     'Turns the question books you already own into questions you can study, with the book’s own answers and explanations.',

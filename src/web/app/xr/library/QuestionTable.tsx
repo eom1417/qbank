@@ -65,7 +65,7 @@ function ownerColumns({ t, picked, onPick }: ColumnProps) {
     label: <span className="x-sr">{t('xr.qb.select')}</span>,
     render: (r) => (
       <Checkbox
-        label={<span className="x-sr">{r.number}</span>}
+        label={<span className="x-sr">{fill(t('xr.q.no'), { n: r.number })}</span>}
         checked={picked.has(r.id)}
         onChange={() => onPick(r)}
       />
@@ -122,7 +122,11 @@ function columns(props: ColumnProps): Column<BrowseRow>[] {
   return [
     ...(shared ? [] : [owner.pick]),
     excerptColumn(props),
-    { key: 'printed', label: t('xr.qb.no'), render: (r) => <bdi>{r.number}</bdi> },
+    {
+      key: 'printed',
+      label: t('xr.qb.no'),
+      render: (r) => <bdi>{fill(t('xr.q.no'), { n: r.number })}</bdi>,
+    },
     {
       key: 'book',
       label: t('xr.books.book'),

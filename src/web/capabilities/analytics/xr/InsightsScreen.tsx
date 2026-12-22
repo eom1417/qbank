@@ -14,8 +14,10 @@ import { SelectField } from '../../../design-system/components/xr/core/Inputs.js
 import { Segmented } from '../../../design-system/components/xr/core/Segmented.js';
 import { PageHeader, PageSection } from '../../../design-system/components/xr/shell/AppShell.js';
 import { useQuery } from '../../../platform/api/use-query.js';
+import { useDates } from '../../../platform/i18n/dates.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n, type MessageKey } from '../../../platform/i18n/i18n.js';
+import { usePercent } from '../../../platform/i18n/percent.js';
 import { fetchBanks } from '../../library/api.js';
 import { fetchHistory, fetchInsights } from '../api.js';
 import { DueForecast } from './DueForecast.js';
@@ -28,6 +30,7 @@ type T = (key: MessageKey) => string;
 const MIN_ANSWERS = 20;
 
 const listBanks = () => fetchBanks();
+const allSessions = () => fetchHistory('', '');
 
 function Filters(props: {
   range: Range;
@@ -65,8 +68,24 @@ function Filters(props: {
   );
 }
 
+/** The time of every session in the history, whatever the filters (its label says so). */
+function StudyTime() {
+  const { t } = useI18n();
+  const { state } = useQuery(allSessions);
+  const seconds =
+    state.status === 'ready' ? state.data.sessions.reduce((n, s) => n + s.seconds, 0) : null;
+  const minutes = seconds === null ? null : Math.max(1, Math.round(seconds / 60));
+  return (
+    <Stat
+      label={t('xr.insights.studyTime')}
+      value={minutes === null ? '—' : fill(t('xr.insights.minutes'), { n: minutes })}
+    />
+  );
+}
+
 function Totals({ insights }: { insights: InsightsResponse }) {
   const { t } = useI18n();
+  const percent = usePercent();
   const rate = insights.accuracy;
   return (
     <Stats label={t('xr.insights.totals')}>
@@ -77,30 +96,32 @@ function Totals({ insights }: { insights: InsightsResponse }) {
       />
       <Stat
         label={t('xr.insights.accuracy')}
-        value={rate.percent === null ? '—' : `${rate.percent}%`}
+        value={percent(rate.percent)}
         detail={fill(t('xr.insights.accuracy.detail'), { part: rate.part, whole: rate.whole })}
       />
       <Stat label={t('xr.insights.unique')} value={insights.unique} />
+      <StudyTime />
     </Stats>
   );
 }
 
-const trendColumns = (t: T): Column<TrendPoint>[] => [
+const trendColumns = (t: T, percent: (n: number) => string): Column<TrendPoint>[] => [
   { key: 'w', label: t('xr.insights.weekOf'), render: (p) => p.label },
   {
     key: 'v',
     label: t('xr.insights.accuracy'),
     numeric: true,
-    render: (p) => `${Math.round(p.value)}%`,
+    render: (p) => percent(p.value),
   },
   { key: 'n', label: t('xr.insights.answered'), numeric: true, render: (p) => p.n },
 ];
 
 function Trend({ weeks }: { weeks: InsightsResponse['weeks'] }) {
-  const { t, locale } = useI18n();
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
+  const { t } = useI18n();
+  const { calendarDay } = useDates();
+  const percent = usePercent();
   const points = weeks.map((w) => ({
-    label: date.format(new Date(w.weekStart)),
+    label: calendarDay(w.weekStart),
     value: w.accuracy.percent ?? 0,
     n: w.accuracy.whole,
   }));
@@ -119,7 +140,7 @@ function Trend({ weeks }: { weeks: InsightsResponse['weeks'] }) {
         label={t('xr.insights.weekly')}
         points={points}
         describe={describe}
-        columns={trendColumns(t)}
+        columns={trendColumns(t, percent)}
         labels={labels}
       />
       {small > 0 && <p className="x-hint">{fill(t('xr.gaps6.trend.small'), { n: small })}</p>}
@@ -175,7 +196,7 @@ function HistoryLink({ bank }: { bank: string }) {
 }
 
 /**
- * Insights (S-19): totals, a useful next session, weekly accuracy, weakest systems, reviews due
+ * Insights (S-19): totals, weekly accuracy, weakest systems, reviews due, a useful next session
  * and, for one bank, what its imports gave. Own data only.
  */
 export function InsightsScreen() {
@@ -191,11 +212,11 @@ export function InsightsScreen() {
         <>
           <Totals insights={state.data} />
           <QuestionFault bank={bank} />
-          <NextSession bank={bank} />
           <Analysis insights={state.data} />
         </>
       )}
       <DueForecast bank={bank} />
+      <NextSession bank={bank} />
       {bank && <ImportQuality bank={bank} />}
       <HistoryLink bank={bank} />
     </>

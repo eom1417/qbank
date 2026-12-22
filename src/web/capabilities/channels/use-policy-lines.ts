@@ -1,4 +1,5 @@
 import type { ShareKind } from '../../../contracts/sharing.js';
+import { useDates } from '../../platform/i18n/dates.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
 import { policySentences, type AnyPolicy } from './policy-sentences.js';
 
@@ -8,11 +9,7 @@ export function usePolicyLines(
   policy: AnyPolicy,
   chapterNames?: readonly string[],
 ) {
-  const { t, locale } = useI18n();
-  const speaker = {
-    t,
-    date: (iso: string) =>
-      new Date(iso).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' }),
-  };
+  const { t } = useI18n();
+  const speaker = { t, date: useDates().moment };
   return policySentences(kind, policy, speaker, chapterNames);
 }

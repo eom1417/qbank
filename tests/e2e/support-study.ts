@@ -17,7 +17,7 @@ export async function startSession(page: Page, bankIds: string[], mode: Mode, si
   return (await api<Started>(page, 'POST', '/api/study/sessions', body)).id;
 }
 
-export const sessionPath = (mode: Mode, id: string) =>
+const sessionPath = (mode: Mode, id: string) =>
   mode === 'exam' ? `/exam/sessions/${id}` : `/study/sessions/${id}`;
 
 /** Opens a session and waits for its first question. */

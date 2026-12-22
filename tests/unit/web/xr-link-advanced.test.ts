@@ -107,7 +107,7 @@ describe('advanced rules as sentences', () => {
       'Results are deleted after 30 days.',
       'Pass mark: 70%.',
       'Forward only: no going back to a question.',
-      expect.stringMatching(/^Opens Jan 1, 2027/),
+      expect.stringMatching(/^Opens 1 Jan 2027/),
       'Shared by IM Program.',
       'Opens only with the access code given with the link.',
       'An ID (student number) is asked for too.',

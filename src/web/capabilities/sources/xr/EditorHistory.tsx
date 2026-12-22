@@ -1,3 +1,4 @@
+import { useDates } from '../../../platform/i18n/dates.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 import { useCallback } from 'react';
 import type { QuestionVersion } from '../../../../contracts/review.js';
@@ -28,14 +29,14 @@ interface VersionProps {
 }
 
 function Version({ version, previous, current, busy, onRestore }: VersionProps) {
-  const { t, locale } = useI18n();
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
+  const { t } = useI18n();
+  const { moment } = useDates();
   const title = fill(t('xr.g5.hist.version'), { v: version.version });
   return (
     <li className="x-issue">
       <p>
         <strong>{title}</strong>
-        {` · ${originLabel(t, version.origin)} · ${date.format(new Date(version.createdAt))}`}
+        {` · ${originLabel(t, version.origin)} · ${moment(version.createdAt)}`}
       </p>
       <WordDiff
         before={previous ? versionText(previous) : ''}
@@ -67,6 +68,7 @@ export function EditorHistory({ ed }: { ed: Editor }) {
   );
   if (state.status !== 'ready') return null;
   const { versions } = state.data;
+  if (versions.length === 0) return null;
   return (
     <PageSection title={t('xr.g5.hist.title')}>
       <ul className="x-issues">

@@ -8,16 +8,17 @@ import { Ellipsis } from '../../../design-system/components/xr/core/icons.js';
 import { SelectField } from '../../../design-system/components/xr/core/Inputs.js';
 import { Menu } from '../../../design-system/components/xr/core/Menu.js';
 import { useAction } from '../../../platform/forms/use-submit.js';
+import { useDates } from '../../../platform/i18n/dates.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 import { deleteOriginal, saveEditionYear } from '../../sources/api.js';
+import { bookTitle } from '../../sources/book-title.js';
 import { Problem } from './Problem.js';
 
 type Book = SourceListResponse['sources'][number];
 type T = ReturnType<typeof useI18n>['t'];
 
 const NO_YEAR = 'none';
-const bookTitle = (b: Book) => b.fileName.replace(/\.pdf$/i, '');
 
 /** "Original available until 28 Dec", "Original kept" or "Original deleted" (DEC-13, BE-21). */
 function retentionLine(book: Book, t: T, date: (iso: string) => string) {
@@ -125,7 +126,7 @@ function bookColumns({ t, date, onDelete, onSaved }: ColumnProps): Column<Book>[
     <Badge tone={b.hasOriginal ? 'accent' : 'neutral'}>{retentionLine(b, t, date)}</Badge>
   );
   return [
-    { key: 'title', label: t('xr.books.book'), render: (b) => <bdi>{bookTitle(b)}</bdi> },
+    { key: 'title', label: t('xr.books.book'), render: (b) => <bdi>{bookTitle(b.fileName)}</bdi> },
     {
       key: 'year',
       label: t('xr.books.edition'),
@@ -149,9 +150,8 @@ function bookColumns({ t, date, onDelete, onSaved }: ColumnProps): Column<Book>[
 
 /** Books of a bank with edition years (editable) and the original-retention line (S-06). */
 export function BankBooks({ books, onChange }: { books: readonly Book[]; onChange(): void }) {
-  const { t, locale } = useI18n();
-  const format = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
-  const date = (iso: string) => format.format(new Date(iso));
+  const { t } = useI18n();
+  const date = useDates().day;
   const [deleting, setDeleting] = useState<Book | null>(null);
   const shown = books.filter((b) => b.sourceType !== 'answer_key');
   return (

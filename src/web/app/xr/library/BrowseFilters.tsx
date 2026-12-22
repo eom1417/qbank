@@ -7,6 +7,11 @@ import { Chips } from '../../../design-system/components/xr/core/Chips.js';
 import { SearchField } from '../../../design-system/components/xr/core/Fields.js';
 import { SelectField } from '../../../design-system/components/xr/core/Inputs.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
+import {
+  chooseClassification,
+  chosenClassification,
+  classificationsOf,
+} from './classification-choice.js';
 
 type T = ReturnType<typeof useI18n>['t'];
 
@@ -43,7 +48,24 @@ function optionsFor(t: T, banks: readonly BankResponse[]) {
   };
 }
 
-function Selects({ filter, onFilter, banks, fixedBank, shared }: Props) {
+/** One classification of any level; several are picked under "More filters". */
+function ClassificationSelect({ choices }: { choices: Choices }) {
+  const { t } = useI18n();
+  const options = [
+    { value: '', label: t('xr.qb.anyClassification') },
+    ...classificationsOf(choices).map((c) => ({ value: c.id, label: c.name })),
+  ];
+  return (
+    <SelectField
+      label={t('xr.qb.classification')}
+      value={chosenClassification(choices)}
+      options={options}
+      onChange={(id) => chooseClassification(choices, id)}
+    />
+  );
+}
+
+function Selects({ filter, onFilter, choices, banks, fixedBank, shared }: Props) {
   const { t } = useI18n();
   const set = (patch: Partial<BrowseFilter>) => onFilter({ ...filter, ...patch });
   const options = optionsFor(t, banks);
@@ -57,6 +79,7 @@ function Selects({ filter, onFilter, banks, fixedBank, shared }: Props) {
           onChange={(bankId) => set({ bankId })}
         />
       )}
+      <ClassificationSelect choices={choices} />
       {!shared && (
         <SelectField
           label={t('xr.qb.status')}
@@ -104,8 +127,13 @@ export function BrowseFilters(props: Props) {
         selected={filter.marks}
         onChange={(next) => onFilter({ ...filter, marks: next })}
       />
-      <BookChips choices={props.choices} />
-      <FocusFields choices={props.choices} />
+      <details>
+        <summary className="x-field-label">{t('xr.qb.more')}</summary>
+        <div className="x-form">
+          <BookChips choices={props.choices} />
+          <FocusFields choices={props.choices} />
+        </div>
+      </details>
       <DroppedNote choices={props.choices} />
     </div>
   );
