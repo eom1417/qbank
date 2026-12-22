@@ -10,7 +10,7 @@ import { Home, Private, Public } from './route-guards.js';
 import { Landing } from '../capabilities/about/xr/Landing.js';
 import { XrLegal } from '../capabilities/about/xr/XrLegal.js';
 import { InsightsScreen } from '../capabilities/analytics/xr/InsightsScreen.js';
-import { ChannelsScreen } from '../capabilities/channels/ChannelsScreen.js';
+import { XrChannels } from '../capabilities/channels/xr/XrChannels.js';
 import { OutboxScreen } from '../capabilities/devtools/OutboxScreen.js';
 import { XrHelpScreen } from '../capabilities/help/xr/HelpScreen.js';
 import { PasswordOnly } from '../capabilities/identity/PasswordOnly.js';
@@ -20,9 +20,9 @@ import { XrSignUp } from '../capabilities/identity/xr/XrSignUp.js';
 import { Classification } from '../capabilities/library/xr/classification/Classification.js';
 import { LibraryIndex } from '../capabilities/library/xr/LibraryIndex.js';
 import { XrOperator } from '../capabilities/operator/xr/XrOperator.js';
-import { ExportScreen } from '../capabilities/portability/ExportScreen.js';
-import { ProvidersScreen } from '../capabilities/providers/ProvidersScreen.js';
-import { TopicCardsScreen } from '../capabilities/review/TopicCardsScreen.js';
+import { XrExport } from '../capabilities/portability/xr/XrExport.js';
+import { XrProviders } from '../capabilities/providers/xr/XrProviders.js';
+import { XrTopicCards } from '../capabilities/review/xr/XrTopicCards.js';
 import { EditorScreen } from '../capabilities/sources/xr/EditorScreen.js';
 import { ImportCenter } from '../capabilities/sources/xr/ImportCenter.js';
 import { JobScreen } from '../capabilities/sources/xr/JobScreen.js';
@@ -80,9 +80,9 @@ const libraryRoutes: RouteObject[] = [
   own('/questions/:id', <QuestionDetail />),
   own('/questions/:id/edit', <EditorScreen />),
   own('/sharing', <SharingScreen />),
-  own('/banks/:bankId/channels', <ChannelsScreen />),
-  own('/banks/:bankId/topics', <TopicCardsScreen />),
-  own('/banks/:bankId/export', <ExportScreen />),
+  own('/banks/:bankId/channels', <XrChannels />),
+  own('/banks/:bankId/topics', <XrTopicCards />),
+  own('/banks/:bankId/export', <XrExport />),
   moved('/banks/:bankId', '/library/:bankId'),
   moved('/questions/:id/read', '/questions/:id'),
   moved('/banks/:bankId/review', '/imports/quality'),
@@ -96,7 +96,7 @@ const accountRoutes: RouteObject[] = [
   own('/imports/:id', <JobScreen />),
   own('/analytics', <InsightsScreen />),
   own('/settings', <XrSettings />),
-  own('/settings/providers', <ProvidersScreen />),
+  own('/settings/providers', <XrProviders />),
   own('/operator', <XrOperator />),
   own('/welcome', <Welcome />),
   { path: '/help', element: <XrHelpScreen /> },
