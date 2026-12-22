@@ -4,7 +4,7 @@ import { isId } from '../../../platform/ids.js';
 import type { Actor } from '../../identity/index.js';
 import { canChange, isCorrect, secondsLeft } from '../../exam-rules/index.js';
 import type { StudyDeps } from './deps.js';
-import { itemAt, refuseEliminated, toItem } from './items.js';
+import { changeableNow, itemAt, refuseEliminated, toItem } from './items.js';
 import { ownedSession } from './sessions.js';
 import { submitSession } from './submission.js';
 
@@ -37,7 +37,7 @@ export async function examState(
       position: item.position,
       answered: (item.chosen ?? []).length > 0,
       flagged: item.flagged,
-      changeable: canChange(session, item, session.position, now),
+      changeable: item.voided_at === null && canChange(session, item, session.position, now),
     })),
   };
 }
@@ -72,8 +72,7 @@ export async function saveChoice(
   const { session, item } = view;
   if (session.mode !== 'exam') throw new AppError('validation_failed', { mode: 'invalid_value' });
   if (session.status !== 'active') throw new AppError('exam_ended');
-  if (!canChange(session, item, session.position, deps.clock.now()))
-    throw new AppError('question_locked');
+  if (!changeableNow(deps, session, item)) throw new AppError('question_locked');
   const letters = new Set(
     (item.snapshot as { options: { letter: string }[] }).options.map((o) => o.letter),
   );

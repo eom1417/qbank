@@ -17,6 +17,7 @@ import { dueToday, questionMastery, topicPriorities } from '../use-cases/plan.js
 import { registerAnalyticsRoutes } from './analytics-routes.js';
 import { registerInviteRoutes } from './invite-routes.js';
 import { registerRoundRoutes } from './round-routes.js';
+import { registerItemNoteRoutes } from './item-note-routes.js';
 import { registerStudyToolRoutes } from './study-tools-routes.js';
 import {
   answerImpact,
@@ -189,4 +190,5 @@ export function registerStudyRoutes(
   registerInviteRoutes(app, deps, requireActor);
   registerRoundRoutes(app, deps, requireActor);
   registerStudyToolRoutes(app, deps, requireActor);
+  registerItemNoteRoutes(app, deps, requireActor);
 }

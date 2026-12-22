@@ -6,7 +6,7 @@ import { fill } from '../../platform/i18n/fill.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
 import { RoundChoicesFields } from './RoundChoicesFields.js';
 import { fetchMonthlyHistory, fetchWeeklyReview } from './rounds-api.js';
-import { useMonthlyCompare } from './use-monthly-compare.js';
+import { useRoundCompare } from './use-round-compare.js';
 
 /** The week's shared review: how the members did per question, no names (M45). */
 function WeeklyResults({ roundId }: { roundId: string }) {
@@ -55,7 +55,7 @@ function MonthlyResults({ roundId }: { roundId: string }) {
 
 /** This month's scores beside those of members who also agreed to compare, no names (M51). */
 function MonthlyCompare({ roundId }: { roundId: string }) {
-  const lines = useMonthlyCompare(roundId);
+  const lines = useRoundCompare(roundId);
   return (
     lines && (
       <Stack>

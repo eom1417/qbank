@@ -27,7 +27,8 @@ import { detectDuplicates } from './use-cases/duplicates.js';
 import type { ImportedQuestion } from './domain/imported.js';
 export { copyKeyOf } from './domain/similarity.js';
 import type { Place } from './adapters/question-writes.js';
-import { createNoteRepository } from './adapters/note-repository.js';
+import { createNoteRepository, type NoteRepository } from './adapters/note-repository.js';
+import { toNote } from './use-cases/notes.js';
 import { createReportRepository } from './adapters/report-repository.js';
 import { createReviewRepository } from './adapters/review-repository.js';
 import { newId } from '../../platform/ids.js';
@@ -110,6 +111,26 @@ function questionDeps(settings: QuestionsSettings) {
 
 type Deps = ReturnType<typeof questionDeps>;
 
+/** An account's own notes on one question as the contract shows them; never anyone else's. */
+const ownNotes = (notes: NoteRepository) => ({
+  list: async (ownerId: string, questionId: string) =>
+    (await notes.notesOf(ownerId, questionId)).map(toNote),
+  add: notes.addNote,
+  change: notes.changeNote,
+  remove: notes.deleteNote,
+});
+
+/** What a learner keeps on the questions they study: marks, reports and their own notes. */
+function learnerTools(db: Db) {
+  return {
+    marksOf: createMarkRepository(db).marksOf,
+    setMark: createMarkRepository(db).setMark,
+    addReport: createReportRepository(db).addReport,
+    /** Each account's own private notes on a question it studies (FR-09-009, BE-1). */
+    ownNotes: ownNotes(createNoteRepository(db)),
+  };
+}
+
 /** What study, analytics and portability read and write through (M9–M13). */
 function sharedInterface(settings: QuestionsSettings, deps: Deps) {
   const portability = createPortability(settings.db, newId);
@@ -124,9 +145,6 @@ function sharedInterface(settings: QuestionsSettings, deps: Deps) {
     /** Pictures of these questions by placement, with their shared cases (M34). */
     placedPicturesOf: (ownerId: string, questionIds: readonly string[]) =>
       placedPicturesById(settings.db, ownerId, questionIds),
-    marksOf: createMarkRepository(settings.db).marksOf,
-    setMark: createMarkRepository(settings.db).setMark,
-    addReport: createReportRepository(settings.db).addReport,
     ...createInsights(settings.db),
     questionsOfBank: portability.questionsOfBank,
     extrasOf: portability.extrasOf,
@@ -203,6 +221,7 @@ export function createQuestions(settings: QuestionsSettings) {
     ...sharedInterface(settings, deps),
     /** The question browser's matches, then one page's details (S-07). */
     ...createBrowse(settings.db),
+    ...learnerTools(settings.db),
     ...deps.media,
     /**
      * The review editor's re-assembly (Q26) as one change: the owner's edit as a new version, the

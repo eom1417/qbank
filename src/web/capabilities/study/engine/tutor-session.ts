@@ -36,7 +36,7 @@ export function useItemTools(
     !!item?.solution,
   );
   const marks = useMarks(sessionId, item, onSaved);
-  const note = useQuestionNote(item?.questionId ?? null);
+  const note = useQuestionNote(sessionId, position, item?.questionId ?? null);
   const assist = useSessionAssist(sessionId, position);
   const [reported, setReported] = useState<Record<number, boolean>>({});
   const report = (kind: string, detail: string) => {

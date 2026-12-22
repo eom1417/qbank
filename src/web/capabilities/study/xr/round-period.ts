@@ -8,7 +8,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * of the next, both at 00:00 UTC.
  */
 export function periodEnd(kind: RoundKind, period: string): number {
-  if (kind === 'weekly') return Date.parse(`${period}T00:00:00Z`) + 7 * DAY_MS;
+  if (kind !== 'monthly') return Date.parse(`${period}T00:00:00Z`) + 7 * DAY_MS;
   const [year = 0, month = 1] = period.split('-').map(Number);
   return Date.UTC(year, month, 1);
 }

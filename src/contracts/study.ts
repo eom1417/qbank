@@ -184,6 +184,8 @@ export const ItemResponse = z
     changeable: z.boolean(),
     /** Options the learner struck out on this item, by letter (STU-05). */
     eliminated: z.array(z.string()),
+    /** D4: the question was withdrawn while the session was unfinished; it does not count. */
+    voided: z.boolean().optional(),
   })
   .strict();
 export type ItemResponse = z.infer<typeof ItemResponse>;
@@ -215,6 +217,8 @@ export const SummaryItem = z
     printed: z.number().int().nullable(),
     flagged: z.boolean(),
     seconds: z.number().int().nullable(),
+    /** D4: withdrawn while unfinished; left out of the total and the skipped count. */
+    voided: z.boolean().optional(),
   })
   .strict();
 export type SummaryItem = z.infer<typeof SummaryItem>;

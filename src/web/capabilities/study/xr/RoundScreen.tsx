@@ -14,7 +14,14 @@ import { fetchSummary } from '../api.js';
 import { fetchRoundChoices, fetchRounds, startRound, updateRoundChoices } from '../rounds-api.js';
 import { percentText } from './format.js';
 import { RoundOutcomes } from './RoundOutcomes.js';
-import { roundKindName, roundWindow, useRoundLength } from './RoundsList.js';
+import { EndRound } from './EndRound.js';
+import {
+  mySessionOf,
+  ROUND_KINDS,
+  roundKindName,
+  roundWindow,
+  useRoundLength,
+} from './RoundsList.js';
 import { Problem } from '../../library/xr/Problem.js';
 import { Missing, Waiting } from './ScreenState.js';
 
@@ -44,7 +51,7 @@ function Consent({ consent }: { consent: ReturnType<typeof useChoices> }) {
       <div className="x-form">
         <Switch
           label={t('xr.rounds.shareFlags')}
-          hint={t('xr.rounds.shareFlags.hint')}
+          hint={t('xrg1.rounds.shareFlags.hint')}
           checked={choices.shareFlags}
           disabled={save.busy}
           onChange={(shareFlags) => void save.run({ shareFlags })}
@@ -89,18 +96,24 @@ function Finished({ sessionId }: { sessionId: string }) {
 function MyResult({ round, kind }: { round: RoundSummary; kind: RoundKind }) {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const mine = round[kind];
+  const mine = mySessionOf(round, kind);
   const open = useAction(async () => {
     const session = mine ? { id: mine.sessionId } : await startRound(round.id, kind);
     void navigate(pathOf(kind, session.id));
   });
   if (mine?.finished) return <Finished sessionId={mine.sessionId} />;
+  /** A weekly set is what members share (DEC-67): none yet is a state, not a failure. */
+  const nothingShared = open.error === 'error.not_enough_questions' && kind !== 'monthly';
   return (
     <div className="x-actions">
       <Button variant="primary" icon={Play} disabled={open.busy} onClick={() => void open.run()}>
         {t(mine ? 'xr.rounds.resume' : 'xr.rounds.start')}
       </Button>
-      <Problem error={open.error} />
+      {nothingShared ? (
+        <p className="x-hint">{t('xrg1.rounds.empty')}</p>
+      ) : (
+        <Problem error={open.error} />
+      )}
     </div>
   );
 }
@@ -110,11 +123,13 @@ function Round({ round, kind }: { round: RoundSummary; kind: RoundKind }) {
   const length = useRoundLength();
   const consent = useChoices(round.id);
   const rules = t(kind === 'weekly' ? 'xr.rounds.rules.tutor' : 'xr.rounds.rules.exam');
+  const description = `${round.name} · ${roundWindow(round, kind, t)} · ${length(round, kind)} · ${rules}`;
   return (
     <>
       <PageHeader
         title={roundKindName(kind, t)}
-        description={`${round.name} · ${roundWindow(round, kind, t)} · ${length(round, kind)} · ${rules}`}
+        description={description}
+        actions={round.mine && <EndRound roundId={round.id} />}
       />
       <MyResult round={round} kind={kind} />
       <Consent consent={consent} />
@@ -128,9 +143,12 @@ function Round({ round, kind }: { round: RoundSummary; kind: RoundKind }) {
   );
 }
 
-const KINDS: readonly string[] = ['weekly', 'monthly'];
+const KINDS: readonly string[] = ROUND_KINDS;
 
-/** A weekly review or monthly assessment (DEC-53): consent first, results private. */
+/**
+ * A weekly review, weekly exam or monthly assessment (DEC-53, DEC-67): consent first, results
+ * private.
+ */
 export function RoundScreen() {
   const { id = '', kind = '' } = useParams();
   const { state } = useQuery(fetchRounds);

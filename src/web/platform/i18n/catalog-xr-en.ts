@@ -6,6 +6,7 @@ import { xrLibraryEn } from './catalog-xr-library-en.js';
 import { xrEntryEn } from './catalog-xr-entry-en.js';
 import { xrAccountEn } from './catalog-xr-account-en.js';
 import { xrStudyAreaEn } from './catalog-xr-studyarea-en.js';
+import { xrGaps1En } from './catalog-xr-gaps1-en.js';
 import { xrGaps2En } from './catalog-xr-gaps2-en.js';
 import { xrGaps3En } from './catalog-xr-gaps3-en.js';
 import { xrGaps4En } from './catalog-xr-gaps4-en.js';
@@ -33,6 +34,7 @@ export const xrEn = {
   ...xrEntryEn,
   ...xrAccountEn,
   ...xrStudyAreaEn,
+  ...xrGaps1En,
   ...xrGaps2En,
   ...xrGaps3En,
   ...xrGaps4En,

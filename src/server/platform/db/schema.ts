@@ -360,6 +360,9 @@ interface StudyItemTable {
   opened_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
   /** Options struck out on this item, by letter (STU-05); never the question's own options. */
   eliminated: ColumnType<string[], string[] | undefined, string[]>;
+  /** D4: voided while its session was unfinished, as its question was withdrawn; and why. */
+  voided_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
+  voided_reason: ColumnType<string | null, string | null | undefined, string | null>;
 }
 
 interface QuestionMarkTable {

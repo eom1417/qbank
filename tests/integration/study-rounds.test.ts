@@ -1,46 +1,35 @@
 import { describe, expect, it } from 'vitest';
 import { registeredBrowser, type createClient } from '../support/client.js';
-import { acceptInvite, invitedLearner } from '../support/invites.js';
 import { useReviewSuite } from '../support/questions.js';
-import { answer, itemAt, startTutor } from '../support/study.js';
+import {
+  answerAll,
+  choose,
+  flagSome,
+  questionIdsOf,
+  roundWithLearner as roundOf,
+  secondLearner as anotherLearner,
+  start,
+} from '../support/rounds.js';
+import { answer, startTutor } from '../support/study.js';
 
-// M45–M46 (DEC-53): an owner's round over a bank, for them and the people they invited. Each
-// week one shared review set (Tutor), each month one assessment (a timed exam), the same for
-// every member, one session each per period. The week's results are counts, never names, and
-// only after one's own session; the month's are one's own only.
+// M45–M46 (DEC-53, DEC-67): an owner's round over a bank, for them and the people they invited.
+// Each week one shared review set (Tutor), each month one assessment (a timed exam), the same for
+// every member, one session each per period. The week's set is the union of the flags members
+// share. The week's results are counts, never names, and only after one's own session; the
+// month's are one's own only.
 
 type Browser = ReturnType<typeof createClient>;
 let now = new Date('2026-12-15T10:00:00Z');
 const suite = useReviewSuite({ clock: { now: () => now } });
 
-async function roundWithLearner(size = 3, count = 4) {
-  const world = await invitedLearner(suite, { count });
-  await acceptInvite(world.learner, world.inviteId, world.code);
-  const created = await world.owner.post('/api/study/rounds', {
-    name: 'Cardio circle',
-    bankIds: [world.bankId],
-    weeklySize: size,
-    monthlySize: 2,
-    monthlyMinutes: 30,
-  });
-  expect(created.statusCode).toBe(201);
-  return { ...world, roundId: created.json().id as string };
-}
+const roundWithLearner = (size = 3, count = 4) => roundOf(suite, size, count);
+const secondLearner = (owner: Browser, bankId: string) => anotherLearner(suite, owner, bankId);
 
-async function secondLearner(owner: Browser, bankId: string) {
-  const { browser, payload } = await registeredBrowser(suite.app());
-  const sent = await owner.post('/api/study/invites', { email: payload.email, bankIds: [bankId] });
-  await acceptInvite(browser, sent.json().id as string, sent.json().code as string);
-  return browser;
-}
-
-const start = (browser: Browser, roundId: string, kind: 'weekly' | 'monthly') =>
-  browser.post(`/api/study/rounds/${roundId}/start`, { kind });
-
-async function answerAll(browser: Browser, sessionId: string, total: number, chosen = 'B') {
-  for (let position = 0; position < total; position += 1)
-    await answer(browser, sessionId, position, [chosen]);
-  await browser.post(`/api/study/sessions/${sessionId}/finish`, {});
+/** The owner shares the flags on the bank's first `n` questions, the week's review set. */
+async function ownerShares(world: { owner: Browser; bankId: string; roundId: string }, n: number) {
+  await choose(world.owner, world.roundId, { shareFlags: true });
+  const positions = Array.from({ length: n }, (_, at) => at);
+  return flagSome(world.owner, world.bankId, 4, positions);
 }
 
 const stemsOf = async (browser: Browser, sessionId: string, total: number) =>
@@ -54,7 +43,9 @@ const stemsOf = async (browser: Browser, sessionId: string, total: number) =>
 
 describe('a weekly shared review (M45)', () => {
   it('gives every member the same questions, one session each this week', async () => {
-    const { owner, learner, roundId } = await roundWithLearner();
+    const world = await roundWithLearner();
+    const { owner, learner, roundId } = world;
+    await ownerShares(world, 3);
     const mine = (await start(owner, roundId, 'weekly')).json();
     const theirs = (await start(learner, roundId, 'weekly')).json();
     expect(mine.total).toBe(3);
@@ -66,7 +57,9 @@ describe('a weekly shared review (M45)', () => {
   });
 
   it('shows counts only after one finished, and only once three members answered', async () => {
-    const { owner, learner, bankId, roundId } = await roundWithLearner(2);
+    const world = await roundWithLearner(2);
+    const { owner, learner, bankId, roundId } = world;
+    await ownerShares(world, 2);
     const review = (browser: Browser) => browser.get(`/api/study/rounds/${roundId}/weekly`);
     const mine = (await start(owner, roundId, 'weekly')).json();
     expect((await review(owner)).json().shown).toBe('finish_first');
@@ -85,7 +78,9 @@ describe('a weekly shared review (M45)', () => {
   });
 
   it('draws a new set next week', async () => {
-    const { owner, roundId } = await roundWithLearner();
+    const world = await roundWithLearner();
+    const { owner, roundId } = world;
+    await ownerShares(world, 1);
     const first = (await start(owner, roundId, 'weekly')).json().id as string;
     now = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
     expect((await start(owner, roundId, 'weekly')).json().id).not.toBe(first);
@@ -130,7 +125,9 @@ describe('who may take part', () => {
 
 describe('a weekly review keeps each member’s answers private (M45)', () => {
   it('hides a question that fewer than three members answered', async () => {
-    const { owner, learner, bankId, roundId } = await roundWithLearner(2);
+    const world = await roundWithLearner(2);
+    const { owner, learner, bankId, roundId } = world;
+    await ownerShares(world, 2);
     await answerAll(owner, (await start(owner, roundId, 'weekly')).json().id, 2);
     await answerAll(learner, (await start(learner, roundId, 'weekly')).json().id, 2, 'A');
     const third = await secondLearner(owner, bankId);
@@ -142,17 +139,6 @@ describe('a weekly review keeps each member’s answers private (M45)', () => {
     expect(shown.questions).toHaveLength(1);
   });
 });
-
-const choose = (browser: Browser, roundId: string, choices: object) =>
-  browser.put(`/api/study/rounds/${roundId}/me`, choices);
-
-const questionIdsOf = async (browser: Browser, sessionId: string, total: number) =>
-  Promise.all(
-    Array.from(
-      { length: total },
-      async (_, position) => (await itemAt(browser, sessionId, position)).json().questionId,
-    ),
-  );
 
 async function submitMonthly(browser: Browser, roundId: string) {
   const exam = (await start(browser, roundId, 'monthly')).json();
@@ -185,13 +171,16 @@ describe('members’ own choices in a round (M51)', () => {
     await learner.put(`/api/study/sessions/${exam}/items/1/flag`, { flagged: true });
     const [, flagged] = await questionIdsOf(learner, exam, 2);
     const weekly = (await start(owner, roundId, 'weekly')).json();
-    expect(await questionIdsOf(owner, weekly.id, 2)).toContain(flagged);
+    expect(weekly.total).toBe(1);
+    expect(await questionIdsOf(owner, weekly.id, 1)).toEqual([flagged]);
     const shown = await owner.get(`/api/study/rounds/${roundId}/weekly`);
     expect(JSON.stringify(shown.json())).not.toContain('flag');
   });
 
   it('shows two members the weekly counts only when both consent', async () => {
-    const { owner, learner, roundId } = await roundWithLearner(2);
+    const world = await roundWithLearner(2);
+    const { owner, learner, roundId } = world;
+    await ownerShares(world, 2);
     const review = async (browser: Browser) =>
       (await browser.get(`/api/study/rounds/${roundId}/weekly`)).json();
     await choose(learner, roundId, { compare: true });

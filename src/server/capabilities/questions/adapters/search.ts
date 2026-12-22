@@ -37,6 +37,7 @@ export function textMatch(eb: Eb, text: string) {
         .selectFrom('question_note as n')
         .select('n.id')
         .whereRef('n.question_id', '=', 'q.id')
+        .whereRef('n.owner_id', '=', 'q.owner_id')
         .where('n.body', 'ilike', pattern),
     ),
     eb.exists(

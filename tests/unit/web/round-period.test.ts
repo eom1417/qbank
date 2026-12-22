@@ -6,6 +6,7 @@ const at = (iso: string) => Date.parse(iso);
 describe("a round's current period closes on the server's calendar (DEC-53)", () => {
   it('a week closes at 00:00 UTC on the Monday after it starts', () => {
     expect(periodEnd('weekly', '2026-12-21')).toBe(at('2026-12-28T00:00:00Z'));
+    expect(periodEnd('weekly_exam', '2026-12-21')).toBe(at('2026-12-28T00:00:00Z'));
   });
 
   it('a month closes on the 1st of the next, across the year end', () => {

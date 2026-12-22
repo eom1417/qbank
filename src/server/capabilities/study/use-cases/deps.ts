@@ -21,6 +21,7 @@ export interface StudyDeps {
     | 'marksOf'
     | 'setMark'
     | 'addReport'
+    | 'ownNotes'
     | 'statusCounts'
     | 'qualityBySource'
     | 'reportedQuestionIds'

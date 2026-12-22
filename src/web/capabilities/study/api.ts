@@ -23,6 +23,7 @@ import {
   InviteListResponse,
 } from '../../../contracts/study-invites.js';
 import { FacetsResponse, type Standing } from '../../../contracts/study-facets.js';
+import { NotesResponse } from '../../../contracts/review.js';
 import { apiRequest } from '../../platform/api/client.js';
 
 const session = (id: string) => `/api/study/sessions/${id}`;
@@ -164,3 +165,10 @@ export const decideInvite = (id: string, decision: 'decline' | 'revoke') =>
 /** Accepts an invitation with the one-time code its owner handed over (M49). */
 export const acceptInvite = (id: string, code: string) =>
   apiRequest('POST', `/api/study/invites/${id}/accept`, z.null(), { code });
+
+/** The account's own private notes on a session item's question, owner or invited (BE-1). */
+export const fetchItemNotes = (id: string, position: number) =>
+  apiRequest('GET', `${session(id)}/items/${position}/notes`, NotesResponse);
+
+export const addItemNote = (id: string, position: number, body: string) =>
+  apiRequest('POST', `${session(id)}/items/${position}/notes`, NotesResponse, { body, labels: [] });

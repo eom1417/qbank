@@ -9,6 +9,7 @@ import { createInviteRepository } from './adapters/invite-repository.js';
 import { createRoundRepository } from './adapters/round-repository.js';
 import { answeredBetween, createSessionRepository } from './adapters/session-repository.js';
 import { createStudyToolsRepository } from './adapters/study-tools-repository.js';
+import { voidOpenItems } from './adapters/voiding.js';
 import { registerStudyRoutes } from './http/routes.js';
 import { resultsReport } from './use-cases/report.js';
 import type { StudyDeps } from './use-cases/deps.js';
@@ -57,6 +58,12 @@ export function createStudy(settings: StudySettings) {
       answeredBetween(settings.db, ownerId, { from, to, bankIds }),
     /** Removes these questions' answers from every session (DEC-20 assumed). */
     forgetQuestions: deps.sessions.forgetQuestions,
+    /**
+     * D4 (CNT-01): voids these withdrawn questions' unanswered items in unfinished sessions; for
+     * the containment batch (WP04-T03), which is not built yet.
+     */
+    voidWithdrawn: (questionIds: readonly string[], reason: string) =>
+      voidOpenItems(settings.db, questionIds, reason, settings.clock.now()),
     /** A readable results report for personal use (FR-18-002, FR-16-011). */
     resultsReport: (
       ownerId: string,

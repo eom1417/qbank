@@ -1,9 +1,13 @@
-import type { CreateRoundRequest, RoundSummary } from '../../../../contracts/study-rounds.js';
+import type {
+  CreateRoundRequest,
+  RoundKind,
+  RoundSummary,
+} from '../../../../contracts/study-rounds.js';
 import { monthKeyOf, weekKeyOf } from '../../../platform/calendar.js';
 import { notFound } from '../../../platform/errors/index.js';
 import { isId } from '../../../platform/ids.js';
 import type { Actor } from '../../identity/index.js';
-import type { RoundRow } from '../adapters/round-repository.js';
+import type { RoundPeriod, RoundRow } from '../adapters/round-repository.js';
 import type { StudyDeps } from './deps.js';
 import { libraryOf } from './library-scope.js';
 
@@ -60,7 +64,13 @@ export async function memberRound(deps: StudyDeps, actor: Actor, id: string) {
 }
 
 /** The periods a round runs in now: this week (its Monday) and this month, UTC. */
-export const periodsOf = (now: Date) => ({ week: weekKeyOf(now), month: monthKeyOf(now) });
+const periodsOf = (now: Date) => ({ week: weekKeyOf(now), month: monthKeyOf(now) });
+
+/** Which period a kind runs in now: the monthly assessment a month, the others a week. */
+export const periodOf = (round: RoundRow, kind: RoundKind, now: Date): RoundPeriod => {
+  const { week, month } = periodsOf(now);
+  return { roundId: round.id, kind, period: kind === 'monthly' ? month : week };
+};
 
 async function mySession(
   deps: StudyDeps,
@@ -90,6 +100,11 @@ async function summaryOf(deps: StudyDeps, actor: Actor, round: RoundRow): Promis
     month,
     weekly: await mySession(deps, actor, { roundId: round.id, kind: 'weekly', period: week }),
     monthly: await mySession(deps, actor, { roundId: round.id, kind: 'monthly', period: month }),
+    weeklyExam: await mySession(deps, actor, {
+      roundId: round.id,
+      kind: 'weekly_exam',
+      period: week,
+    }),
   };
 }
 
