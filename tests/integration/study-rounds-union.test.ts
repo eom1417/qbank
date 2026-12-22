@@ -37,6 +37,20 @@ async function answerWrongly(browser: Browser, bankId: string, size: number, at:
   return at.map((position) => ids[position] as string);
 }
 
+describe('which flags the weekly review takes (RND-01)', () => {
+  it('takes a flag set while studying or in the library, only from who shares it', async () => {
+    const { owner, learner, bankId, roundId } = await roundWithLearner(suite, 3, 4);
+    await choose(owner, roundId, { shareFlags: true });
+    const tutor = await startTutor(owner, bankId, 4);
+    const [first, second] = await questionIdsOf(owner, tutor, 4);
+    await owner.put(`/api/questions/${first}/mark`, { flagged: true });
+    await owner.put(`/api/questions/${second}/mark`, { favorite: true });
+    const theirs = await startTutor(learner, bankId, 4);
+    await learner.put(`/api/study/sessions/${theirs}/items/3/mark`, { flagged: true });
+    expect((await setOf(learner, roundId, 'weekly')).ids).toEqual([first]);
+  });
+});
+
 describe('the weekly review is the union of shared flags (RND-01)', () => {
   it('takes every shared flag once, from each sharing member, and nothing else', async () => {
     const { owner, learner, bankId, roundId } = await roundWithLearner(suite, 3, 6);

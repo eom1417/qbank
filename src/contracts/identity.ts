@@ -109,6 +109,8 @@ export const AppMetaResponse = z
     mode: AppMode,
     operatorName: z.string().nullable(),
     signIn: SignInMethod,
+    /** The largest file this server takes, in megabytes. */
+    maxUploadMb: z.number().int(),
   })
   .strict();
 export type AppMetaResponse = z.infer<typeof AppMetaResponse>;

@@ -26,6 +26,8 @@ interface Session {
   mode: AppMode | null;
   /** Who runs this server (DEC-40), from /api/meta; null on a local install or until known. */
   operatorName: string | null;
+  /** The largest file the server takes; null until known. */
+  maxUploadMb: number | null;
   /**
    * How people sign in here (DEC-42): pairing (local), password, or Google only. Named apart from
    * `signIn()` below; null until the server says.
@@ -141,6 +143,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     state,
     mode: meta?.mode ?? null,
     operatorName: meta?.operatorName ?? null,
+    maxUploadMb: meta?.maxUploadMb ?? null,
     signInMethod: meta?.signIn ?? null,
     isOperator: state.status === 'signed-in' && state.account.isOperator,
     retry,

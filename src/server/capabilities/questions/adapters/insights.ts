@@ -1,7 +1,7 @@
 import { sql } from 'kysely';
 import type { Db } from '../../../platform/db/index.js';
 import { NO_ID } from '../../../platform/ids.js';
-import { classesOf, type ClassScope } from './tag-placement.js';
+import { classesOf, topicNamesOf, type ClassScope } from './tag-placement.js';
 
 const n = (value: string | number | null | undefined) => Number(value ?? 0);
 
@@ -90,6 +90,7 @@ export function createInsights(db: Db) {
     reportedQuestionIds: (ownerId: string) => reportedQuestionIds(db, ownerId),
     /** Each question's systems and main categories, in these banks or these questions (S-19, S-14). */
     classesOf: (ownerId: string, scope: ClassScope) => classesOf(db, ownerId, scope),
+    topicNamesOf: (ownerId: string, questionId: string) => topicNamesOf(db, ownerId, questionId),
   };
 }
 

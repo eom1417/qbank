@@ -8,7 +8,7 @@ import { PageSection } from '../../../design-system/components/xr/shell/AppShell
 import { fill } from '../../../platform/i18n/fill.js';
 import { CapabilitySwitches } from './CapabilitySwitches.js';
 import { Approval, AnswersFor, Destination, EditionYears, TierChoice } from './ConfigureExtras.js';
-import type { Capability, SourceKind } from './import-draft.js';
+import { CAPABILITIES, type Capability, type SourceKind } from './import-draft.js';
 import type { ImportConfig, ImportDraft } from './use-import-draft.js';
 
 interface Props {
@@ -32,6 +32,7 @@ function AiPanel({ draft }: Props) {
       <Callout icon={Sparkles}>{line}</Callout>
       <div className="x-form">
         <CapabilitySwitches
+          of={CAPABILITIES}
           available={ai.provider !== null}
           isOn={(c) => config.capabilities.includes(c)}
           onToggle={toggle}

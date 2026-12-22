@@ -18,6 +18,7 @@ export interface StudyDeps {
     | 'sameAsOf'
     | 'facetsOf'
     | 'classesOf'
+    | 'topicNamesOf'
     | 'marksOf'
     | 'setMark'
     | 'addReport'

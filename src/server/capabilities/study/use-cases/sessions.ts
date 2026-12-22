@@ -12,7 +12,13 @@ import type { PoolQuestion } from '../../questions/index.js';
 import type { SessionRow } from '../adapters/session-repository.js';
 import { deadlineFor, shuffled, type Snapshot } from '../../exam-rules/index.js';
 import { settleOverdue } from './submission.js';
-import { candidatesFor, mixGroups, smartMix, withSameQuestions } from '../domain/selection.js';
+import {
+  candidatesFor,
+  lastLeft,
+  mixGroups,
+  smartMix,
+  withSameQuestions,
+} from '../domain/selection.js';
 import { DEFAULT_SHARES } from '../domain/smart-mix.js';
 import type { StudyDeps } from './deps.js';
 import { bankNamer } from './session-banks.js';
@@ -34,6 +40,10 @@ export async function poolAndHistory(
       })
     : [];
   const history = await deps.sessions.attemptHistory(actor.accountId);
+  if (kind === 'unanswered') {
+    const left = lastLeft(await deps.sessions.leftUnanswered(actor.accountId), history);
+    return { pool: pool.filter((q) => left.has(q.id)), history };
+  }
   const sameAs = await deps.questions.sameAsOf(library, [...history.keys()]);
   return { pool, history: withSameQuestions(pool, history, sameAs) };
 }

@@ -273,6 +273,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     localPeers: config.localPeers,
     publicOrigin: config.allowedOrigins[0] ?? null,
     operator: config.operator,
+    maxUploadMb: Math.floor(config.imports.maxUploadBytes / (1024 * 1024)),
     google: config.google,
   });
   identity.register(app);

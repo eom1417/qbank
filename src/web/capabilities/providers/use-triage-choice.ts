@@ -6,6 +6,13 @@ import { useQuery } from '../../platform/api/use-query.js';
 import { peekProviderState } from './api.js';
 import { presetModels, type TriageQuality } from './triage-presets.js';
 
+/**
+ * What the owner may ask their AI for by hand (DEC-48/54): each off until switched on in
+ * Settings. What an import may use is chosen at that import instead.
+ */
+export const ACTION_CAPABILITIES = ['correction', 'missing-answer', 'explain', 'classify'] as const;
+export type ActionCapability = (typeof ACTION_CAPABILITIES)[number];
+
 /** What the owner chose for the AI triage of an import or a re-check (DEC-33, DEC-04). */
 export interface TriageChoice {
   /** The provider instance; empty means no AI. */
@@ -15,6 +22,7 @@ export interface TriageChoice {
   custom: TriageModels;
   /** What the AI improves beyond organizing the file (DEC-34). */
   enhance: Enhancements;
+  actions: readonly ActionCapability[];
 }
 
 /** The AI a request runs on: instance, models per role, and what it improves. */
@@ -30,7 +38,11 @@ const FIRST_USE: TriageChoice = {
   quality: 'balanced',
   custom: {},
   enhance: DEFAULT_ENHANCEMENTS,
+  actions: [],
 };
+
+/** Whether an action's capability is on in this browser's saved choice. */
+export const actionIsOn = (capability: ActionCapability) => stored().actions.includes(capability);
 
 function stored(): TriageChoice {
   try {

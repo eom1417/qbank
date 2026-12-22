@@ -68,6 +68,20 @@ export function withSameQuestions(
   return merged;
 }
 
+/**
+ * The questions whose last time in a finished session was left unanswered: one answered since
+ * then is no longer among them.
+ */
+export function lastLeft(
+  left: readonly { questionId: string; at: Date }[],
+  history: History,
+): Set<string> {
+  const answeredAt = (id: string) => history.get(id)?.at(-1)?.at.getTime() ?? 0;
+  return new Set(
+    left.filter((l) => l.at.getTime() > answeredAt(l.questionId)).map((l) => l.questionId),
+  );
+}
+
 const stateIn = (history: History, id: string, now: Date) => stateOf(history.get(id) ?? [], now);
 
 /** The questions a session of this kind may draw from, each text once. */

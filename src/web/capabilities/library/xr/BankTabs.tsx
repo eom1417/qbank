@@ -7,14 +7,18 @@ import { Badge } from '../../../design-system/components/xr/core/Feedback.js';
 import {
   FileUp,
   FolderTree,
+  KeyRound,
   Link2,
   Mail,
+  Pencil,
   Share2,
 } from '../../../design-system/components/xr/core/icons.js';
 import { PageSection, Row, Rows } from '../../../design-system/components/xr/shell/AppShell.js';
 import { useQuery } from '../../../platform/api/use-query.js';
+import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 import { fetchShares } from '../../channels/api.js';
+import { fetchQueue } from '../../review/api.js';
 import { fetchFacets, fetchInvites } from '../../study/api.js';
 import { BankChapters } from './BankChapters.js';
 
@@ -83,23 +87,33 @@ export function BankSharing({ bankId }: { bankId: string }) {
               icon={Link2}
               title={<bdi>{x.name}</bdi>}
               aside={<Badge>{t(`xr.share.${x.status}`)}</Badge>}
+              href={`/banks/${bankId}/channels?share=${x.id}`}
             />
           ))}
         </Rows>
       </PageSection>
-      <Button icon={Share2} onClick={() => void navigate('/sharing')}>
-        {t('xr.bank.manageSharing')}
-      </Button>
+      <div className="x-actions">
+        <Button icon={Share2} onClick={() => void navigate('/sharing')}>
+          {t('xr.bank.manageSharing')}
+        </Button>
+        <Button icon={KeyRound} onClick={() => void navigate(`/banks/${bankId}/channels`)}>
+          {t('xr.bank.shares')}
+        </Button>
+      </div>
     </>
   );
 }
 
 type Source = SourceListResponse['sources'][number];
 
-/** Imports into this bank, newest first, each opening its own import page. */
-export function BankActivity({ sources }: { sources: readonly Source[] }) {
+/** Imports into this bank, newest first, then the waiting questions already edited. */
+export function BankActivity(props: { bankId: string; sources: readonly Source[] }) {
   const { t } = useI18n();
-  if (sources.length === 0) return <EmptyState icon={FileUp} title={t('xr.bank.noActivity')} />;
+  const { bankId, sources } = props;
+  const { state } = useQuery(useCallback(() => fetchQueue(bankId), [bankId]));
+  const edited = (readyData(state)?.items ?? []).filter((q) => q.version > 1);
+  if (sources.length + edited.length === 0)
+    return <EmptyState icon={FileUp} title={t('xr.bank.noActivity')} />;
   const newest = [...sources].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return (
     <Rows label={t('xr.bank.tab.activity')}>
@@ -110,6 +124,15 @@ export function BankActivity({ sources }: { sources: readonly Source[] }) {
           title={<bdi>{s.fileName}</bdi>}
           meta={t('xr.bank.importEvent')}
           href={`/imports/${s.latestImport.id}`}
+        />
+      ))}
+      {edited.map((q) => (
+        <Row
+          key={q.id}
+          icon={Pencil}
+          title={<bdi>{q.excerpt}</bdi>}
+          meta={fill(t('xr.bank.edited'), { n: q.version })}
+          href={`/questions/${q.id}/edit`}
         />
       ))}
     </Rows>

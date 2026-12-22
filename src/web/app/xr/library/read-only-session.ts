@@ -1,7 +1,10 @@
 import type { QuestionResponse } from '../../../../contracts/questions.js';
 import type { ItemResponse } from '../../../../contracts/study.js';
 import { mediaSrc } from '../../../capabilities/sources/api.js';
-import { questionViewOf } from '../../../capabilities/study/engine/question-view.js';
+import {
+  questionViewOf,
+  type QuestionWords,
+} from '../../../capabilities/study/engine/question-view.js';
 import { readOnlySession as shown } from '../../../design-system/components/xr/study/read-only.js';
 import type { StudySession } from '../../../design-system/components/xr/study/session.js';
 
@@ -39,6 +42,9 @@ function itemOf(q: QuestionResponse, book: BookLine): ItemResponse {
     examFlag: false,
     changeable: false,
     eliminated: [],
+    topics: [],
+    choose: q.multiSelect ? q.answers.length : 1,
+    casePositions: [],
   };
 }
 
@@ -49,10 +55,10 @@ function itemOf(q: QuestionResponse, book: BookLine): ItemResponse {
 export function readOnlySession(
   q: QuestionResponse,
   book: BookLine & { topics: string[] },
-  printed: (n: number) => string,
+  words: QuestionWords,
 ): StudySession {
   const { topics, ...source } = book;
-  const { view, reveal } = questionViewOf('read', itemOf(q, source), mediaSrc, printed);
+  const { view, reveal } = questionViewOf('read', itemOf(q, source), mediaSrc, words);
   return shown({ ...view, topics }, reveal);
 }
 
@@ -60,8 +66,8 @@ export function readOnlySession(
 export function readOnlyItem(
   item: ItemResponse,
   src: (mediaId: string) => string,
-  printed: (n: number) => string,
+  words: QuestionWords,
 ): StudySession {
-  const { view, reveal } = questionViewOf('read', item, src, printed);
+  const { view, reveal } = questionViewOf('read', item, src, words);
   return shown(view, reveal);
 }

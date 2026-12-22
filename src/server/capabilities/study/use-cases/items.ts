@@ -19,7 +19,7 @@ async function itemAt(deps: StudyDeps, actor: Actor, sessionId: string, position
   const items = await deps.sessions.itemsOf(actor.accountId, session.id);
   const item = items[position];
   if (!item) throw notFound();
-  return { session, item, total: items.length };
+  return { session, item, items };
 }
 
 function changeableNow(deps: StudyDeps, session: SessionRow, item: ItemRow) {
@@ -60,19 +60,33 @@ export function questionPartsOf(snapshot: Snapshot, audience: 'owner' | 'shared'
     stem: snapshot.stem,
     options: snapshot.options,
     multiSelect: snapshot.multiSelect,
+    choose: snapshot.multiSelect ? snapshot.answers.length : 1,
     pictureIds: pictures.pictureIds,
     optionPictureIds: pictures.optionPictureIds,
     case: pictures.case && { text: pictures.case.text, pictures: pictures.case.pictureIds },
   };
 }
 
+/** What the question is about, by name; none once its question is gone. */
+export const topicsOf = async (deps: StudyDeps, library: string, questionId: string | null) =>
+  questionId === null ? [] : deps.questions.topicNamesOf(library, questionId);
+
+const caseTextOf = (snapshot: Snapshot) => snapshot.placed?.case?.text ?? null;
+
+/** Where the session asks about this question's case (Z8), in order; none without a case. */
+function casePositions(items: readonly ItemRow[], snapshot: Snapshot): number[] {
+  const text = caseTextOf(snapshot);
+  if (text === null) return [];
+  return items.filter((i) => caseTextOf(i.snapshot as Snapshot) === text).map((i) => i.position);
+}
+
 /** One question of the session as it was snapshotted, with only what may be seen now. */
 async function toItem(
   deps: StudyDeps,
   actor: Actor,
-  view: { session: SessionRow; item: ItemRow; total: number },
+  view: { session: SessionRow; item: ItemRow; items: readonly ItemRow[] },
 ): Promise<ItemResponse> {
-  const { session, item, total } = view;
+  const { session, item, items } = view;
   const snapshot = item.snapshot as Snapshot;
   const [mark] = item.question_id
     ? await deps.questions.marksOf(actor.accountId, [item.question_id])
@@ -81,7 +95,7 @@ async function toItem(
 
   return {
     position: item.position,
-    total,
+    total: items.length,
     questionId: item.question_id,
     ...questionPartsOf(snapshot, audienceOf(session)),
     flagged: mark?.flagged ?? false,
@@ -94,6 +108,8 @@ async function toItem(
     changeable: changeableNow(deps, session, item),
     eliminated: item.eliminated,
     voided: item.voided_at !== null,
+    topics: await topicsOf(deps, session.library_owner_id ?? actor.accountId, item.question_id),
+    casePositions: casePositions(items, snapshot),
   };
 }
 
@@ -113,7 +129,7 @@ export async function answerItem(
   ref: { sessionId: string; position: number },
   answer: { chosen: string[]; seconds: number },
 ) {
-  const { session, item, total } = await itemAt(deps, actor, ref.sessionId, ref.position);
+  const { session, item, items } = await itemAt(deps, actor, ref.sessionId, ref.position);
   if (session.mode !== 'tutor') throw new AppError('validation_failed', { mode: 'invalid_value' });
   if (item.voided_at !== null) throw new AppError('question_locked');
   const snapshot = item.snapshot as Snapshot;
@@ -134,7 +150,7 @@ export async function answerItem(
   const [saved] = (await deps.sessions.itemsOf(actor.accountId, session.id)).filter(
     (i) => i.position === item.position,
   );
-  return toItem(deps, actor, { session, item: saved ?? item, total });
+  return toItem(deps, actor, { session, item: saved ?? item, items });
 }
 
 /**

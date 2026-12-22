@@ -44,8 +44,17 @@ export const StudyScope = z
   .strict();
 export type StudyScope = z.infer<typeof StudyScope>;
 
-/** Random, never answered, last answered wrong, due again, or flagged (FR-12-002). */
-export const StudyKind = z.enum(['random', 'new', 'wrong', 'due', 'flagged', 'weak', 'smart_mix']);
+/** Random, never answered, last answered wrong, due again, flagged, or left unanswered (FR-12-002). */
+export const StudyKind = z.enum([
+  'random',
+  'new',
+  'wrong',
+  'due',
+  'flagged',
+  'weak',
+  'smart_mix',
+  'unanswered',
+]);
 export type StudyKind = z.infer<typeof StudyKind>;
 
 /** Smart Mix shares in percent: new, weak or wrong, due (FR-14-007; default 50/30/20). */
@@ -121,7 +130,17 @@ export const SessionResponse = z
   .object({
     id: z.uuid(),
     mode: z.enum(['tutor', 'exam']),
-    kind: z.enum(['random', 'new', 'wrong', 'due', 'flagged', 'retry', 'weak', 'smart_mix']),
+    kind: z.enum([
+      'random',
+      'new',
+      'wrong',
+      'due',
+      'flagged',
+      'retry',
+      'weak',
+      'smart_mix',
+      'unanswered',
+    ]),
     /** The present names of the banks it is over, for its title; none for a retry session. */
     bankNames: z.array(z.string()),
     /** A Smart Mix session's real composition, never the requested shares (FR-14-002). */
@@ -188,6 +207,12 @@ export const ItemResponse = z
     eliminated: z.array(z.string()),
     /** D4: the question was withdrawn while the session was unfinished; it does not count. */
     voided: z.boolean().optional(),
+    /** Its classifications by name, systems first. */
+    topics: z.array(z.string()),
+    /** How many options to choose ("Choose 2"): said before the answer, never which. */
+    choose: z.number().int(),
+    /** Where this session asks about the same case, in order; empty without a case. */
+    casePositions: z.array(z.number().int()),
   })
   .strict();
 export type ItemResponse = z.infer<typeof ItemResponse>;
