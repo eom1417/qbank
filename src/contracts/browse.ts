@@ -56,3 +56,13 @@ export const BrowseResponse = z
   .object({ total: z.number().int(), results: z.array(BrowseRow) })
   .strict();
 export type BrowseResponse = z.infer<typeof BrowseResponse>;
+
+/** The browser's bulk mark (S-07): the owner's flag or favourite on up to a page of questions. */
+export const BulkMarkRequest = z
+  .object({
+    questionIds: z.array(z.uuid()).min(1).max(BROWSE_PAGE_MAX),
+    flagged: z.boolean().optional(),
+    favorite: z.boolean().optional(),
+  })
+  .strict();
+export const BulkMarkResponse = z.object({ changed: z.number().int() }).strict();

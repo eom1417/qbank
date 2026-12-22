@@ -104,6 +104,8 @@ describe('question browser rows and history (S-07)', () => {
     expect(found.results[0]?.['tagIds']).toEqual(
       expect.arrayContaining([tag['Cardio'], tag['Valves'], tag['Failure']]),
     );
+    const numbered = await browse(owner, { scope: { bankIds: [bankId] }, q: '1' });
+    expect(numbered.results.map((r) => r['number'])).toEqual([1, 1, 1]);
     const noted = await browse(owner, {
       scope: { bankIds: [bankId], flaggedOnly: true },
       noted: true,
@@ -168,5 +170,27 @@ describe('own marks on a question (S-08)', () => {
     });
     const { browser: stranger } = await registeredBrowser(suite.app());
     expect((await stranger.get(`/api/questions/${a1}/mark`)).statusCode).toBe(404);
+  });
+});
+
+describe('flag chosen questions at once (S-07 bulk bar)', () => {
+  it('flags every chosen question of the owner, and changes nothing when one is not theirs', async () => {
+    const { owner, bankId, a1, b1 } = await library();
+    const reply = await owner.post('/api/questions/marks', {
+      questionIds: [a1, b1],
+      flagged: true,
+    });
+    expect(reply.statusCode).toBe(200);
+    expect(reply.json()).toEqual({ changed: 2 });
+    const flagged = await browse(owner, { scope: { bankIds: [bankId], flaggedOnly: true } });
+    expect(flagged.total).toBe(2);
+    const other = await library();
+    const mixed = await other.owner.post('/api/questions/marks', {
+      questionIds: [other.a1, a1],
+      flagged: true,
+    });
+    expect(mixed.statusCode).toBe(404);
+    const scope = { bankIds: [other.bankId], flaggedOnly: true };
+    expect((await browse(other.owner, { scope })).total).toBe(0);
   });
 });

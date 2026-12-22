@@ -31,7 +31,12 @@ async function browseKeys(db: Db, ownerId: string, filter: BrowseFilter) {
   let query = poolQuery(db, ownerId, filter, metadata)
     .clearSelect()
     .select(['q.id', 'q.status', 'q.source_number', 's.file_name', 's.edition_year']);
-  if (text) query = query.where((eb) => textMatch(eb, text));
+  if (text)
+    query = query.where((eb) =>
+      /^\d{1,6}$/.test(text)
+        ? eb.or([textMatch(eb, text), eb('q.source_number', '=', Number(text))])
+        : textMatch(eb, text),
+    );
   if (filter.noted)
     query = query.where((eb) =>
       eb.exists(
