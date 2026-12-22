@@ -8,6 +8,7 @@ import {
 } from 'react';
 import type { ItemResponse, SessionResponse } from '../../../contracts/study.js';
 import { errorMessageKey } from '../../platform/api/messages.js';
+import type { MessageKey } from '../../platform/i18n/i18n.js';
 import { fetchItem, fetchSession, savePosition, sendAnswer } from './api.js';
 import { saveEliminated } from './tools-api.js';
 import { useStudyAhead } from './use-study-ahead.js';
@@ -40,7 +41,7 @@ export function useTutor(sessionId: string, startAt: number | null = null) {
   const [session, setSession] = useState<SessionResponse | null>(null);
   const [item, setItem] = useState<ItemResponse | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<MessageKey | null>(null);
   const shownAt = useRef(Date.now());
   const wanted = useRef<number | null>(null);
   const ahead = useStudyAhead(sessionId, item);

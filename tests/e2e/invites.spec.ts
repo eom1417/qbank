@@ -101,13 +101,15 @@ test('an invited learner studies the bank read only, with a record of their own 
   await choose(learner, 'A');
   await submitAnswer(learner);
   await finish(learner, 'tutor');
+  await learner.goto('/study/history');
+  await expect(rowOf(learner, t('xr.hub.history.caption'), '%')).toHaveCount(1);
   // The owner's own record has none of it.
   const mine = await api<{ sessions: unknown[] }>(page, 'GET', '/api/study/sessions');
   expect(mine.sessions).toEqual([]);
   await other.context.close();
 });
 
-test('revoking ends the access at once, on screen and on the server; the history stays (M43)', async ({
+test('revoking ends the access at once, on screen and on the server (M43, M51)', async ({
   page,
   browser,
 }) => {
@@ -134,8 +136,7 @@ test('revoking ends the access at once, on screen and on the server; the history
   await expect(learner.getByText(t('xr.g3.accessEnded'))).toBeVisible();
   const start = { scope: { bankIds: [bank.id] }, kind: 'random', size: 1, mode: 'tutor' };
   expect(await statusOf(learner, 'POST', '/api/study/sessions', start)).toBe(404);
-  // What they did stays in their own history.
-  await learner.goto('/study/history');
-  await expect(rowOf(learner, t('xr.hub.history.caption'), '%')).toHaveCount(1);
+  // Their sessions on it end too: no question of the owner's is left open to them.
+  expect(await statusOf(learner, 'GET', `/api/study/sessions/${done}`)).toBe(404);
   await other.context.close();
 });

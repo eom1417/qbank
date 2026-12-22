@@ -12,6 +12,7 @@ import { stateOf, type Attempt, type QuestionState } from '../domain/mastery.js'
 import { accuracy, score, SMALL_SAMPLE } from '../domain/metrics.js';
 import { groupOf, mixGroups } from '../domain/selection.js';
 import type { StudyDeps } from './deps.js';
+import { stillInvited } from './library-scope.js';
 
 /** The banks a figure covers: one of the account's, or all of them (FR-16-008, UAT-066). */
 export async function banksOf(deps: StudyDeps, actor: Actor, bankId: string | undefined) {
@@ -117,6 +118,15 @@ function inBanks(scope: unknown, bankIds: readonly string[]) {
   return ids.some((id) => bankIds.includes(id));
 }
 
+type HistoryRow = Awaited<ReturnType<StudyDeps['sessions']['sessionHistory']>>[number];
+
+/** The learner's sessions on libraries they were invited to, while the invitation lives (M51). */
+async function invitedSessions(deps: StudyDeps, actor: Actor, rows: readonly HistoryRow[]) {
+  const others = rows.filter((r) => r.library_owner_id && r.library_owner_id !== actor.accountId);
+  const open = await Promise.all(others.map((row) => stillInvited(deps, actor, row)));
+  return new Set(others.filter((_, i) => open[i]).map((row) => row.id));
+}
+
 /** Every session with its result and time, newest first, by bank and mode (FR-16-006, FR-16-008). */
 export async function sessionHistory(
   deps: StudyDeps,
@@ -124,10 +134,12 @@ export async function sessionHistory(
   filter: { bankId?: string | undefined; mode?: 'tutor' | 'exam' | undefined },
 ): Promise<SessionHistoryResponse> {
   const bankIds = await banksOf(deps, actor, filter.bankId);
-  const rows = (await deps.sessions.sessionHistory(actor.accountId)).filter(
+  const all = await deps.sessions.sessionHistory(actor.accountId);
+  const invited = filter.bankId ? new Set<string>() : await invitedSessions(deps, actor, all);
+  const rows = all.filter(
     (row) =>
       (!filter.mode || row.mode === filter.mode) &&
-      (row.kind === 'retry' || inBanks(row.scope, bankIds)),
+      (row.kind === 'retry' || inBanks(row.scope, bankIds) || invited.has(row.id)),
   );
   return {
     sessions: rows.map((row) => ({

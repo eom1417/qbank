@@ -82,10 +82,11 @@ test('the highlight toolbar still appears when the list loads just after a selec
   const bank = await sampleBank(page);
   const id = await startSession(page, [bank.id], 'tutor', 3);
   // The list is held back until 100 ms after the selection, inside the time it takes to settle.
-  const selected = Promise.withResolvers<void>();
+  let release = () => {};
+  const selected = new Promise<void>((resolve) => (release = resolve));
   let answered = 0;
   await page.route(/\/items\/0\/highlights$/, async (route) => {
-    await selected.promise;
+    await selected;
     await new Promise((resolve) => setTimeout(resolve, 100));
     await route.continue();
     answered += 1;
@@ -94,7 +95,7 @@ test('the highlight toolbar still appears when the list loads just after a selec
   await selectStemStart(page);
   expect(answered).toBe(0);
   const loaded = page.waitForResponse(/\/items\/0\/highlights$/);
-  selected.resolve();
+  release();
   await loaded;
   await expect(page.getByRole('toolbar', { name: x('hl.toolbar') })).toBeVisible();
 });

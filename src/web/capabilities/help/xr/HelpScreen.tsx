@@ -19,6 +19,7 @@ import {
 import { ShortcutsDialog } from '../../../design-system/components/xr/study/StudyDialogs.js';
 import { useAction } from '../../../platform/forms/use-submit.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
+import { PageRegion } from '../../identity/PageRegion.js';
 import { useSession } from '../../identity/session.js';
 import { sendFeedback } from '../../operator/api.js';
 import { feedbackSendError, feedbackUrl } from '../feedback-note.js';
@@ -116,12 +117,12 @@ export function XrHelpScreen() {
     </Button>
   );
   return (
-    <>
+    <PageRegion>
       <PageHeader title={t('xr.help.title')} actions={shortcuts} />
       <Articles />
       <Feedback />
       <SupportReport />
       <ShortcutsDialog open={keys} onClose={() => setKeys(false)} />
-    </>
+    </PageRegion>
   );
 }

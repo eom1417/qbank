@@ -1,4 +1,5 @@
 import { PageSection } from '../../../design-system/components/xr/shell/AppShell.js';
+import { PageRegion } from '../../identity/PageRegion.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 import { legalSections } from '../../../platform/i18n/legal-content.js';
 import { useOperatorFill } from '../../identity/mode-copy.js';
@@ -13,7 +14,7 @@ export function XrLegal({ page }: { page: 'terms' | 'privacy' }) {
   const { mode } = useSession();
   const withOperator = useOperatorFill();
   return (
-    <main className="x-landing">
+    <PageRegion className="x-landing">
       <p className="x-shell-brand">{t('app.name')}</p>
       <h1 className="x-page-title">
         {t(page === 'terms' ? 'legal.terms.title' : 'legal.privacy.title')}
@@ -23,6 +24,6 @@ export function XrLegal({ page }: { page: 'terms' | 'privacy' }) {
           <p>{withOperator(section.body)}</p>
         </PageSection>
       ))}
-    </main>
+    </PageRegion>
   );
 }

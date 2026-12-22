@@ -87,7 +87,11 @@ describe('ending an invitation (M43)', () => {
     const { owner, bankId, learner, inviteId, code } = await invited();
     await acceptInvite(learner, inviteId, code);
     const past = await startTutor(learner, bankId, 1);
+    // Theirs while the invitation lives: the history has it, though the bank is another's.
+    const history = async () => (await learner.get('/api/analytics/sessions')).json().sessions;
+    expect(await history()).toMatchObject([{ id: past }]);
     expect((await owner.post(`/api/study/invites/${inviteId}/revoke`)).statusCode).toBe(204);
+    expect(await history()).toEqual([]);
     expect((await learner.post(`/api/study/invites/${inviteId}/revoke`)).statusCode).toBe(404);
     const start = await learner.post('/api/study/sessions', {
       scope: { bankIds: [bankId] },

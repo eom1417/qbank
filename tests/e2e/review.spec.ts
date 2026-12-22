@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  api,
+  approveWithFirstAnswer,
   createBank,
   heldQuestions,
   importPdf,
@@ -8,6 +8,7 @@ import {
   sampleBank,
   signedUp,
 } from './support-api.js';
+import { holdForPageOnly } from './support-db.js';
 import { choose, finish, openSession, startSession, submitAnswer } from './support-study.js';
 import { setChecked, t, x } from './support-text.js';
 import { dialogOf, rowOf, statOf, usePdfFixtures } from './support.js';
@@ -159,32 +160,25 @@ test('hidden from study, brought back, deferred and excluded from the queue (UI-
 test('the safe ones among the picked are approved, the rest kept; a deferred one comes back (UI-10, FR-09-006)', async ({
   page,
 }) => {
-  test.setTimeout(90_000);
-  await signedUp(page, 'review-safe');
-  const bank = await createBank(page, 'Medicine');
-  // Read by OCR: every question is held for a look at its page, and has no answer yet.
-  await importPdf(page, bank.id, fixtures().scanned);
-  const [settled = ''] = await heldQuestions(page, bank.id);
-  const { version } = await question(page, settled);
-  const answered = { expectedVersion: version, answers: ['A'] };
-  await api(page, 'PATCH', `/api/questions/${settled}`, answered);
+  const bank = await heldBank(page, 'review-safe');
   const held = await heldQuestions(page, bank.id);
-  expect(held).toContain(settled);
+  const [safe = '', kept = ''] = held;
+  // One is complete and waits only for a look at its page; the other still lacks its answer.
+  await approveWithFirstAnswer(page, safe);
+  await holdForPageOnly(safe);
 
   await page.goto('/imports/quality');
   await expect(heldTab(page, held.length)).toBeVisible();
   const table = page.getByRole('table', { name: t('xr.imp.held.table') });
   const bulk = page.getByRole('region', { name: t('xr.imp.held.selected') });
-  // Only the answered one is safe: the other lacks its answer, and stays.
   const row = (id: string) =>
     table.getByRole('row').filter({ has: page.locator(`a[href*="${id}"]`) });
-  const kept = held.find((id) => id !== settled) ?? '';
-  for (const id of [settled, kept]) await setChecked(row(id).getByRole('checkbox'));
+  for (const id of [safe, kept]) await setChecked(row(id).getByRole('checkbox'));
   await bulk.getByRole('button', { name: t('xr.imp.held.approve') }).click();
   await expect(page.getByText(t('xr.imp.held.approved', { n: 1, kept: 1 }))).toBeVisible();
   await expect(heldTab(page, held.length - 1)).toBeVisible();
-  await expect(row(settled)).toHaveCount(0);
-  expect((await question(page, settled)).status).toBe('eligible');
+  await expect(row(safe)).toHaveCount(0);
+  expect((await question(page, safe)).status).toBe('eligible');
   expect((await question(page, kept)).status).toBe('needs_review');
 
   await setChecked(row(kept).getByRole('checkbox'));

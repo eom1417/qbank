@@ -36,6 +36,12 @@ function AiPanel({ draft }: Props) {
           isOn={(c) => config.capabilities.includes(c)}
           onToggle={toggle}
         />
+        {ai.ai !== null && (
+          // Said as soon as anything will be sent: whose terms apply, and what it uses (M27).
+          <p className="x-hint">
+            {t('ai.disclosure.external')} {t('triage.usage')}
+          </p>
+        )}
         {ai.pipeline && ai.ai !== null && <TierChoice draft={draft} />}
         {ai.consentNeeded && (
           <Checkbox
