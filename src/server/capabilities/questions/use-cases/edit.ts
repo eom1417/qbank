@@ -55,6 +55,10 @@ const difficultyChange = (edit: EditQuestionRequest) =>
         difficulty_kind: edit.difficulty === null ? 'unset' : 'manual',
       };
 
+/** The exam year the owner sets or clears (D8); left as it is when not sent. */
+const examYearChange = (edit: EditQuestionRequest) =>
+  edit.examYear === undefined ? {} : { exam_year: edit.examYear };
+
 /** Text the owner wrote stays theirs: a re-import will not overwrite it (FR-10-006). */
 const ownerText = (edit: EditQuestionRequest, now: Date) =>
   edit.stem !== undefined || edit.options !== undefined || edit.explanation !== undefined
@@ -83,7 +87,13 @@ export async function editQuestion(
   await deps.questions.updateQuestion(
     actor.accountId,
     id,
-    { ...content, ...place, ...difficultyChange(edit), ...ownerText(edit, deps.clock.now()) },
+    {
+      ...content,
+      ...place,
+      ...difficultyChange(edit),
+      ...examYearChange(edit),
+      ...ownerText(edit, deps.clock.now()),
+    },
     edit.fromAiSuggestion ? 'ai_fix' : 'edit',
     deps.clock.now(),
   );

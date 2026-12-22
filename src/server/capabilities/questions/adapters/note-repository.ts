@@ -1,6 +1,6 @@
 import type { Db } from '../../../platform/db/index.js';
 
-interface NewNote {
+export interface NewNote {
   id: string;
   ownerId: string;
   questionId: string;
@@ -59,10 +59,32 @@ const deleteNote = async (db: Db, ownerId: string, noteId: string) => {
   return result.numDeletedRows > 0n;
 };
 
-/** Private review notes on the owner's questions (FR-09-009). */
+/** Changes the text and labels of one of the account's own notes; false when it has none such. */
+const changeNote = async (
+  db: Db,
+  key: { ownerId: string; noteId: string },
+  note: { body: string; labels: string[] },
+) => {
+  const result = await db
+    .updateTable('question_note')
+    .set({ body: note.body, labels: note.labels })
+    .where('owner_id', '=', key.ownerId)
+    .where('id', '=', key.noteId)
+    .executeTakeFirst();
+  return result.numUpdatedRows > 0n;
+};
+
+/**
+ * Private notes on questions (FR-09-009): the owner's on their own questions, and an invited
+ * learner's on the questions they study (BE-1); each account reads and writes only its own.
+ */
 export function createNoteRepository(db: Db) {
   return {
     addNote: (note: NewNote) => addNote(db, note),
+    changeNote: (
+      key: { ownerId: string; noteId: string },
+      note: { body: string; labels: string[] },
+    ) => changeNote(db, key, note),
     notesOf: (ownerId: string, questionId: string) => notesOf(db, ownerId, questionId),
     searchNotes: (ownerId: string, query: string) => searchNotes(db, ownerId, query),
     deleteNote: (ownerId: string, noteId: string) => deleteNote(db, ownerId, noteId),

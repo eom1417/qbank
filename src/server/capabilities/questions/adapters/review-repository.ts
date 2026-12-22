@@ -20,6 +20,7 @@ async function reviewItems(db: Db, ownerId: string, bankId: string) {
       'q.review_reasons',
       'q.answer_provenance',
       'q.deferred_at',
+      'q.version',
       sql<string>`count(r.id)`.as('open_reports'),
     ])
     .where('q.owner_id', '=', ownerId)

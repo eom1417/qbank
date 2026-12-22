@@ -28,7 +28,7 @@ async function startPipeline(fields: Record<string, string> = {}) {
 const questionsOf = (sourceId: string) =>
   db()
     .selectFrom('question')
-    .select(['id', 'source_number', 'case_id', 'status'])
+    .select(['id', 'source_number', 'case_id', 'status', 'exam_year'])
     .where('source_id', '=', sourceId)
     .orderBy('source_seq')
     .execute();
@@ -74,6 +74,7 @@ describe('a pipeline import (M34 P5)', () => {
       ['exam:Part II', 'import'],
       ['year:2019', 'import'],
     ]);
+    expect(first?.exam_year).toBe(2019); // D8: its one year label is its exam year
   });
 
   it('reports the lesson tokens, estimated when the provider gives none, and the review', async () => {

@@ -267,6 +267,10 @@ export const ImportResponse = z
   .strict();
 export type ImportResponse = z.infer<typeof ImportResponse>;
 
+/** `GET /api/imports`: the account's latest imports, newest first, running or ended (BE-22). */
+export const ImportListResponse = z.object({ imports: z.array(ImportResponse) }).strict();
+export type ImportListResponse = z.infer<typeof ImportListResponse>;
+
 export const RetryImportRequest = z
   .object({
     aiProviderId: KitInstanceId.nullable().optional(),

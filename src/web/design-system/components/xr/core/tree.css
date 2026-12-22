@@ -1,0 +1,36 @@
+.x-tree {
+  margin: var(--x-s-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.x-tree-row {
+  padding-inline-start: calc(var(--x-s-6) * var(--x-depth));
+}
+.x-tree-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--x-s-3);
+  inline-size: 100%;
+  min-block-size: var(--x-h-touch);
+  padding-inline: var(--x-s-3);
+  border: 0;
+  border-radius: var(--x-r);
+  background: transparent;
+  color: var(--x-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.x-tree-item:hover {
+  background: var(--x-hover);
+}
+.x-tree-item[aria-current='true'] {
+  background: var(--x-accent-soft);
+  color: var(--x-accent-ink);
+  font-weight: var(--x-w-medium);
+}
+.x-tree-count {
+  color: var(--x-ink-3);
+  font-size: var(--x-t-caption);
+}

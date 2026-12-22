@@ -9,7 +9,7 @@ const Theme = z.enum(['system', 'light', 'dark']);
  * The look-and-feel skins (one engine, several experiences). This list is the single source:
  * adding a skin = its name here + `src/web/design-system/tokens/skins/<name>.css` + two labels.
  */
-export const SKINS = ['clinic', 'calm', 'native', 'warm'] as const;
+const SKINS = ['clinic', 'calm', 'native', 'warm'] as const;
 export const Skin = z.enum(SKINS);
 export type Skin = z.infer<typeof Skin>;
 export const DEFAULT_SKIN: Skin = 'clinic';
@@ -56,29 +56,26 @@ export const ChangePasswordRequest = z.object({
 });
 export type ChangePasswordRequest = z.infer<typeof ChangePasswordRequest>;
 
-export const AccountPreferences = z
-  .object({
-    locale: Locale,
-    theme: Theme,
-    skin: Skin,
-    defaultSessionSize: SessionSize,
-    explanationMode: ExplanationMode,
-    reviewReminders: ReviewReminders,
-  })
-  .strict();
+/** Reading text size, the workspace's seven steps (BE-2); 3 is the default. */
+const ReadingStep = z.number().int().min(1).max(7);
+
+/** The preference fields, shared by what an account holds and what an update may change. */
+const PreferenceFields = {
+  locale: Locale,
+  theme: Theme,
+  skin: Skin,
+  defaultSessionSize: SessionSize,
+  explanationMode: ExplanationMode,
+  reviewReminders: ReviewReminders,
+  readingStep: ReadingStep,
+};
+
+export const AccountPreferences = z.object(PreferenceFields).strict();
 export type AccountPreferences = z.infer<typeof AccountPreferences>;
 
 /** Partial update: only the fields sent change; an empty body is rejected. */
 export const UpdateAccountRequest = z
-  .object({
-    displayName: DisplayName,
-    locale: Locale,
-    theme: Theme,
-    skin: Skin,
-    defaultSessionSize: SessionSize,
-    explanationMode: ExplanationMode,
-    reviewReminders: ReviewReminders,
-  })
+  .object({ displayName: DisplayName, ...PreferenceFields })
   .partial()
   .strict()
   .refine((value) => Object.keys(value).length > 0, { message: 'empty' });
@@ -108,7 +105,11 @@ export const SignInMethod = z.enum(['pairing', 'password', 'google']);
 export type SignInMethod = z.infer<typeof SignInMethod>;
 
 export const AppMetaResponse = z
-  .object({ mode: AppMode, operatorName: z.string().nullable(), signIn: SignInMethod })
+  .object({
+    mode: AppMode,
+    operatorName: z.string().nullable(),
+    signIn: SignInMethod,
+  })
   .strict();
 export type AppMetaResponse = z.infer<typeof AppMetaResponse>;
 

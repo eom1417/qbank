@@ -71,6 +71,7 @@ export interface RestoredQuestion extends QuestionContent {
   fileAnswer: string | null;
   aiNote: string | null;
   difficulty: { kind: 'manual' | 'inferred'; value: number } | null;
+  examYear: number | null;
   chapterId: string | null;
   topicId: string | null;
   status: 'detected' | 'needs_review' | 'eligible' | 'excluded';
@@ -158,6 +159,44 @@ async function insertExtras(
       .execute();
 }
 
+/** A restored question's row: a new one of the bank, its content and place as exported. */
+function questionRow(owner: Owner, id: string, q: RestoredQuestion) {
+  return {
+    id,
+    owner_id: owner.ownerId,
+    bank_id: owner.bankId,
+    source_id: q.sourceId,
+    source_page: q.page,
+    source_number: q.number,
+    source_occurrence: q.occurrence,
+    source_seq: q.seq,
+    kind: q.kind,
+    stem: q.stem,
+    options: JSON.stringify(q.options),
+    answer_letter: q.answers[0] ?? null,
+    answer_letters: q.answers,
+    answer_provenance: q.provenance,
+    answer_evidence: q.evidence,
+    explanation: q.explanation,
+    update_note: q.updateNote,
+    multi_select: q.multiSelect,
+    study_note: q.studyNote ? JSON.stringify(q.studyNote) : null,
+    ai_changes: q.aiChanges,
+    file_answer: q.fileAnswer,
+    ai_note: q.aiNote,
+    difficulty: q.difficulty?.value ?? null,
+    difficulty_kind: q.difficulty?.kind ?? 'unset',
+    exam_year: q.examYear,
+    chapter_id: q.chapterId,
+    topic_id: q.topicId,
+    classification: q.chapterId ? 'manual' : 'none',
+    status: q.status,
+    review_reasons: q.reasons,
+    created_at: owner.now,
+    updated_at: owner.now,
+  };
+}
+
 /** Inserts restored questions as new ones of the bank, never over existing ones. */
 async function restoreQuestions(
   db: Db,
@@ -170,39 +209,7 @@ async function restoreQuestions(
     const id = newId();
     await db
       .insertInto('question')
-      .values({
-        id,
-        owner_id: owner.ownerId,
-        bank_id: owner.bankId,
-        source_id: q.sourceId,
-        source_page: q.page,
-        source_number: q.number,
-        source_occurrence: q.occurrence,
-        source_seq: q.seq,
-        kind: q.kind,
-        stem: q.stem,
-        options: JSON.stringify(q.options),
-        answer_letter: q.answers[0] ?? null,
-        answer_letters: q.answers,
-        answer_provenance: q.provenance,
-        answer_evidence: q.evidence,
-        explanation: q.explanation,
-        update_note: q.updateNote,
-        multi_select: q.multiSelect,
-        study_note: q.studyNote ? JSON.stringify(q.studyNote) : null,
-        ai_changes: q.aiChanges,
-        file_answer: q.fileAnswer,
-        ai_note: q.aiNote,
-        difficulty: q.difficulty?.value ?? null,
-        difficulty_kind: q.difficulty?.kind ?? 'unset',
-        chapter_id: q.chapterId,
-        topic_id: q.topicId,
-        classification: q.chapterId ? 'manual' : 'none',
-        status: q.status,
-        review_reasons: q.reasons,
-        created_at: owner.now,
-        updated_at: owner.now,
-      })
+      .values(questionRow(owner, id, q))
       .execute();
     await insertExtras(db, owner, id, q, newId);
     ids.push(id);

@@ -1,7 +1,7 @@
 import type { Snapshot } from '../../exam-rules/index.js';
 
 /** What a learner may highlight on an item now (STU-04). */
-interface FieldView {
+export interface FieldView {
   snapshot: Snapshot;
   /** The shared case's text as this learner sees it; null when there is none. */
   caseText: string | null;

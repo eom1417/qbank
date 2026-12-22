@@ -120,8 +120,8 @@ Requirement states during execution follow TASKS.md §1 (NOT_STARTED … ACCEPTE
 | GOL-02 | Adaptive remaining workload per remaining chosen day | M§27 | NEW (DF-26) | WP17-T02 | unit test |
 | GOL-03 | One or two daily reminders, idempotent, account switch and sign-out safe, denial handled | DEC-52 M51 | VER | — | existing tests |
 | GOL-04 | Real device receipt and scheduled delivery on iPhone | M§27 | NEW (DF-31) | WP17-T06 | device record |
-| RND-01 | Weekly review set = exact deduplicated union of both learners' selected flags, bilateral consent | M§27 | APR (DF-27 conflicts with DEC-53 M51) | WP17-T01, WP17-T03 | rounds tests |
-| RND-02 | Weekly shared examination on one frozen set, private results until permitted | M§27 | APR (weekly exam not in DEC-53) | WP17-T01, WP17-T04 | rounds tests |
+| RND-01 | Weekly review set = exact deduplicated union of both learners' selected flags, bilateral consent | M§27, DEC-67 | CHK (decided by DEC-67, 2026-12-22; built on `xr/gaps-rounds`) | WP17-T01, WP17-T03 | `tests/integration/study-rounds-union.test.ts` |
+| RND-02 | Weekly shared examination on one frozen set, private results until permitted | M§27, DEC-67 | CHK (decided by DEC-67, 2026-12-22; built on `xr/gaps-rounds`) | WP17-T01, WP17-T04 | `tests/integration/study-rounds-union.test.ts` |
 | RND-03 | Monthly assessment from an independent pool with a covered-topic blueprint; same set and versions; private; consent comparison | M§27 | APR (pool and blueprint undefined) | WP17-T01, WP17-T05 | rounds tests |
 
 ## 5. Retention, performance, operations, release
@@ -144,8 +144,8 @@ Requirement states during execution follow TASKS.md §1 (NOT_STARTED … ACCEPTE
 
 ## 6. Open owner decisions (do not block other work)
 
-1. **RND-01:** union of both learners' flags vs DEC-53 M51 "up to half". Mandate §27 is the later owner text; WP17-T01 confirms and asks how the union fits the set size.
-2. **RND-02:** a weekly shared *exam* in addition to the weekly Tutor review?
+1. **RND-01:** decided by DEC-67 (owner, 2026-12-22): the exact deduplicated union of the sharing members' flags, no random fill, no size cap beyond the engine's.
+2. **RND-02:** decided by DEC-67 (owner, 2026-12-22): yes, a weekly exam on one frozen set of the sharing members' flagged and wrongly answered questions.
 3. **RND-03:** what the "independent assessment pool" is (a separate owner bank? tag?) and how the covered-topic blueprint is defined.
 4. **SHR-04:** invitation scope by source/book and year (contract change to DEC-51).
 5. **D4 detail:** a voided item that was already answered correctly: excluded from score (proposed) or kept?

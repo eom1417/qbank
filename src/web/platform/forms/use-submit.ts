@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { errorMessageKey, fieldMessageKeys } from '../api/messages.js';
 import type { MessageKey } from '../i18n/i18n.js';
 
@@ -29,15 +29,3 @@ export function useAction<A extends unknown[]>(action: (...args: A) => Promise<v
   }
   return { ...state, run };
 }
-
-/** Shared form submission, built on useAction. */
-export function useSubmit(action: (form: FormData) => Promise<void>) {
-  const { run, ...state } = useAction(action);
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    void run(new FormData(event.currentTarget));
-  }
-  return { ...state, onSubmit };
-}
-
-export const text = (form: FormData, name: string): string => String(form.get(name) ?? '');

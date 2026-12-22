@@ -7,64 +7,64 @@
 
 ## الشاشات (UI)
 
-| المعرّف | العنوان               | الخطوة | الحالة | الدليل                              |
-| ------- | --------------------- | ------ | ------ | ----------------------------------- |
-| UI-01   | صفحة تعريف الخدمة     | M1.1   | done   | `tests/e2e/landing.spec.ts`         |
-| UI-02   | التسجيل والدخول       | M0.2   | done   | `tests/e2e/account.spec.ts`         |
-| UI-03   | لوحة المكتبة الفارغة  | M1.5   | done   | `tests/e2e/library.spec.ts`         |
-| UI-04   | لوحة البنوك           | M1.5   | done   | `tests/e2e/acceptance.spec.ts`      |
-| UI-05   | إنشاء بنك             | M1.5   | done   | `tests/e2e/library.spec.ts`         |
-| UI-06   | تفاصيل بنك            | M1.7   | done   | `tests/e2e/bank-management.spec.ts` |
-| UI-07   | تجهيز رفع             | M4.2   | done   | `tests/e2e/import.spec.ts`          |
-| UI-08   | تقدم الاستيراد        | M4.3   | done   | `tests/e2e/import.spec.ts`          |
-| UI-09   | نتيجة استيراد         | M4.8   | done   | `tests/e2e/import.spec.ts`          |
-| UI-10   | طابور المراجعة        | M7.1   | done   | `tests/e2e/review.spec.ts`          |
-| UI-11   | محرر السؤال           | M7.2   | done   | `tests/e2e/acceptance.spec.ts`      |
-| UI-12   | عرض التكرارات         | M8.3   | done   | `tests/e2e/duplicates.spec.ts`      |
-| UI-13   | إعداد Tutor           | M9.2   | done   | `tests/e2e/study.spec.ts`           |
-| UI-14   | سؤال Tutor            | M9.4   | done   | `tests/e2e/study.spec.ts`           |
-| UI-15   | نهاية Tutor           | M9.8   | done   | `tests/e2e/study.spec.ts`           |
-| UI-16   | إعداد Exam            | M10.1  | done   | `tests/e2e/exam.spec.ts`            |
-| UI-17   | شاشة Exam             | M10.2  | done   | `tests/e2e/exam.spec.ts`            |
-| UI-18   | مراجعة قبل تسليم Exam | M10.5  | done   | `tests/e2e/exam.spec.ts`            |
-| UI-19   | تقرير Exam            | M10.8  | done   | `tests/e2e/exam.spec.ts`            |
-| UI-20   | المراجعات المستحقة    | M11.4  | done   | `tests/e2e/plan.spec.ts`            |
-| UI-21   | تحليلات الطالب        | M12.10 | done   | `tests/e2e/analytics.spec.ts`       |
-| UI-22   | البحث                 | M12.11 | done   | `tests/e2e/analytics.spec.ts`       |
-| UI-23   | إدارة المصادر         | M4.9   | done   | `tests/e2e/import.spec.ts`          |
-| UI-24   | إعدادات المفاتيح      | M2.2   | done   | `tests/e2e/providers.spec.ts`       |
-| UI-25   | إعدادات الدراسة       | M1.6   | done   | `tests/e2e/acceptance.spec.ts`      |
-| UI-26   | التصدير               | M13.1  | done   | `tests/e2e/portability.spec.ts`     |
-| UI-27   | الحذف والخصوصية       | M13.6  | done   | `tests/e2e/portability.spec.ts`     |
-| UI-28   | مركز الدعم            | M14.5  | done   | `tests/e2e/help.spec.ts`            |
+| المعرّف | العنوان               | الخطوة | الحالة | الدليل                         |
+| ------ | --------------------- | ------ | ------ | ------------------------------ |
+| UI-01  | صفحة تعريف الخدمة     | M1.1   | done   | `tests/e2e/states.spec.ts`     |
+| UI-02  | التسجيل والدخول       | M0.2   | done   | `tests/e2e/account.spec.ts`    |
+| UI-03  | لوحة المكتبة الفارغة  | M1.5   | done   | `tests/e2e/library.spec.ts`    |
+| UI-04  | لوحة البنوك           | M1.5   | done   | `tests/e2e/library.spec.ts`    |
+| UI-05  | إنشاء بنك             | M1.5   | done   | `tests/e2e/library.spec.ts`    |
+| UI-06  | تفاصيل بنك            | M1.7   | done   | `tests/e2e/library.spec.ts`    |
+| UI-07  | تجهيز رفع             | M4.2   | done   | `tests/e2e/import.spec.ts`     |
+| UI-08  | تقدم الاستيراد        | M4.3   | done   | `tests/e2e/import.spec.ts`     |
+| UI-09  | نتيجة استيراد         | M4.8   | done   | `tests/e2e/import.spec.ts`     |
+| UI-10  | طابور المراجعة        | M7.1   | done   | `tests/e2e/review.spec.ts`     |
+| UI-11  | محرر السؤال           | M7.2   | done   | `tests/e2e/review.spec.ts`     |
+| UI-12  | عرض التكرارات         | M8.3   | done   | `tests/e2e/review.spec.ts`     |
+| UI-13  | إعداد Tutor           | M9.2   | done   | `tests/e2e/study.spec.ts`      |
+| UI-14  | سؤال Tutor            | M9.4   | done   | `tests/e2e/study.spec.ts`      |
+| UI-15  | نهاية Tutor           | M9.8   | done   | `tests/e2e/study.spec.ts`      |
+| UI-16  | إعداد Exam            | M10.1  | done   | `tests/e2e/exam.spec.ts`       |
+| UI-17  | شاشة Exam             | M10.2  | done   | `tests/e2e/exam.spec.ts`       |
+| UI-18  | مراجعة قبل تسليم Exam | M10.5  | done   | `tests/e2e/exam.spec.ts`       |
+| UI-19  | تقرير Exam            | M10.8  | done   | `tests/e2e/exam.spec.ts`       |
+| UI-20  | المراجعات المستحقة    | M11.4  | done   | `tests/e2e/progress.spec.ts`   |
+| UI-21  | تحليلات الطالب        | M12.10 | done   | `tests/e2e/progress.spec.ts`   |
+| UI-22  | البحث                 | M12.11 | done   | `tests/e2e/library.spec.ts`    |
+| UI-23  | إدارة المصادر         | M4.9   | done   | `tests/e2e/import.spec.ts`     |
+| UI-24  | إعدادات المفاتيح      | M2.2   | done   | `tests/e2e/local-mode.spec.ts` |
+| UI-25  | إعدادات الدراسة       | M1.6   | done   | `tests/e2e/settings.spec.ts`   |
+| UI-26  | التصدير               | M13.1  | done   | `tests/e2e/library.spec.ts`    |
+| UI-27  | الحذف والخصوصية       | M13.6  | done   | `tests/e2e/library.spec.ts`    |
+| UI-28  | مركز الدعم            | M14.5  | done   | `tests/e2e/states.spec.ts`     |
 
 ## الرحلات (JY)
 
-| المعرّف | العنوان                     | الخطوة | الحالة | الدليل                                         |
-| ------- | --------------------------- | ------ | ------ | ---------------------------------------------- |
-| JY-01   | التحويل الكامل من PDF مصوّر | M6.12  | done   | `tests/e2e/acceptance.spec.ts`                 |
-| JY-02   | ملف بلا حلول                | M6.4   | done   | `tests/integration/answers.test.ts`            |
-| JY-03   | مفتاح حلول منفصل            | M6.3   | done   | `tests/integration/answers.test.ts`            |
-| JY-04   | كتاب ذو عمودين              | M4.6   | done   | `tests/integration/imports.test.ts`            |
-| JY-05   | سؤال بصورتي ECG             | M5.3   | done   | `tests/integration/imports-media.test.ts`      |
-| JY-06   | تكرارات مع اختلاف except    | M8.4   | done   | `tests/e2e/duplicates.spec.ts`                 |
-| JY-07   | تدريب Tutor                 | M9.8   | done   | `tests/e2e/study.spec.ts`                      |
-| JY-08   | امتحان بوقت إجمالي          | M10.6  | done   | `tests/e2e/exam.spec.ts`                       |
-| JY-09   | امتحان بوقت لكل سؤال        | M10.6  | done   | `tests/integration/study-exam.test.ts`         |
-| JY-10   | انقطاع أثناء امتحان         | M10.7  | done   | `tests/integration/study-exam.test.ts`         |
-| JY-11   | Smart Mix عند الوفرة        | M11.6  | done   | `tests/e2e/plan.spec.ts`                       |
-| JY-12   | Smart Mix عند نقص الجديد    | M11.6  | done   | `tests/integration/study-plan.test.ts`         |
-| JY-13   | مراجعة متباعدة              | M11.3  | done   | `tests/integration/study-plan.test.ts`         |
-| JY-14   | فشل AI في منتصف الاستيراد   | M4.7   | done   | `tests/integration/imports-rules.test.ts`      |
-| JY-15   | تعارض إجابة بعد امتحان      | M10.9  | done   | `tests/integration/study-exam.test.ts`         |
-| JY-16   | تصدير ثم حذف بنك            | M13.5  | done   | `tests/e2e/portability.spec.ts`                |
-| JY-17   | تبديل اللغة والجهاز         | M9.7   | done   | `tests/integration/acceptance-library.test.ts` |
-| JY-18   | تصفح دون درجة               | M12.12 | done   | `tests/e2e/analytics.spec.ts`                  |
-| JY-19   | كتاب مع صورة مريض معرّف     | M14.1  | done   | `tests/e2e/help.spec.ts`                       |
+| المعرّف | العنوان                    | الخطوة | الحالة | الدليل                                         |
+| ------ | -------------------------- | ------ | ------ | ---------------------------------------------- |
+| JY-01  | التحويل الكامل من PDF مصوّر | M6.12  | done   | `tests/e2e/import.spec.ts`                     |
+| JY-02  | ملف بلا حلول               | M6.4   | done   | `tests/integration/answers.test.ts`            |
+| JY-03  | مفتاح حلول منفصل           | M6.3   | done   | `tests/integration/answers.test.ts`            |
+| JY-04  | كتاب ذو عمودين             | M4.6   | done   | `tests/integration/imports.test.ts`            |
+| JY-05  | سؤال بصورتي ECG            | M5.3   | done   | `tests/integration/imports-media.test.ts`      |
+| JY-06  | تكرارات مع اختلاف except   | M8.4   | done   | `tests/e2e/review.spec.ts`                     |
+| JY-07  | تدريب Tutor                | M9.8   | done   | `tests/e2e/study.spec.ts`                      |
+| JY-08  | امتحان بوقت إجمالي         | M10.6  | done   | `tests/e2e/exam.spec.ts`                       |
+| JY-09  | امتحان بوقت لكل سؤال       | M10.6  | done   | `tests/integration/study-exam.test.ts`         |
+| JY-10  | انقطاع أثناء امتحان        | M10.7  | done   | `tests/integration/study-exam.test.ts`         |
+| JY-11  | Smart Mix عند الوفرة       | M11.6  | done   | `tests/e2e/progress.spec.ts`                   |
+| JY-12  | Smart Mix عند نقص الجديد   | M11.6  | done   | `tests/integration/study-plan.test.ts`         |
+| JY-13  | مراجعة متباعدة             | M11.3  | done   | `tests/integration/study-plan.test.ts`         |
+| JY-14  | فشل AI في منتصف الاستيراد  | M4.7   | done   | `tests/integration/imports-rules.test.ts`      |
+| JY-15  | تعارض إجابة بعد امتحان     | M10.9  | done   | `tests/integration/study-exam.test.ts`         |
+| JY-16  | تصدير ثم حذف بنك           | M13.5  | done   | `tests/e2e/library.spec.ts`                    |
+| JY-17  | تبديل اللغة والجهاز        | M9.7   | done   | `tests/integration/acceptance-library.test.ts` |
+| JY-18  | تصفح دون درجة              | M12.12 | done   | `tests/e2e/progress.spec.ts`                   |
+| JY-19  | كتاب مع صورة مريض معرّف     | M14.1  | done   | `tests/e2e/import.spec.ts`                     |
 
 ## حالات القبول (UAT)
 
-| المعرّف | العنوان               | الخطوة | الحالة | الدليل                                       |
+| المعرّف  | العنوان               | الخطوة | الحالة | الدليل                                       |
 | ------- | --------------------- | ------ | ------ | -------------------------------------------- |
 | UAT-001 | مكتبة جديدة           | M1.5   | done   | `tests/e2e/library.spec.ts`                  |
 | UAT-002 | استقلال حسابين        | M0.3   | done   | `tests/integration/library.test.ts`          |
@@ -101,7 +101,7 @@
 | UAT-033 | تعديل خيار            | M7.2   | done   | `tests/e2e/review.spec.ts`                   |
 | UAT-034 | اعتماد جماعي          | M7.5   | done   | `tests/integration/review-queue.test.ts`     |
 | UAT-035 | استبعاد ثم استرجاع    | M7.3   | done   | `tests/integration/review-queue.test.ts`     |
-| UAT-036 | بلاغ أثناء حل سؤال    | M7.9   | done   | `tests/e2e/acceptance.spec.ts`               |
+| UAT-036 | بلاغ أثناء حل سؤال    | M7.9   | done   | `tests/e2e/review.spec.ts`                   |
 | UAT-037 | نفس الملف مرتين       | M8.1   | done   | `tests/integration/duplicates.test.ts`       |
 | UAT-038 | سؤال Except           | M8.2   | done   | `tests/integration/duplicates.test.ts`       |
 | UAT-039 | اختلاف مفتاح          | M8.3   | done   | `tests/integration/duplicates.test.ts`       |
@@ -142,8 +142,8 @@
 | UAT-074 | حذف بنك A             | M13.5  | done   | `tests/integration/portability.test.ts`      |
 | UAT-075 | حذف حساب              | M13.6  | done   | `tests/integration/portability.test.ts`      |
 | UAT-076 | رابط غير مصرح         | M0.3   | done   | `tests/integration/privacy-audit.test.ts`    |
-| UAT-077 | مزود AI خارجي         | M2.6   | done   | `tests/e2e/acceptance.spec.ts`               |
-| UAT-078 | صورة مريض معرف        | M14.1  | done   | `tests/e2e/help.spec.ts`                     |
+| UAT-077 | مزود AI خارجي         | M2.6   | done   | `tests/e2e/ai-import.spec.ts`                |
+| UAT-078 | صورة مريض معرف        | M14.1  | done   | `tests/e2e/import.spec.ts`                   |
 | UAT-079 | واجهة RTL             | M15.1  | done   | `tests/e2e/accessibility.spec.ts`            |
 | UAT-080 | واجهة LTR             | M15.1  | done   | `tests/e2e/accessibility.spec.ts`            |
 | UAT-081 | Dark mode             | M15.2  | done   | `tests/e2e/accessibility.spec.ts`            |

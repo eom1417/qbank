@@ -1,7 +1,10 @@
 import { z } from 'zod';
 
-/** M45–M46 (DEC-53): a weekly shared review and a monthly independent assessment. */
-export const RoundKind = z.enum(['weekly', 'monthly']);
+/**
+ * M45–M46 (DEC-53): a weekly shared review and a monthly independent assessment; DEC-67
+ * (RND-02): a weekly exam on one frozen set of the sharing members' flagged and wrong questions.
+ */
+export const RoundKind = z.enum(['weekly', 'monthly', 'weekly_exam']);
 export type RoundKind = z.infer<typeof RoundKind>;
 
 export const CreateRoundRequest = z
@@ -33,6 +36,7 @@ export const RoundSummary = z.object({
   month: z.string(),
   weekly: MySession,
   monthly: MySession,
+  weeklyExam: MySession,
 });
 export type RoundSummary = z.infer<typeof RoundSummary>;
 
@@ -60,19 +64,26 @@ export const WeeklyReviewResponse = z.object({
 });
 export type WeeklyReviewResponse = z.infer<typeof WeeklyReviewResponse>;
 
+/** One of the member's own timed sessions: its right answers once submitted. */
+const OwnScore = {
+  finished: z.boolean(),
+  correct: z.number().int().nullable(),
+  total: z.number().int(),
+};
+
 /** The member's own monthly scores, never anyone else's. */
 export const MonthlyHistoryResponse = z.object({
   month: z.string(),
-  months: z.array(
-    z.object({
-      month: z.string(),
-      finished: z.boolean(),
-      correct: z.number().int().nullable(),
-      total: z.number().int(),
-    }),
-  ),
+  months: z.array(z.object({ month: z.string(), ...OwnScore })),
 });
 export type MonthlyHistoryResponse = z.infer<typeof MonthlyHistoryResponse>;
+
+/** The member's own weekly exam scores (DEC-67), never anyone else's. */
+export const WeeklyExamHistoryResponse = z.object({
+  week: z.string(),
+  weeks: z.array(z.object({ week: z.string(), ...OwnScore })),
+});
+export type WeeklyExamHistoryResponse = z.infer<typeof WeeklyExamHistoryResponse>;
 
 /** A member's own choices in a round (M51): share their flagged questions, compare results. */
 export const RoundChoices = z.object({ shareFlags: z.boolean(), compare: z.boolean() });
@@ -97,3 +108,10 @@ export const MonthlyCompareResponse = z.discriminatedUnion('shown', [
   }),
 ]);
 export type MonthlyCompareResponse = z.infer<typeof MonthlyCompareResponse>;
+
+/** This week's exam compared (DEC-67), exactly as the month's: consented, submitted, no names. */
+export const WeeklyExamCompareResponse = z.discriminatedUnion('shown', [
+  z.object({ shown: z.literal('not_shared') }),
+  z.object({ shown: z.literal('shown'), week: z.string(), mine: Score, others: z.array(Score) }),
+]);
+export type WeeklyExamCompareResponse = z.infer<typeof WeeklyExamCompareResponse>;

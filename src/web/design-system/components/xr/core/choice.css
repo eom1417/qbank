@@ -1,0 +1,93 @@
+.x-choice {
+  /* Holds its hidden input: in a scrolled drawer, focus would otherwise go to the wrong place. */
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--x-s-3);
+  padding-block: var(--x-s-2);
+  cursor: pointer;
+}
+.x-choice-input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.x-choice-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin-block-start: var(--x-s-half);
+  border: var(--x-line-2) solid var(--x-line-strong);
+  background: var(--x-surface);
+  transition:
+    background var(--x-quick) var(--x-ease),
+    border-color var(--x-quick) var(--x-ease);
+}
+.x-choice--checkbox .x-choice-mark {
+  inline-size: var(--x-s-5);
+  block-size: var(--x-s-5);
+  border-radius: var(--x-r-s);
+}
+.x-choice-check {
+  color: var(--x-on-accent);
+  opacity: 0;
+}
+.x-choice--checkbox .x-choice-input:checked + .x-choice-mark {
+  border-color: var(--x-accent);
+  background: var(--x-accent);
+}
+.x-choice--checkbox .x-choice-input:checked + .x-choice-mark .x-choice-check {
+  opacity: 1;
+}
+/* Switch: a track with a thumb; the thumb moves to the end when on. */
+.x-choice--switch .x-choice-mark {
+  justify-items: start;
+  inline-size: calc(var(--x-s-5) * 2);
+  block-size: var(--x-s-5);
+  padding-inline: var(--x-s-half);
+  border-radius: var(--x-r-pill);
+}
+.x-choice--switch .x-choice-check {
+  display: none;
+}
+.x-choice--switch .x-choice-mark::after {
+  content: '';
+  inline-size: calc(var(--x-s-5) - var(--x-s-2));
+  block-size: calc(var(--x-s-5) - var(--x-s-2));
+  border-radius: var(--x-r-pill);
+  background: var(--x-ink-3);
+  transition: transform var(--x-quick) var(--x-ease);
+}
+.x-choice--switch .x-choice-input:checked + .x-choice-mark {
+  border-color: var(--x-accent);
+  background: var(--x-accent);
+}
+.x-choice--switch .x-choice-input:checked + .x-choice-mark::after {
+  background: var(--x-on-accent);
+  transform: translateX(var(--x-s-5));
+}
+[dir='rtl'] .x-choice--switch .x-choice-input:checked + .x-choice-mark::after {
+  transform: translateX(calc(var(--x-s-5) * -1));
+}
+.x-choice-input:focus-visible + .x-choice-mark {
+  outline: var(--x-line-2) solid var(--x-focus);
+  outline-offset: var(--x-line-2);
+}
+.x-choice-input:disabled + .x-choice-mark,
+.x-choice-input:disabled ~ .x-choice-text {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.x-choice-text {
+  display: grid;
+  gap: var(--x-s-half);
+}
+.x-choice-label {
+  color: var(--x-ink);
+  font-size: var(--x-t-body);
+}
+.x-choice-hint {
+  color: var(--x-ink-3);
+  font-size: var(--x-t-label);
+}

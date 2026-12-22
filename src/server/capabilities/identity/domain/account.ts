@@ -21,6 +21,7 @@ export const defaultPreferences = (locale: AccountPreferences['locale']): Accoun
   defaultSessionSize: 20,
   explanationMode: 'after_answer',
   reviewReminders: 'off',
+  readingStep: 3,
 });
 
 /** The authenticated caller. Every owner-scoped query takes its accountId. */

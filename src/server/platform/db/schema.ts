@@ -23,6 +23,10 @@ interface AccountTable {
   default_session_size: Generated<number>;
   explanation_mode: Generated<'after_answer' | 'on_request'>;
   review_reminders: Generated<'off' | 'daily' | 'weekly'>;
+  /** 'auto', 'classic' or 'new' (BE-15); checked by the contract. */
+  experience: Generated<string>;
+  /** Reading text size step 1–7 (BE-2). */
+  reading_step: Generated<number>;
   terms_accepted_at: Date;
   /** Set only from the server's shell (scripts/confirm-operator.mjs), never by the API (DEC-40). */
   operator_confirmed_at: Generated<Date | null>;
@@ -230,6 +234,8 @@ interface QuestionTable {
   deferred_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
   /** Newer medical information, kept apart from the book's answer (FR-24-002, DEC-16). */
   update_note: ColumnType<string | null, string | null | undefined, string | null>;
+  /** D8: the year it was set in an exam, apart from the book's edition year; null when unknown. */
+  exam_year: ColumnType<number | null, number | null | undefined, number | null>;
   /** The owner changed its text (M7): a re-import never overwrites it (FR-10-006). */
   owner_edited_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
   /** A re-import's different reading of an edited question, for the owner to compare. */
@@ -354,6 +360,9 @@ interface StudyItemTable {
   opened_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
   /** Options struck out on this item, by letter (STU-05); never the question's own options. */
   eliminated: ColumnType<string[], string[] | undefined, string[]>;
+  /** D4: voided while its session was unfinished, as its question was withdrawn; and why. */
+  voided_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
+  voided_reason: ColumnType<string | null, string | null | undefined, string | null>;
 }
 
 interface QuestionMarkTable {

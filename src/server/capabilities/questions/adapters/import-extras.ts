@@ -113,6 +113,29 @@ async function writeTags(
     .execute();
 }
 
+/** The one exam year a question's `year:` label names (D8); none or several leave it unknown. */
+function examYearOf(names: readonly string[]): number | null {
+  const years = names.flatMap((name) => /^year:((?:19|20)\d{2})$/i.exec(name)?.[1] ?? []);
+  const all = names.filter((name) => /^year:/i.test(name));
+  return years.length === 1 && all.length === 1 ? Number(years[0]) : null;
+}
+
+/** Each saved question's exam year as its label says; the owner's own edits stay theirs. */
+async function writeExamYears(db: Db, place: Place, ids: (string | null)[], extras: ImportExtras) {
+  for (const { question, names } of extras.tags) {
+    const id = ids[question];
+    const year = examYearOf(names);
+    if (!id || year === null) continue;
+    await db
+      .updateTable('question')
+      .set({ exam_year: year })
+      .where('owner_id', '=', place.ownerId)
+      .where('id', '=', id)
+      .where('exam_year', 'is', null)
+      .execute();
+  }
+}
+
 /** Writes an import's cases and tags onto its saved questions (a re-import replaces them). */
 export async function saveImportExtras(
   writer: Writer,
@@ -130,4 +153,5 @@ export async function saveImportExtras(
     tagIds: own.flatMap((name) => byName.get(name.toLocaleLowerCase()) ?? []),
   }));
   await writeTags(writer.db, place, ids, tags);
+  await writeExamYears(writer.db, place, ids, extras);
 }

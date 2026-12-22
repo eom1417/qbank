@@ -45,6 +45,27 @@ describe('the session summary and retrying mistakes (FR-12-010, FR-12-011, UAT-0
   });
 });
 
+describe('the result, question by question (S-14)', () => {
+  it('each question: outcome, own answer, the key once shown, printed number and flag', async () => {
+    const { owner, bankId } = await ownerWithBank(app());
+    await seed(owner, bankId, many(3));
+    const id = await startTutor(owner, bankId, 3);
+    await answer(owner, id, 0, ['B']);
+    await answer(owner, id, 1, ['A']);
+    const first = (await itemAt(owner, id, 0)).json();
+    await owner.put(`/api/study/sessions/${id}/items/0/mark`, { flagged: true });
+    const { items } = (await owner.get(`/api/study/sessions/${id}/summary`)).json();
+    expect(items).toEqual([
+      expect.objectContaining({ position: 0, outcome: 'correct', chosen: ['B'], answers: ['B'] }),
+      expect.objectContaining({ position: 1, outcome: 'incorrect', chosen: ['A'], answers: ['B'] }),
+      expect.objectContaining({ position: 2, outcome: 'unanswered', chosen: [], answers: null }),
+    ]);
+    expect(items.map((i: { flagged: boolean }) => i.flagged)).toEqual([true, false, false]);
+    expect(items[0]).toMatchObject({ printed: first.provenance?.number ?? null, seconds: 7 });
+    expect(items[2]).toMatchObject({ seconds: null });
+  });
+});
+
 describe('carrying on elsewhere, flags and the AI explanation (FR-12-007, FR-12-008, FR-08-005)', () => {
   it('another browser of the same account finds the session where it was left (UAT-047)', async () => {
     const { owner, bankId, payload } = await (async () => {

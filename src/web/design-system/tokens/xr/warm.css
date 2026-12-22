@@ -1,0 +1,53 @@
+/* Warm: warm paper and umber ink for long evening reading. Overrides Clinic's neutrals and accent. */
+[data-x-root][data-x-appearance='warm'] {
+  --x-canvas: #f8f4ec;
+  --x-surface: #fdfaf4;
+  --x-raised: #fffdf8;
+  --x-sunken: #f1ebdf;
+  --x-overlay: #fffdf8;
+  --x-ink: #231c14;
+  --x-ink-2: #4a3f33;
+  --x-ink-3: #6b5e4f;
+  --x-ink-off: #9a8d7c;
+  --x-line-subtle: #ebe3d4;
+  --x-line-default: #d6cab6;
+  --x-line-strong: #a8987f;
+  --x-accent: #8a4b2a;
+  --x-accent-hover: #763f22;
+  --x-accent-press: #62331b;
+  --x-accent-soft: #f5e8dc;
+  --x-accent-ink: #6e3a1f;
+  --x-focus: #a35a33;
+  --x-mark: #2d241a;
+  --x-mark-soft: #ece4d6;
+  --x-hl-yellow: #f9e08a;
+  --x-hover: rgb(35 28 20 / 0.045);
+  --x-press: rgb(35 28 20 / 0.085);
+}
+
+[data-x-root][data-x-appearance='warm'][data-x-theme='dark'] {
+  --x-canvas: #16120e;
+  --x-surface: #1c1712;
+  --x-raised: #231d17;
+  --x-sunken: #110e0b;
+  --x-overlay: #2a231c;
+  --x-ink: #efe6d8;
+  --x-ink-2: #cfc2ae;
+  --x-ink-3: #a5967f;
+  --x-ink-off: #74685a;
+  --x-line-subtle: #2b241d;
+  --x-line-default: #3f362c;
+  --x-line-strong: #6b5d4c;
+  --x-accent: #e0a57e;
+  --x-accent-hover: #e9bb9b;
+  --x-accent-press: #f0cfb7;
+  --x-accent-soft: #3a2619;
+  --x-accent-ink: #ecc0a1;
+  --x-on-accent: #2a170c;
+  --x-focus: #e8b28d;
+  --x-mark: #eadfce;
+  --x-mark-soft: #332a21;
+  --x-hl-yellow: #5a4810;
+  --x-hover: rgb(255 248 235 / 0.05);
+  --x-press: rgb(255 248 235 / 0.09);
+}

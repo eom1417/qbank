@@ -21,6 +21,8 @@ export const ReviewItem = z
     provenance: AnswerProvenance,
     deferred: z.boolean(),
     openReports: z.number().int(),
+    /** The saved version the queue shows (BE-17). */
+    version: z.number().int(),
   })
   .strict();
 export type ReviewItem = z.infer<typeof ReviewItem>;

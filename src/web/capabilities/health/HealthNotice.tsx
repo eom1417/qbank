@@ -1,5 +1,5 @@
-import { Link } from 'react-router';
-import { Alert } from '../../design-system/index.js';
+import { Callout } from '../../design-system/components/xr/core/Feedback.js';
+import { TriangleExclamationPoint } from '../../design-system/components/xr/core/icons.js';
 import { useQuery } from '../../platform/api/use-query.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
 import { fetchHealth } from './api.js';
@@ -8,12 +8,13 @@ import { fetchHealth } from './api.js';
 export function HealthNotice() {
   const { t } = useI18n();
   const { state } = useQuery(fetchHealth);
-  if (state.status !== 'ready' || state.data.problems.length === 0) return null;
-  const [first] = state.data.problems;
+  if (state.status !== 'ready') return null;
+  // A failed import has its own row under "Needs you", with its file and a link to its report.
+  const first = state.data.problems.find((problem) => problem !== 'import_failed');
+  if (!first) return null;
   return (
-    <Alert tone="info">
-      {t(`health.problem.${first ?? 'ai_unreachable'}`)}{' '}
-      <Link to="/settings">{t('health.open')}</Link>
-    </Alert>
+    <Callout icon={TriangleExclamationPoint} tone="warning">
+      {t(`health.problem.${first}`)} <a href="/settings?section=health">{t('health.open')}</a>
+    </Callout>
   );
 }

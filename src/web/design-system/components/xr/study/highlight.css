@@ -1,0 +1,97 @@
+.x-hlpop {
+  position: fixed;
+  z-index: var(--x-layer-popover);
+  display: flex;
+  align-items: center;
+  gap: var(--x-s-1);
+  padding: var(--x-s-1);
+  border: var(--x-line) solid var(--x-line-subtle);
+  border-radius: var(--x-r-l);
+  background: var(--x-overlay);
+  box-shadow: var(--x-shadow-pop);
+  animation: x-pop var(--x-quick) var(--x-ease);
+}
+.x-hlpop-swatch {
+  position: relative;
+  inline-size: var(--x-h-touch);
+  block-size: var(--x-h-touch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--x-r);
+  background: transparent;
+  cursor: pointer;
+}
+.x-hlpop-swatch::before {
+  content: '';
+  position: absolute;
+  inset: var(--x-s-2);
+  border: var(--x-line) solid var(--x-line-default);
+  border-radius: var(--x-r-pill);
+}
+.x-hlpop-swatch:hover {
+  background: var(--x-hover);
+}
+.x-hlpop-swatch:first-child::after {
+  content: '';
+  position: absolute;
+  inset-inline: var(--x-s-4);
+  inset-block-end: var(--x-s-half);
+  block-size: var(--x-line-3);
+  border-radius: var(--x-r-pill);
+  background: var(--x-ink-3);
+}
+.x-hlpop-swatch[data-color='yellow']::before {
+  background: var(--x-hl-yellow);
+}
+.x-hlpop-swatch[data-color='green']::before {
+  background: var(--x-hl-green);
+}
+.x-hlpop-swatch[data-color='blue']::before {
+  background: var(--x-hl-blue);
+}
+.x-hlpop-swatch[data-color='pink']::before {
+  background: var(--x-hl-pink);
+}
+/* The tapped highlight's colour: a ring, so the current state is never colour-alone. */
+.x-hlpop-swatch[aria-pressed='true']::before {
+  outline: var(--x-line-2) solid var(--x-ink);
+  outline-offset: var(--x-line);
+}
+.x-hlpop-swatch[aria-pressed='true']::after {
+  display: none;
+}
+/* Eraser and close: compact square icons, never a label that wraps on small screens. */
+.x-hlpop-tool {
+  display: grid;
+  place-items: center;
+  inline-size: var(--x-h-touch);
+  block-size: var(--x-h-touch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--x-r);
+  background: transparent;
+  color: var(--x-ink-2);
+  cursor: pointer;
+}
+.x-hlpop-tool:hover {
+  background: var(--x-hover);
+  color: var(--x-ink);
+}
+.x-hlpop-swatch + .x-hlpop-tool {
+  border-inline-start: var(--x-line) solid var(--x-line-subtle);
+  border-radius: 0 var(--x-r) var(--x-r) 0;
+}
+.x-hlpop-remove {
+  color: var(--x-danger);
+}
+
+/* Touch: docked just above the action bar (top set by script), away from the system's selection menu. */
+.x-hlpop--dock {
+  inset-inline: var(--x-page-pad);
+  justify-content: center;
+  max-inline-size: max-content;
+  margin-inline: auto;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   ApprovedModelsResponse,
+  ImportListResponse,
   ImportResponse,
   MediaListResponse,
   type ModelTier,
@@ -8,6 +9,7 @@ import {
   type RetryImportRequest,
   type SourceLanguage,
   type SourceType,
+  RecentImportsResponse,
 } from '../../../contracts/sources.js';
 import { apiRequest } from '../../platform/api/client.js';
 import type { TriageRequest } from '../providers/use-triage-choice.js';
@@ -65,6 +67,9 @@ export function uploadFile(bankId: string, file: File, options: UploadOptions) {
 }
 
 export const fetchImport = (id: string) => apiRequest('GET', `/api/imports/${id}`, ImportResponse);
+
+/** The account's latest imports, running or ended, newest first (BE-22). */
+export const fetchImports = () => apiRequest('GET', '/api/imports', ImportListResponse);
 
 /** The approved light and strong models per provider kind (Q14), for the import form. */
 export const fetchApprovedModels = () =>
@@ -136,3 +141,7 @@ export const fetchImportMedia = (id: string) =>
 
 /** The picture itself; the browser sends the session cookie, the server checks the owner. */
 export const mediaSrc = (mediaId: string) => `/api/media/${mediaId}`;
+
+/** The account's recently finished imports, for Home's notices. */
+export const fetchRecentImports = () =>
+  apiRequest('GET', '/api/imports/recent', RecentImportsResponse);

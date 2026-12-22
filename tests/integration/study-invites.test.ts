@@ -41,6 +41,12 @@ describe('inviting a person to study (M43)', () => {
     expect((await learner.post(`/api/study/invites/${inviteId}/accept`, {})).statusCode).toBe(400);
     expect((await acceptInvite(learner, inviteId, code)).statusCode).toBe(204);
     const sessionId = await startTutor(learner, bankId, 2);
+    const { name } = (await owner.get(`/api/banks/${bankId}`)).json();
+    expect((await learner.get('/api/study/sessions')).json().sessions).toMatchObject([
+      { id: sessionId, bankNames: [name] },
+    ]);
+    const history = async () => (await learner.get('/api/analytics/sessions')).json().sessions;
+    expect(await history()).toMatchObject([{ id: sessionId, bankNames: [name] }]);
     expect((await itemAt(learner, sessionId, 0)).statusCode).toBe(200);
     expect((await answer(learner, sessionId, 0, ['B'])).statusCode).toBe(200);
     expect((await owner.get(`/api/study/sessions/${sessionId}`)).statusCode).toBe(404);
@@ -87,7 +93,11 @@ describe('ending an invitation (M43)', () => {
     const { owner, bankId, learner, inviteId, code } = await invited();
     await acceptInvite(learner, inviteId, code);
     const past = await startTutor(learner, bankId, 1);
+    // Theirs while the invitation lives: the history has it, though the bank is another's.
+    const history = async () => (await learner.get('/api/analytics/sessions')).json().sessions;
+    expect(await history()).toMatchObject([{ id: past }]);
     expect((await owner.post(`/api/study/invites/${inviteId}/revoke`)).statusCode).toBe(204);
+    expect(await history()).toEqual([]);
     expect((await learner.post(`/api/study/invites/${inviteId}/revoke`)).statusCode).toBe(404);
     const start = await learner.post('/api/study/sessions', {
       scope: { bankIds: [bankId] },
@@ -164,5 +174,21 @@ describe('the one-time code binds an invitation to its person (M49)', () => {
       .where('id', '=', inviteId)
       .execute();
     expect((await acceptInvite(learner, inviteId, code)).statusCode).toBe(404);
+  });
+});
+
+describe('an invited learner’s own insights (S-19)', () => {
+  it('count the answers on the shared bank, and stop when the owner withdraws it', async () => {
+    const { owner, bankId, learner, inviteId, code } = await invited();
+    await acceptInvite(learner, inviteId, code);
+    await answer(learner, await startTutor(learner, bankId, 2), 0, ['B']);
+    const insights = async (browser: Browser) =>
+      (await browser.get('/api/analytics/insights')).json() as { answered: number };
+    expect(await insights(learner)).toMatchObject({ answered: 1, unique: 1 });
+    expect(await insights(owner)).toMatchObject({ answered: 0 });
+    const due = (await learner.get('/api/analytics/due?timeZone=UTC')).json();
+    expect(due.days.reduce((n: number, d: { due: number }) => n + d.due, 0)).toBe(1);
+    await owner.post(`/api/study/invites/${inviteId}/revoke`, {});
+    expect(await insights(learner)).toMatchObject({ answered: 0 });
   });
 });

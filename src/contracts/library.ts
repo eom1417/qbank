@@ -128,3 +128,12 @@ export const TagQuestionsResponse = z
 
 export const TagListResponse = z.object({ tags: z.array(TagResponse) }).strict();
 export type TagListResponse = z.infer<typeof TagListResponse>;
+
+/** S-09: how many of the owner's questions each classification has, and how many have none. */
+export const TagCountsResponse = z
+  .object({
+    tags: z.array(z.object({ id: z.uuid(), questions: z.number().int() }).strict()),
+    unclassified: z.number().int(),
+  })
+  .strict();
+export type TagCountsResponse = z.infer<typeof TagCountsResponse>;

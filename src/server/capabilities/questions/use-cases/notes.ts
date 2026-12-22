@@ -13,7 +13,7 @@ interface NoteRow {
   created_at: Date;
 }
 
-const toNote = (row: NoteRow): NoteView => ({
+export const toNote = (row: NoteRow): NoteView => ({
   id: row.id,
   questionId: row.question_id,
   body: row.body,

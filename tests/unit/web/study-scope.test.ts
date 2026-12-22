@@ -1,29 +1,58 @@
 import { describe, expect, it } from 'vitest';
-import { chosenSources } from '../../../src/web/capabilities/study/use-scope-choices.js';
+import type { FacetsResponse } from '../../../src/contracts/study-facets.js';
+import {
+  facetScopeOf,
+  keepOffered,
+  NO_PICKS,
+} from '../../../src/web/capabilities/study/scope-facets.js';
 import { editionYearOf } from '../../../src/server/capabilities/sources/domain/edition-year.js';
 
-type Book = Parameters<typeof chosenSources>[0][number];
-const book = (id: string, editionYear: number | null) => ({ id, editionYear }) as unknown as Book;
-const BOOKS = [book('p21', 2021), book('p22', 2022), book('p23', 2023), book('notes', null)];
+const facets = (years: (number | null)[], books: [string, number | null][]): FacetsResponse => ({
+  editionYears: years.map((year) => ({ year, questions: 1 })),
+  books: books.map(([id, editionYear]) => ({
+    id,
+    fileName: `${id}.pdf`,
+    editionYear,
+    questions: 1,
+  })),
+  examYears: [],
+  tags: [],
+  untagged: 0,
+});
+const ALL = facets(
+  [2022, 2024, null],
+  [
+    ['p22', 2022],
+    ['p24', 2024],
+    ['notes', null],
+  ],
+);
 
-describe('books by name and by edition year (M42)', () => {
-  it('takes every book of the chosen years, or of no year', () => {
-    expect(chosenSources(BOOKS, [], [2021, 2023])).toEqual(['p21', 'p23']);
-    expect(chosenSources(BOOKS, [], ['none'])).toEqual(['notes']);
+describe('the scope the server is asked for (FLT-01)', () => {
+  it('sends the edition and exam years as their own dimensions, never a book list', () => {
+    const picks = { ...NO_PICKS, years: [2024, 'none' as const], examYears: [2019] };
+    expect(facetScopeOf(['b'], picks)).toEqual({
+      bankIds: ['b'],
+      editionYears: [2024, null],
+      examYears: [2019],
+    });
+    expect(facetScopeOf([], picks)).toBeNull();
+  });
+});
+
+describe('stale picks (Incident C, FLT-03)', () => {
+  it('removes the 2022 book once the server offers only 2024 books, and names it', () => {
+    const picks = { ...NO_PICKS, years: [2024], sourceIds: ['p22'] };
+    const only2024 = facets([2022, 2024, null], [['p24', 2024]]);
+    const next = keepOffered(picks, only2024);
+    expect(next.picks.sourceIds).toEqual([]);
+    expect(next.picks.years).toEqual([2024]);
+    expect(next.dropped).toEqual(['p22']);
   });
 
-  it('intersects years with the books chosen by name', () => {
-    expect(chosenSources(BOOKS, ['p22', 'p23'], [2023])).toEqual(['p23']);
-  });
-
-  it('never widens to every book when the years match none chosen', () => {
-    expect(chosenSources(BOOKS, ['p22'], [2021])).toBeNull();
-    expect(chosenSources(BOOKS, [], [2030])).toBeNull();
-  });
-
-  it('leaves the choice by name alone when no year is chosen', () => {
-    expect(chosenSources(BOOKS, ['p22'], [])).toEqual(['p22']);
-    expect(chosenSources(BOOKS, [], [])).toEqual([]);
+  it('keeps the very same picks when everything is still offered', () => {
+    const picks = { ...NO_PICKS, years: [2022, 'none' as const], sourceIds: ['p22'] };
+    expect(keepOffered(picks, ALL).picks).toBe(picks);
   });
 });
 

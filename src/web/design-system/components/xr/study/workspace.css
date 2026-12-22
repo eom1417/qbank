@@ -1,0 +1,148 @@
+/* Study workspace frame: bar, reading column (+ docked panel), action bar. */
+.x-ws {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  block-size: 100dvh;
+  background: var(--x-canvas);
+  color: var(--x-ink);
+}
+.x-ws-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-block-size: 0;
+}
+.x-ws[data-panel] .x-ws-body {
+  grid-template-columns: minmax(0, 1fr) var(--x-w-panel);
+}
+.x-ws-read {
+  /* Holds the visually hidden labels inside, or they stretch the page behind the workspace. */
+  position: relative;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--x-s-6) var(--x-page-pad) var(--x-s-12);
+  scroll-padding-block: var(--x-s-6);
+}
+[data-x-layout='phone'] .x-ws-read {
+  padding-block-start: var(--x-s-4);
+}
+
+/* Side panel (docked) */
+.x-ws-panel {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-block-size: 0;
+  background: var(--x-surface);
+  border-inline-start: var(--x-line) solid var(--x-line-subtle);
+}
+.x-ws-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--x-s-2);
+  padding: var(--x-s-2) var(--x-s-2) var(--x-s-2) var(--x-s-4);
+  border-block-end: var(--x-line) solid var(--x-line-subtle);
+}
+.x-ws-panel-title {
+  margin: 0;
+  font-size: var(--x-t-label);
+  font-weight: var(--x-w-strong);
+}
+.x-ws-panel-body {
+  position: relative;
+  overflow-y: auto;
+  padding: var(--x-s-4);
+}
+
+/* The question article */
+.x-q {
+  max-inline-size: var(--x-measure);
+  margin-inline: auto;
+}
+.x-q:lang(ar) {
+  max-inline-size: var(--x-measure-ar);
+}
+.x-q-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--x-s-1) var(--x-s-3);
+  margin: 0 0 var(--x-s-5);
+  color: var(--x-ink-3);
+  font-size: var(--x-t-caption);
+  line-height: var(--x-lh-ui);
+}
+.x-q-source {
+  color: var(--x-ink-2);
+  font-weight: var(--x-w-medium);
+}
+.x-q-topic::before {
+  content: '·';
+  margin-inline-end: var(--x-s-3);
+}
+.x-q-stem {
+  margin-block-end: var(--x-s-6);
+}
+.x-q-reveal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--x-s-6);
+  margin-block-start: var(--x-s-8);
+  padding-block-start: var(--x-s-6);
+  border-block-start: var(--x-line) solid var(--x-line-subtle);
+}
+
+/* Shared case: a quiet rule on the start side, not a card */
+.x-case {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--x-s-2);
+  margin-block-end: var(--x-s-6);
+  padding-inline-start: var(--x-s-4);
+  border-inline-start: var(--x-line-3) solid var(--x-accent-soft);
+}
+.x-case-head {
+  display: flex;
+  align-items: center;
+  gap: var(--x-s-2);
+  color: var(--x-ink-3);
+  font-size: var(--x-t-caption);
+}
+.x-case-kind {
+  color: var(--x-accent-ink);
+  font-weight: var(--x-w-strong);
+}
+.x-case-title {
+  color: var(--x-ink-2);
+}
+.x-case:not([data-open]) .x-case-body {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.x-case > .x-btn {
+  justify-self: start;
+}
+
+/* Polite status line (report sent, save problems); visible briefly at the bottom */
+.x-ws-notice {
+  position: fixed;
+  inset-block-end: calc(var(--x-h-actionbar) + var(--x-s-3) + env(safe-area-inset-bottom));
+  inset-inline-start: 50%;
+  z-index: var(--x-layer-toast);
+  margin: 0;
+  padding: var(--x-s-2) var(--x-s-4);
+  border-radius: var(--x-r);
+  background: var(--x-ink);
+  color: var(--x-canvas);
+  font-size: var(--x-t-label);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+[dir='rtl'] .x-ws-notice {
+  transform: translateX(50%);
+}
+.x-ws-notice:empty {
+  display: none;
+}

@@ -62,6 +62,38 @@ describe('an exam hides every solution until it is submitted (FR-13-006, FR-07-0
   });
 });
 
+describe('the result list of an exam (S-14, FR-13-006)', () => {
+  it('names no outcome, key or printed number until submitted; then all of them', async () => {
+    const { owner, bankId } = await ownerWithBank(app());
+    await seed(owner, bankId, many(3));
+    const exam = await startExam(owner, bankId, 3, { kind: 'none' });
+    await choose(owner, exam.id, 0, ['B']);
+    await choose(owner, exam.id, 1, ['A']);
+    await owner.put(`/api/study/sessions/${exam.id}/items/2/flag`, { flagged: true });
+    const summaryOf = async () =>
+      (await owner.get(`/api/study/sessions/${exam.id}/summary`)).json().items;
+    const open = await summaryOf();
+    expect(open[0]).toEqual({
+      position: 0,
+      outcome: null,
+      chosen: ['B'],
+      answers: null,
+      printed: null,
+      flagged: false,
+      seconds: null,
+    });
+    expect(open[2]).toMatchObject({ outcome: null, answers: null, flagged: true });
+    await owner.post(`/api/study/sessions/${exam.id}/submit`, { confirm: true });
+    const done = await summaryOf();
+    expect(done.map((i: { outcome: string }) => i.outcome)).toEqual([
+      'correct',
+      'incorrect',
+      'unanswered',
+    ]);
+    expect(done[1]).toMatchObject({ chosen: ['A'], answers: ['B'] });
+  });
+});
+
 describe('the clock (FR-13-002…004, FR-13-011, FR-13-012, UAT-048…050, UAT-055)', () => {
   it('a total time starts at start, survives leaving, and ends by the server with what was saved', async () => {
     const { owner, bankId } = await ownerWithBank(app());

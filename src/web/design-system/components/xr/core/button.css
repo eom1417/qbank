@@ -1,0 +1,207 @@
+.x-icon {
+  width: var(--x-icon);
+  height: var(--x-icon);
+  flex: none;
+  stroke-width: 1.75;
+}
+
+[dir='rtl'] .x-icon--dir,
+[dir='rtl'] .x-btn .lucide-arrow-left {
+  transform: scaleX(-1);
+}
+
+.x-btn,
+.x-ibtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--x-s-2);
+  min-height: var(--x-h-control);
+  padding-inline: var(--x-s-4);
+  border: var(--x-line) solid transparent;
+  border-radius: var(--x-r);
+  background: transparent;
+  color: var(--x-ink);
+  font-size: var(--x-t-label);
+  font-weight: var(--x-w-medium);
+  line-height: var(--x-lh-tight);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  transition:
+    background-color var(--x-quick) var(--x-ease),
+    border-color var(--x-quick) var(--x-ease),
+    color var(--x-quick) var(--x-ease);
+}
+
+.x-btn--compact {
+  min-height: var(--x-h-compact);
+  padding-inline: var(--x-s-3);
+}
+
+.x-btn--study {
+  min-height: var(--x-h-study);
+  padding-inline: var(--x-s-5);
+  font-size: var(--x-t-body);
+}
+
+.x-btn--primary {
+  background: var(--x-accent);
+  color: var(--x-on-accent);
+}
+.x-btn--primary:hover {
+  background: var(--x-accent-hover);
+}
+.x-btn--primary:active {
+  background: var(--x-accent-press);
+}
+
+.x-btn--secondary {
+  border-color: var(--x-line-default);
+  background: var(--x-surface);
+}
+.x-btn--secondary:hover {
+  border-color: var(--x-line-strong);
+  background-image: linear-gradient(var(--x-hover), var(--x-hover));
+}
+
+.x-btn--quiet:hover,
+.x-ibtn:hover {
+  background: var(--x-hover);
+}
+.x-btn--quiet:active,
+.x-ibtn:active,
+.x-btn--secondary:active {
+  background-image: linear-gradient(var(--x-press), var(--x-press));
+}
+
+.x-btn--danger {
+  background: var(--x-danger);
+  color: var(--x-on-accent);
+}
+
+.x-btn:disabled,
+.x-ibtn:disabled {
+  border-color: var(--x-line-subtle);
+  background: transparent;
+  color: var(--x-ink-off);
+  cursor: default;
+}
+.x-btn--primary:disabled {
+  background: var(--x-sunken);
+}
+
+/* Icon buttons: square, larger hit area, optional label. */
+.x-ibtn {
+  min-width: var(--x-h-control);
+  padding-inline: var(--x-s-2);
+  color: var(--x-ink-2);
+}
+.x-ibtn.x-btn--study {
+  min-width: var(--x-h-touch);
+  min-height: var(--x-h-touch);
+}
+.x-ibtn.x-btn--compact {
+  min-width: var(--x-h-compact);
+}
+.x-ibtn--labelled {
+  padding-inline: var(--x-s-3);
+}
+
+.x-ibtn[aria-pressed='true'] {
+  color: var(--x-accent);
+  background: var(--x-accent-soft);
+}
+.x-ibtn[aria-pressed='true'][data-tone='flag'] {
+  color: var(--x-flag);
+  background: var(--x-flag-soft);
+}
+.x-ibtn[aria-pressed='true'][data-tone='mark'] {
+  color: var(--x-mark);
+  background: var(--x-mark-soft);
+}
+.x-ibtn[aria-pressed='true'][data-tone='fav'] {
+  color: var(--x-fav);
+  background: var(--x-fav-soft);
+}
+.x-ibtn[aria-pressed='true'] .x-icon {
+  fill: currentColor;
+  fill-opacity: 0.22;
+}
+.x-ibtn[aria-pressed='true'][data-tone] .x-icon {
+  fill-opacity: 1;
+}
+.x-ibtn[aria-pressed='true'][data-tone='accent'] .x-icon {
+  fill-opacity: 0.22;
+}
+
+/* Save state dot (optimistic marks): pending is quiet, failed is red. */
+.x-ibtn[data-status]::after {
+  content: '';
+  position: absolute;
+  inset-block-start: var(--x-s-1);
+  inset-inline-end: var(--x-s-1);
+  width: var(--x-dot);
+  height: var(--x-dot);
+  border-radius: var(--x-r-pill);
+  background: var(--x-ink-3);
+  box-shadow: 0 0 0 var(--x-focus-gap) var(--x-surface);
+}
+.x-ibtn[data-status='failed']::after {
+  background: var(--x-danger);
+}
+
+/* Tooltip: name and shortcut, pointer and keyboard only (never needed to understand). */
+.x-tip {
+  position: absolute;
+  inset-block-start: calc(100% + var(--x-tooltip-gap));
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  z-index: var(--x-layer-popover);
+  display: none;
+  align-items: center;
+  gap: var(--x-s-2);
+  padding: var(--x-s-1) var(--x-s-2);
+  border-radius: var(--x-r-s);
+  background: var(--x-ink);
+  color: var(--x-canvas);
+  font-size: var(--x-t-caption);
+  font-weight: var(--x-w-medium);
+  white-space: nowrap;
+  pointer-events: none;
+}
+[dir='rtl'] .x-tip {
+  translate: 50% 0;
+}
+@media (hover: hover) {
+  .x-ibtn:hover .x-tip {
+    display: inline-flex;
+    animation: x-tip-in var(--x-quick) var(--x-ease) var(--x-tooltip-delay) both;
+  }
+}
+.x-ibtn:focus-visible .x-tip {
+  display: inline-flex;
+}
+.x-kbd {
+  padding-inline: var(--x-s-1);
+  border-radius: var(--x-r-s);
+  background: var(--x-ink-2);
+  color: var(--x-canvas);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes x-tip-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.x-ibtn-label {
+  font-size: var(--x-t-label);
+}

@@ -1,7 +1,8 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import { expect, test, type Page } from '@playwright/test';
-import { AR } from './support.js';
+import { setChecked, t } from './support-text.js';
+import { accountMenu } from './support.js';
 
 /**
  * Google-only server (M32, DEC-42), end to end in a real browser. It needs its own API in Google
@@ -18,7 +19,7 @@ const CLIENT_SECRET = 'e2e-google-secret-not-a-secret';
 const OPERATOR_EMAIL = 'google-operator@example.test';
 const OPERATOR_NAME = 'أبو سالم';
 
-const CONTINUE = 'متابعة بحساب Google';
+const CONTINUE = t('xr.auth.google');
 
 interface Person {
   sub: string;
@@ -117,23 +118,25 @@ async function signUpWithGoogle(page: Page, who: Person) {
   await page.goto(at('/sign-up'));
   const button = page.getByRole('button', { name: CONTINUE });
   await expect(button).toBeDisabled();
-  await page.getByLabel(AR.terms).check();
+  await setChecked(page.getByRole('checkbox', { name: t('auth.field.terms') }));
   await button.click();
-  await expect(page.getByRole('heading', { name: 'مكتبتك فارغة' })).toBeVisible();
+  await expect(page.getByText(t('xr.home.first'), { exact: true })).toBeVisible();
 }
 
 test('sign-up is one Google button behind the terms, with no password anywhere', async ({
   page,
 }) => {
   await page.goto(at('/sign-up'));
-  await expect(page.getByText(`هذا الموقع يديره ${OPERATOR_NAME}.`)).toBeVisible();
-  await expect(page.getByLabel(AR.password)).toHaveCount(0);
+  await expect(
+    page.getByText(t('auth.signUp.operator', { operator: OPERATOR_NAME })),
+  ).toBeVisible();
+  await expect(page.getByLabel(t('xr.auth.password'))).toHaveCount(0);
   const someone = person('signup');
   await signUpWithGoogle(page, someone);
-  await page.getByRole('link', { name: 'الإعدادات' }).click();
-  await expect(page.getByText('تدخل بحساب Google:')).toBeVisible();
+  await page.goto(at('/settings?section=account'));
+  await expect(page.getByText(t('xr.gaps6.google'))).toBeVisible();
   await expect(page.getByText(someone.email)).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'تغيير كلمة المرور' })).toHaveCount(0);
+  await expect(page.getByLabel(t('settings.password.new'))).toHaveCount(0);
 });
 
 test('an existing account signs in with Google and lands where it was going', async ({
@@ -145,8 +148,8 @@ test('an existing account signs in with Google and lands where it was going', as
   const fresh = await (await browser.newContext({ locale: 'ar-SA' })).newPage();
   chosen = someone;
   await fresh.goto(at('/sign-in?next=%2Fsharing'));
-  await expect(fresh.getByRole('link', { name: 'نسيت كلمة المرور؟' })).toHaveCount(0);
-  await expect(fresh.getByLabel(AR.password)).toHaveCount(0);
+  await expect(fresh.getByRole('button', { name: t('xr.auth.reset') })).toHaveCount(0);
+  await expect(fresh.getByLabel(t('xr.auth.password'))).toHaveCount(0);
   await fresh.getByRole('button', { name: CONTINUE }).click();
   await expect(fresh).toHaveURL(at('/sharing'));
 });
@@ -156,7 +159,7 @@ test('a new person on sign-in is sent to accept the terms first', async ({ page 
   await page.goto(at('/sign-in'));
   await page.getByRole('button', { name: CONTINUE }).click();
   await expect(page).toHaveURL(at('/sign-up?error=terms'));
-  await expect(page.getByText('وافق على الشروط أولاً لإنشاء حسابك.')).toBeVisible();
+  await expect(page.getByText(t('auth.google.error.terms'))).toBeVisible();
 });
 
 test('an e-mail Google has not verified is refused with a clear message', async ({ page }) => {
@@ -164,7 +167,7 @@ test('an e-mail Google has not verified is refused with a clear message', async 
   await page.goto(at('/sign-in'));
   await page.getByRole('button', { name: CONTINUE }).click();
   await expect(page).toHaveURL(at('/sign-in?error=google'));
-  await expect(page.getByText('تعذّر الدخول بحساب Google. حاول مرة أخرى.')).toBeVisible();
+  await expect(page.getByText(t('auth.google.error.google'))).toBeVisible();
 });
 
 test('the password screens do not exist: they go to sign-in', async ({ page }) => {
@@ -180,10 +183,12 @@ test('the operator is in at once, sees the missing backup, and no password reset
 }) => {
   chosen = person('operator', { email: OPERATOR_EMAIL, sub: 'e2e-google-operator' });
   await page.goto(at('/sign-up'));
-  await page.getByLabel(AR.terms).check();
+  await setChecked(page.getByRole('checkbox', { name: t('auth.field.terms') }));
   await page.getByRole('button', { name: CONTINUE }).click();
-  await page.getByRole('link', { name: 'الإدارة' }).click();
-  await expect(page.getByRole('heading', { name: 'إدارة الخادم' })).toBeVisible();
-  await expect(page.getByText('لم تُنفَّذ نسخة احتياطية بعد على هذا الخادم.')).toBeVisible();
-  await expect(page.getByText('طلبات استعادة كلمة المرور')).toHaveCount(0);
+  await expect(page.getByText(t('xr.home.first'), { exact: true })).toBeVisible();
+  await accountMenu(page, t('xr.operator'));
+  await expect(page.getByRole('heading', { name: t('xr.op.title') })).toBeVisible();
+  await expect(page.getByRole('tab', { name: t('xr.op.tab.resets') })).toHaveCount(0);
+  await page.getByRole('tab', { name: t('xr.op.tab.status') }).click();
+  await expect(page.getByText(t('operator.backup.none'))).toBeVisible();
 });

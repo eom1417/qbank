@@ -15,16 +15,24 @@ import { settleOverdue } from './submission.js';
 import { candidatesFor, mixGroups, smartMix, withSameQuestions } from '../domain/selection.js';
 import { DEFAULT_SHARES } from '../domain/smart-mix.js';
 import type { StudyDeps } from './deps.js';
-import { libraryOf, stillInvited } from './library-scope.js';
+import { bankNamer } from './session-banks.js';
+import { libraryOf, stillInvited, studyBooks, studyScopeOf } from './library-scope.js';
 
 /** The scope's eligible questions, from its library, and the learner's own record, read once. */
-async function poolAndHistory(deps: StudyDeps, actor: Actor, scope: StudyScope, kind: StudyKind) {
-  const library = await libraryOf(deps, actor, scope);
-  const pool = await deps.questions.studyPool(library, {
-    ...scope,
-    flaggedOnly: kind === 'flagged' || scope.flaggedOnly === true,
-    markOwnerId: actor.accountId,
-  });
+export async function poolAndHistory(
+  deps: StudyDeps,
+  actor: Actor,
+  scope: StudyScope,
+  kind: StudyKind,
+) {
+  const { library, scope: open } = await studyScopeOf(deps, actor, scope);
+  const pool = open
+    ? await deps.questions.studyPool(library, {
+        ...open,
+        flaggedOnly: kind === 'flagged' || open.flaggedOnly === true,
+        markOwnerId: actor.accountId,
+      })
+    : [];
   const history = await deps.sessions.attemptHistory(actor.accountId);
   const sameAs = await deps.questions.sameAsOf(library, [...history.keys()]);
   return { pool, history: withSameQuestions(pool, history, sameAs) };
@@ -54,16 +62,9 @@ export async function preview(deps: StudyDeps, actor: Actor, scope: StudyScope, 
   return { available: counts.new + counts.weak + counts.due, groups: counts };
 }
 
-/** The tags the scope's questions have, with counts, and how many have none (M42). */
-export async function facets(deps: StudyDeps, actor: Actor, scope: StudyScope) {
-  const library = await libraryOf(deps, actor, scope);
-  return deps.questions.facetsOf(library, { ...scope, markOwnerId: actor.accountId });
-}
-
 /** The books of the scope's banks, from whichever library they are (M43). */
 export async function books(deps: StudyDeps, actor: Actor, bankIds: readonly string[]) {
-  const library = await libraryOf(deps, actor, { bankIds: [...bankIds] });
-  return { books: await deps.questions.booksOf(library, bankIds) };
+  return { books: (await studyBooks(deps, actor, bankIds)).books };
 }
 
 /** The questions a new session asks, with the real Smart Mix counts when it is one. */
@@ -83,7 +84,8 @@ async function pickQuestions(deps: StudyDeps, actor: Actor, request: StartSessio
   return { picks: chosen.map((q) => ({ q, reason: undefined })), mix: null };
 }
 
-const snapshotOf = (q: PoolQuestion, reason: Snapshot['reason']): Snapshot => ({
+/** A question as a session (or a read-only view) keeps it: its text, key and placed pictures. */
+export const snapshotOf = (q: PoolQuestion, reason?: Snapshot['reason']): Snapshot => ({
   ...(reason ? { reason } : {}),
   stem: q.stem,
   options: q.options,
@@ -97,11 +99,12 @@ const snapshotOf = (q: PoolQuestion, reason: Snapshot['reason']): Snapshot => ({
   provenance: q.provenance,
 });
 
-function toSession(row: SessionRow, answered: number): SessionResponse {
+function toSession(row: SessionRow, answered: number, bankNames: string[]): SessionResponse {
   return {
     id: row.id,
     mode: row.mode,
     kind: row.kind,
+    bankNames,
     total: row.size,
     answered,
     position: row.position,
@@ -175,7 +178,8 @@ export async function ownedSession(deps: StudyDeps, actor: Actor, id: string) {
 export async function getSession(deps: StudyDeps, actor: Actor, id: string) {
   const row = await ownedSession(deps, actor, id);
   const counts = await deps.sessions.answeredCounts([row.id]);
-  return toSession(row, counts.get(row.id) ?? 0);
+  const bankNames = await bankNamer(deps, actor)(row);
+  return toSession(row, counts.get(row.id) ?? 0, bankNames);
 }
 
 /** Sessions still open, to carry on from any device (FR-12-008, FR-01-006). */
@@ -184,7 +188,11 @@ export async function activeSessions(deps: StudyDeps, actor: Actor) {
   const open = await Promise.all(all.map((row) => stillInvited(deps, actor, row)));
   const rows = all.filter((_, at) => open[at]);
   const counts = await deps.sessions.answeredCounts(rows.map((row) => row.id));
-  return { sessions: rows.map((row) => toSession(row, counts.get(row.id) ?? 0)) };
+  const namesOf = bankNamer(deps, actor);
+  const sessions = await Promise.all(
+    rows.map(async (row) => toSession(row, counts.get(row.id) ?? 0, await namesOf(row))),
+  );
+  return { sessions };
 }
 
 /** Remembers where the owner is in the session, to come back to the same place. */

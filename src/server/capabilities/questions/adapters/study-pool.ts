@@ -10,6 +10,10 @@ export interface PoolFilter {
   chapterIds?: readonly string[] | undefined;
   topicIds?: readonly string[] | undefined;
   sourceIds?: readonly string[] | undefined;
+  /** D8: the books' edition years, any of them; null is a book of no known year. */
+  editionYears?: readonly (number | null)[] | undefined;
+  /** D8: the exam years, any of them; a question with none is left out once any is chosen. */
+  examYears?: readonly number[] | undefined;
   tagIds?: readonly string[] | undefined;
   /** Main categories (M50): any branch, or any of `tagIds`; subtopics narrow their own branch. */
   categories?:
@@ -22,7 +26,14 @@ export interface PoolFilter {
   favoritesOnly?: boolean | undefined;
   /** Whose flags and favourites filter (M43): the person studying, the owner when omitted. */
   markOwnerId?: string | undefined;
+  /** Exactly these questions of the scope (BE-14: study the chosen ones). */
+  questionIds?: readonly string[] | undefined;
+  /** Where the questions stand; only `eligible` ones unless a browser asks (S-07). */
+  statuses?: readonly QuestionStatus[] | undefined;
 }
+
+/** Where a question stands, archived aside. */
+export type QuestionStatus = 'detected' | 'needs_review' | 'eligible' | 'excluded';
 
 type Option = { letter: string; label: string; text: string };
 
@@ -61,7 +72,7 @@ const hasPictures = (placed: PlacedPictures | undefined) =>
     placed.explanation.length > 0 ||
     Object.values(placed.options).some((ids) => ids.length > 0));
 
-const some = (list: readonly string[] | undefined): list is readonly string[] =>
+const some = <T>(list: readonly T[] | undefined): list is readonly T[] =>
   list !== undefined && list.length > 0;
 
 type PoolQuery = ReturnType<typeof baseQuery>;
@@ -118,7 +129,31 @@ function byTags(query: PoolQuery, filter: PoolFilter, metadata: readonly string[
   return found;
 }
 
-function baseQuery(db: Db, ownerId: string, markOwnerId = ownerId) {
+/** Any of the edition years (D8): known ones by value, "not known" as a book with none. */
+function byEdition(query: PoolQuery, years: readonly (number | null)[] | undefined) {
+  if (years === undefined || years.length === 0) return query;
+  const known = years.filter((year): year is number => year !== null);
+  const unknown = years.includes(null);
+  return query.where((eb) =>
+    eb.or([
+      ...(known.length > 0 ? [eb('s.edition_year', 'in', known)] : []),
+      ...(unknown ? [eb('s.edition_year', 'is', null)] : []),
+    ]),
+  );
+}
+
+/** The book and exam years (D8): two separate dimensions, each "any of", both together. */
+function byYears(query: PoolQuery, filter: PoolFilter) {
+  const found = byEdition(query, filter.editionYears);
+  return some(filter.examYears) ? found.where('q.exam_year', 'in', filter.examYears) : found;
+}
+
+function baseQuery(
+  db: Db,
+  ownerId: string,
+  markOwnerId = ownerId,
+  statuses: readonly QuestionStatus[] = ['eligible'],
+) {
   return db
     .selectFrom('question as q')
     .innerJoin('source as s', 's.id', 'q.source_id')
@@ -143,7 +178,7 @@ function baseQuery(db: Db, ownerId: string, markOwnerId = ownerId) {
       's.edition_year',
     ])
     .where('q.owner_id', '=', ownerId)
-    .where('q.status', '=', 'eligible');
+    .where('q.status', 'in', statuses);
 }
 
 export function poolQuery(
@@ -152,10 +187,16 @@ export function poolQuery(
   filter: PoolFilter,
   metadata: readonly string[] = [],
 ) {
-  let query = baseQuery(db, ownerId, filter.markOwnerId).where('q.bank_id', 'in', filter.bankIds);
+  let query = baseQuery(db, ownerId, filter.markOwnerId, filter.statuses).where(
+    'q.bank_id',
+    'in',
+    filter.bankIds,
+  );
+  if (some(filter.questionIds)) query = query.where('q.id', 'in', filter.questionIds);
   if (some(filter.chapterIds)) query = query.where('q.chapter_id', 'in', filter.chapterIds);
   if (some(filter.topicIds)) query = query.where('q.topic_id', 'in', filter.topicIds);
   if (some(filter.sourceIds)) query = query.where('q.source_id', 'in', filter.sourceIds);
+  query = byYears(query, filter);
   if (filter.flaggedOnly) query = query.where('m.flagged', '=', true);
   if (filter.favoritesOnly) query = query.where('m.favorite', '=', true);
   return byTags(query, filter, metadata).orderBy('q.created_at').orderBy('q.source_seq');

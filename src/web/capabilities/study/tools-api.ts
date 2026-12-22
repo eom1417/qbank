@@ -2,14 +2,23 @@ import { z } from 'zod';
 import {
   HighlightsResponse,
   SessionMapResponse,
+  type HighlightChangeRequest,
   type NewHighlightRequest,
 } from '../../../contracts/study-tools.js';
 import { ItemResponse } from '../../../contracts/study.js';
 import { apiRequest } from '../../platform/api/client.js';
-import type { HighlightApi } from '../exam-ui/use-highlights.js';
 
 const itemPath = (sessionId: string, position: number) =>
   `/api/study/sessions/${sessionId}/items/${position}`;
+
+/** Where one item's highlights are kept; the caller decides which item (a session's). */
+export interface HighlightApi {
+  load(): Promise<HighlightsResponse>;
+  add(highlight: NewHighlightRequest): Promise<HighlightsResponse>;
+  remove(id: string): Promise<void>;
+  /** A new colour or range for one highlight. */
+  change(id: string, change: HighlightChangeRequest): Promise<HighlightsResponse>;
+}
 
 /** The learner's highlights on one session item (STU-04). */
 export function highlightsOf(sessionId: string, position: number): HighlightApi {
@@ -20,6 +29,8 @@ export function highlightsOf(sessionId: string, position: number): HighlightApi 
     remove: async (id: string) => {
       await apiRequest('DELETE', `${at}/${id}`, z.null());
     },
+    change: (id: string, change: HighlightChangeRequest) =>
+      apiRequest('PATCH', `${at}/${id}`, HighlightsResponse, change),
   };
 }
 

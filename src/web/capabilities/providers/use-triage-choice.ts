@@ -49,7 +49,7 @@ function stored(): TriageChoice {
 }
 
 /** The models of each role for a choice, on the instance's current models. */
-export function modelsOf(choice: TriageChoice, provider: ProviderView | undefined): TriageModels {
+function modelsOf(choice: TriageChoice, provider: ProviderView | undefined): TriageModels {
   if (choice.quality === 'custom') return choice.custom;
   return presetModels(choice.quality, provider?.models.map((model) => model.slug) ?? []);
 }
@@ -81,5 +81,3 @@ export function useTriageChoice() {
     : null;
   return { choice: current, change, providers: ready, provider, request };
 }
-
-export type TriageChoiceState = ReturnType<typeof useTriageChoice>;

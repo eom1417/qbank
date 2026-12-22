@@ -16,6 +16,8 @@ interface StudyInviteTable {
   revoked_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
   /** The hash of the one-time code the owner hands over (M49); null on older invitations. */
   code_hash: ColumnType<string | null, string | null | undefined, string | null>;
+  /** The book editions in scope, by year (BE-23); empty: every book of the banks. */
+  years: ColumnType<number[], number[] | undefined, number[]>;
 }
 
 /** An account's weekly goal of answered questions (M44, DEC-52). */
@@ -59,7 +61,7 @@ interface StudyRoundTable {
   archived_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
 }
 
-export type RoundKind = 'weekly' | 'monthly';
+export type RoundKind = 'weekly' | 'monthly' | 'weekly_exam';
 
 /** The one question set of a round for a week or a month, drawn once and kept. */
 interface StudyRoundSetTable {
@@ -99,6 +101,8 @@ interface QuestionHighlightTable {
   field: string;
   start: number;
   end: number;
+  /** 'yellow', 'green', 'blue' or 'pink' (BE-16). */
+  color: ColumnType<string, string | undefined, string>;
   created_at: ColumnType<Date, Date | undefined, never>;
 }
 

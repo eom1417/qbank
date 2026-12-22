@@ -12,6 +12,8 @@ import { stateOf, type Attempt, type QuestionState } from '../domain/mastery.js'
 import { accuracy, score, SMALL_SAMPLE } from '../domain/metrics.js';
 import { groupOf, mixGroups } from '../domain/selection.js';
 import type { StudyDeps } from './deps.js';
+import { stillInvited } from './library-scope.js';
+import { bankIdsIn, bankNamer } from './session-banks.js';
 
 /** The banks a figure covers: one of the account's, or all of them (FR-16-008, UAT-066). */
 export async function banksOf(deps: StudyDeps, actor: Actor, bankId: string | undefined) {
@@ -87,13 +89,14 @@ function byWeek(attempts: readonly Attempt[]): Week[] {
   return list.sort((a, b) => a.start - b.start);
 }
 
-function weekRow(week: Week) {
-  return {
-    weekStart: new Date(week.start).toISOString(),
-    accuracy: accuracy(week.list.filter((a) => a.correct).length, week.list.length),
-    smallSample: SMALL_SAMPLE > week.list.length,
-  };
-}
+const weekRow = (week: Week) => ({
+  weekStart: new Date(week.start).toISOString(),
+  accuracy: accuracy(week.list.filter((a) => a.correct).length, week.list.length),
+  smallSample: SMALL_SAMPLE > week.list.length,
+});
+
+/** Accuracy week by week, oldest first, each small week marked (FR-16-003, UAT-065). */
+export const weekRows = (attempts: readonly Attempt[]) => byWeek(attempts).map(weekRow);
 
 /** Accuracy week by week, each small week marked (FR-16-003, UAT-065). */
 export async function trend(
@@ -108,12 +111,20 @@ export async function trend(
   const attempts = pool
     .flatMap((q) => [...(history.get(q.id) ?? [])])
     .filter((a) => a.at.getTime() >= since);
-  return { weeks: byWeek(attempts).map(weekRow) };
+  return { weeks: weekRows(attempts) };
 }
 
 function inBanks(scope: unknown, bankIds: readonly string[]) {
-  const ids = (scope as { bankIds?: string[] }).bankIds ?? [];
-  return ids.some((id) => bankIds.includes(id));
+  return bankIdsIn(scope).some((id) => bankIds.includes(id));
+}
+
+type HistoryRow = Awaited<ReturnType<StudyDeps['sessions']['sessionHistory']>>[number];
+
+/** The learner's sessions on libraries they were invited to, while the invitation lives (M51). */
+async function invitedSessions(deps: StudyDeps, actor: Actor, rows: readonly HistoryRow[]) {
+  const others = rows.filter((r) => r.library_owner_id && r.library_owner_id !== actor.accountId);
+  const open = await Promise.all(others.map((row) => stillInvited(deps, actor, row)));
+  return new Set(others.filter((_, i) => open[i]).map((row) => row.id));
 }
 
 /** Every session with its result and time, newest first, by bank and mode (FR-16-006, FR-16-008). */
@@ -123,24 +134,29 @@ export async function sessionHistory(
   filter: { bankId?: string | undefined; mode?: 'tutor' | 'exam' | undefined },
 ): Promise<SessionHistoryResponse> {
   const bankIds = await banksOf(deps, actor, filter.bankId);
-  const rows = (await deps.sessions.sessionHistory(actor.accountId)).filter(
+  const all = await deps.sessions.sessionHistory(actor.accountId);
+  const invited = filter.bankId ? new Set<string>() : await invitedSessions(deps, actor, all);
+  const rows = all.filter(
     (row) =>
       (!filter.mode || row.mode === filter.mode) &&
-      (row.kind === 'retry' || inBanks(row.scope, bankIds)),
+      (row.kind === 'retry' || inBanks(row.scope, bankIds) || invited.has(row.id)),
   );
-  return {
-    sessions: rows.map((row) => ({
+  const namesOf = bankNamer(deps, actor);
+  const sessions = await Promise.all(
+    rows.map(async (row) => ({
       id: row.id,
       mode: row.mode,
       kind: row.kind,
       status: row.status,
       createdAt: row.created_at.toISOString(),
-      bankIds: (row.scope as { bankIds?: string[] }).bankIds ?? [],
+      bankIds: bankIdsIn(row.scope),
+      bankNames: await namesOf(row),
       score: score(Number(row.correct), Number(row.total)),
       accuracy: accuracy(Number(row.correct), Number(row.answered)),
       seconds: Number(row.seconds),
     })),
-  };
+  );
+  return { sessions };
 }
 
 /** What each source's import gave, apart from learning (FR-16-007). */

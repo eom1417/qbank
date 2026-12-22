@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   ChapterResponse,
+  TagCountsResponse,
   TagListResponse,
   TagQuestionsResponse,
   TagResponse,
@@ -32,6 +33,9 @@ export const deleteNamed = (kind: Named, id: string) =>
   apiRequest('DELETE', `/api/${kind}/${id}`, z.null());
 
 export const fetchTags = () => apiRequest('GET', '/api/tags', TagListResponse);
+
+/** Each classification's number of questions, and how many have none (S-09). */
+export const fetchTagCounts = () => apiRequest('GET', '/api/tags/counts', TagCountsResponse);
 
 export const createTag = (input: CreateTagRequest) =>
   apiRequest('POST', '/api/tags', TagResponse, input);
