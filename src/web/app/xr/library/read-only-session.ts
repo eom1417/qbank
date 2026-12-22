@@ -46,8 +46,13 @@ function itemOf(q: QuestionResponse, book: BookLine): ItemResponse {
  * A question shown outside any session (S-08 library detail): everything revealed, nothing
  * changeable, never an attempt (FR-17-005). Adapts the read page onto the reading column.
  */
-export function readOnlySession(q: QuestionResponse, book: BookLine): StudySession {
-  return readOnlyItem(itemOf(q, book), mediaSrc);
+export function readOnlySession(
+  q: QuestionResponse,
+  book: BookLine & { topics: string[] },
+): StudySession {
+  const { topics, ...source } = book;
+  const { view, reveal } = questionViewOf('read', itemOf(q, source), mediaSrc);
+  return shown({ ...view, topics }, reveal);
 }
 
 /** A revealed item the server sent (a shared question, M43), its pictures from `src`. */

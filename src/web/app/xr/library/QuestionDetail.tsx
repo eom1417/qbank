@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import type { QuestionResponse } from '../../../../contracts/questions.js';
 import { fetchBank } from '../../../capabilities/library/api.js';
+import { fetchTags } from '../../../capabilities/library/taxonomy-api.js';
 import { fetchQuestion } from '../../../capabilities/review/api.js';
 import { fetchSources } from '../../../capabilities/sources/api.js';
 import { startStudy } from '../../../capabilities/study/api.js';
@@ -15,18 +16,20 @@ import { useAction } from '../../../platform/forms/use-submit.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 import { Attempts, MyMarks } from './DetailSide.js';
-import { readOnlySession, type BookLine } from './read-only-session.js';
+import { readOnlySession } from './read-only-session.js';
 import { Problem } from '../../../capabilities/library/xr/Problem.js';
 
 const ready = <T,>(state: { status: string; data?: T }) =>
   state.status === 'ready' ? (state as { data: T }).data : null;
 
-/** The question's bank name and its book's name and year. */
+/** The question's bank name, its book's name and year, and its classifications. */
 function usePlace(q: QuestionResponse) {
   const bank = ready(useQuery(useCallback(() => fetchBank(q.bankId), [q.bankId])).state);
   const sources = ready(useQuery(useCallback(() => fetchSources(q.bankId), [q.bankId])).state);
   const source = sources?.sources.find((s) => s.id === q.sourceId);
-  const book: BookLine = {
+  const names = new Map(ready(useQuery(fetchTags).state)?.tags.map((tag) => [tag.id, tag.name]));
+  const book = {
+    topics: q.tags.flatMap((tag) => names.get(tag.id) ?? []),
     source: source ? bookTitle(source.fileName) : '',
     year: source?.editionYear ?? null,
   };
