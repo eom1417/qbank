@@ -9,6 +9,9 @@ const isTimeZone = (zone: string) => {
   }
 };
 
+/** An IANA time zone this runtime knows, e.g. "Asia/Riyadh". */
+export const TimeZone = z.string().min(1).max(64).refine(isTimeZone, 'invalid_value');
+
 /** A local time of day, "HH:MM" (24 h). */
 const LocalTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 
@@ -20,7 +23,7 @@ const GoalSchedule = z.object({
   days: z.array(z.number().int().min(1).max(7)).max(7),
   /** One or two reminder times; none keeps the one weekly reminder (Thursday afternoon, UTC). */
   times: z.array(LocalTime).max(2),
-  timeZone: z.string().min(1).max(64).refine(isTimeZone, 'invalid_value'),
+  timeZone: TimeZone,
 });
 export type GoalSchedule = z.infer<typeof GoalSchedule>;
 

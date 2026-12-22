@@ -17,6 +17,7 @@ export interface StudyDeps {
     | 'studyPool'
     | 'sameAsOf'
     | 'facetsOf'
+    | 'classesOf'
     | 'marksOf'
     | 'setMark'
     | 'addReport'
