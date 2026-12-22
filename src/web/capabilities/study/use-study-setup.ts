@@ -38,7 +38,7 @@ function usePreview(scope: StudyScope | null, kind: StudyKind) {
 }
 
 /** The scope from the chosen banks, books, years, systems, categories, topics, favourites. */
-function useStudyScope(bankIds: readonly string[], favoritesOnly: boolean) {
+export function useStudyScope(bankIds: readonly string[], favoritesOnly: boolean) {
   const choices = useScopeChoices(bankIds);
   const { place, systemTagIds, tagIds, untaggedOnly, categoryIds, subtopicIds } = choices;
   const categories = useMemo(

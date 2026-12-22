@@ -51,39 +51,49 @@ function Subtopics({ choices }: { choices: Choices }) {
   });
 }
 
-/** 3 · Focus: systems, main categories and their subtopics, topics, with server counts. */
-export function FocusSection({ choices }: { choices: Choices }) {
+/** Systems, main categories and their subtopics, topics, with server counts (M50). */
+export function FocusFields({ choices }: { choices: Choices }) {
   const { t } = useI18n();
   const { tags } = choices;
   return (
+    <>
+      <TagChips
+        label={t('xr.build.systems')}
+        tags={tags.systems}
+        selected={choices.systemTagIds}
+        onChange={choices.setSystemTagIds}
+      />
+      <TagChips
+        label={t('xr.build.categories')}
+        tags={tags.categories}
+        selected={choices.categoryIds}
+        onChange={choices.setCategoryIds}
+      />
+      <Subtopics choices={choices} />
+      <TagChips
+        label={t('xr.build.topics')}
+        tags={tags.topics}
+        selected={choices.tagIds}
+        onChange={choices.setTagIds}
+      />
+      {tags.untagged > 0 && (
+        <Checkbox
+          label={fill(t('xr.build.untagged'), { n: tags.untagged })}
+          checked={choices.untaggedOnly}
+          onChange={choices.setUntaggedOnly}
+        />
+      )}
+    </>
+  );
+}
+
+/** 3 · Focus: the tag filters, and that none picked means all of them. */
+export function FocusSection({ choices }: { choices: Choices }) {
+  const { t } = useI18n();
+  return (
     <PageSection title={t('xr.build.focus')}>
       <div className="x-form">
-        <TagChips
-          label={t('xr.build.systems')}
-          tags={tags.systems}
-          selected={choices.systemTagIds}
-          onChange={choices.setSystemTagIds}
-        />
-        <TagChips
-          label={t('xr.build.categories')}
-          tags={tags.categories}
-          selected={choices.categoryIds}
-          onChange={choices.setCategoryIds}
-        />
-        <Subtopics choices={choices} />
-        <TagChips
-          label={t('xr.build.topics')}
-          tags={tags.topics}
-          selected={choices.tagIds}
-          onChange={choices.setTagIds}
-        />
-        {tags.untagged > 0 && (
-          <Checkbox
-            label={fill(t('xr.build.untagged'), { n: tags.untagged })}
-            checked={choices.untaggedOnly}
-            onChange={choices.setUntaggedOnly}
-          />
-        )}
+        <FocusFields choices={choices} />
         <p className="x-hint">{t('xr.build.allOf')}</p>
       </div>
     </PageSection>
