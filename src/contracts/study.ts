@@ -28,6 +28,8 @@ export const StudyScope = z
     untaggedOnly: z.boolean().optional(),
     flaggedOnly: z.boolean().optional(),
     favoritesOnly: z.boolean().optional(),
+    /** Exactly these questions of the banks (BE-14): "Study selected", "Study this question". */
+    questionIds: Ids.optional(),
   })
   .strict();
 export type StudyScope = z.infer<typeof StudyScope>;

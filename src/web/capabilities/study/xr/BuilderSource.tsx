@@ -37,7 +37,7 @@ function useLibraryPick({ onLibrary }: { onLibrary(): void }) {
 }
 
 /** Books by name and by edition year: two separate filters (D8, M42). */
-function BookChips({ choices }: { choices: Choices }) {
+export function BookChips({ choices }: { choices: Choices }) {
   const { t } = useI18n();
   if (choices.books.length === 0) return null;
   const books = choices.books.map((b) => ({ value: b.id, label: b.fileName }));

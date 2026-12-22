@@ -22,7 +22,14 @@ export interface PoolFilter {
   favoritesOnly?: boolean | undefined;
   /** Whose flags and favourites filter (M43): the person studying, the owner when omitted. */
   markOwnerId?: string | undefined;
+  /** Exactly these questions of the scope (BE-14: study the chosen ones). */
+  questionIds?: readonly string[] | undefined;
+  /** Where the questions stand; only `eligible` ones unless a browser asks (S-07). */
+  statuses?: readonly QuestionStatus[] | undefined;
 }
+
+/** Where a question stands, archived aside. */
+export type QuestionStatus = 'detected' | 'needs_review' | 'eligible' | 'excluded';
 
 type Option = { letter: string; label: string; text: string };
 
@@ -118,7 +125,12 @@ function byTags(query: PoolQuery, filter: PoolFilter, metadata: readonly string[
   return found;
 }
 
-function baseQuery(db: Db, ownerId: string, markOwnerId = ownerId) {
+function baseQuery(
+  db: Db,
+  ownerId: string,
+  markOwnerId = ownerId,
+  statuses: readonly QuestionStatus[] = ['eligible'],
+) {
   return db
     .selectFrom('question as q')
     .innerJoin('source as s', 's.id', 'q.source_id')
@@ -143,7 +155,7 @@ function baseQuery(db: Db, ownerId: string, markOwnerId = ownerId) {
       's.edition_year',
     ])
     .where('q.owner_id', '=', ownerId)
-    .where('q.status', '=', 'eligible');
+    .where('q.status', 'in', statuses);
 }
 
 export function poolQuery(
@@ -152,7 +164,12 @@ export function poolQuery(
   filter: PoolFilter,
   metadata: readonly string[] = [],
 ) {
-  let query = baseQuery(db, ownerId, filter.markOwnerId).where('q.bank_id', 'in', filter.bankIds);
+  let query = baseQuery(db, ownerId, filter.markOwnerId, filter.statuses).where(
+    'q.bank_id',
+    'in',
+    filter.bankIds,
+  );
+  if (some(filter.questionIds)) query = query.where('q.id', 'in', filter.questionIds);
   if (some(filter.chapterIds)) query = query.where('q.chapter_id', 'in', filter.chapterIds);
   if (some(filter.topicIds)) query = query.where('q.topic_id', 'in', filter.topicIds);
   if (some(filter.sourceIds)) query = query.where('q.source_id', 'in', filter.sourceIds);

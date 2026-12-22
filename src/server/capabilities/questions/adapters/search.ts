@@ -27,7 +27,7 @@ type Eb = ExpressionBuilder<Database & { q: Database['question'] }, 'q'>;
  * The words anywhere the owner may look (FR-03-005, FR-17-001): the stem, the options, their
  * own notes, tags, the source's file name and the bank's name. Any script, any case.
  */
-function textMatch(eb: Eb, text: string) {
+export function textMatch(eb: Eb, text: string) {
   const pattern = like(text);
   return eb.or([
     eb('q.stem', 'ilike', pattern),
