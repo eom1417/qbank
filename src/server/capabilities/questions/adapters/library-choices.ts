@@ -8,7 +8,7 @@ export async function booksOf(db: Db, ownerId: string, bankIds: readonly string[
   if (bankIds.length === 0) return [];
   const rows = await db
     .selectFrom('source')
-    .select(['id', 'file_name', 'edition_year'])
+    .select(['id', 'bank_id', 'file_name', 'edition_year'])
     .where('owner_id', '=', ownerId)
     .where('bank_id', 'in', [...bankIds])
     .where('source_type', '!=', 'answer_key')
@@ -16,6 +16,7 @@ export async function booksOf(db: Db, ownerId: string, bankIds: readonly string[
     .execute();
   return rows.map((row) => ({
     id: row.id,
+    bankId: row.bank_id,
     fileName: row.file_name,
     editionYear: row.edition_year,
   }));
