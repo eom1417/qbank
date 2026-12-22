@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createBank, signedUp } from './support-api.js';
+import { createBank, importPdf, signedUp } from './support-api.js';
 import { setChecked, t } from './support-text.js';
-import { usePdfFixtures } from './support.js';
+import { dialogOf, pickFromMenu, rowOf, statOf, usePdfFixtures } from './support.js';
 
 // Journeys 3 to 5: a real PDF chosen on the import screen, sent once the rights are confirmed,
 // read by the worker while the queue shows where it is, and its report when it ends.
@@ -18,8 +18,7 @@ async function chooseFiles(page: Page, files: string[]) {
 const rights = (page: Page) =>
   page.getByRole('checkbox', { name: new RegExp(`^${t('xr.imp.rights')}`) });
 
-const queueRow = (page: Page, file: string) =>
-  page.getByRole('table', { name: t('xr.imp.table') }).getByRole('row').filter({ hasText: file });
+const queueRow = (page: Page, file: string) => rowOf(page, t('xr.imp.table'), file);
 
 test('import a PDF: rights first, the queue follows the reading, the report counts it (JY-01)', async ({
   page,
@@ -46,11 +45,11 @@ test('import a PDF: rights first, the queue follows the reading, the report coun
 
   await row.getByRole('link', { name: 'english.pdf' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'english.pdf' })).toBeVisible();
-  const steps = page.getByRole('list', { name: t('xr.job.steps') });
+  const steps = page.getByRole('list', { name: t('xr.imp.job.stages.label') });
   await expect(steps.getByRole('listitem').first()).toBeVisible();
   await expect(page.getByText(counts).first()).toBeVisible();
   // From the report straight to the held questions.
-  await page.getByRole('button', { name: new RegExp(t('xr.job.reviewHeld', { n: 8 }).replace(/[()]/g, '.')) }).click();
+  await page.getByRole('button', { name: t('xr.imp.sum.review', { n: 8 }) }).click();
   await expect(page).toHaveURL('/imports/quality');
 });
 
@@ -81,4 +80,78 @@ test('import into a new bank named on the spot, then find it in the library (JY-
   await expect(row.getByText(t('xr.imp.status.done'))).toBeVisible({ timeout: 60_000 });
   await page.goto('/library');
   await expect(page.getByRole('link', { name: 'أسئلة مقالية' })).toBeVisible();
+});
+
+test('the original is deleted early, the questions stay (FR-04, DEC-28)', async ({ page }) => {
+  await signedUp(page, 'import-original');
+  const bank = await createBank(page, 'Medicine');
+  await importPdf(page, bank.id, fixtures().essays);
+  await page.goto(`/library/${bank.id}`);
+  const book = rowOf(page, t('xr.lib.books'), 'essays');
+  // Kept for seven days at most, and the screen says until when.
+  const until = t('xr.books.originalUntil', { date: '' }).trim();
+  await expect(book.getByText(until, { exact: false })).toBeVisible();
+  await pickFromMenu(page, t('xr.books.menu'), t('xr.books.deleteOriginal'));
+  const dialog = dialogOf(page, t('xr.books.deleteTitle'));
+  await expect(dialog.getByText(t('xr.books.deleteBody'))).toBeVisible();
+  await dialog.getByRole('button', { name: t('xr.books.deleteConfirm') }).click();
+  await expect(book.getByText(t('xr.books.originalDeleted'))).toBeVisible();
+  await page.goto('/library/questions');
+  const count = page.getByRole('main').getByRole('status');
+  await expect(count).toHaveText(t('xr.qb.count', { n: 2 }));
+});
+
+test('the report shows the pictures kept, and says which are unsure or poor (M5.7)', async ({
+  page,
+}) => {
+  await signedUp(page, 'import-media');
+  const bank = await createBank(page, 'Medicine');
+  const job = await importPdf(page, bank.id, fixtures().media);
+  await page.goto(`/imports/${job.id}`);
+  await expect(page.getByText(t('xr.g5.pic.uncertain')).first()).toBeVisible();
+  await expect(page.getByText(t('xr.g5.pic.low')).first()).toBeVisible();
+  const picture = page.getByRole('main').getByRole('figure').getByRole('img').first();
+  await expect(picture).toHaveAccessibleName(/.+/);
+  // The picture itself arrives, not only its frame.
+  await picture.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => picture.evaluate((img) => (img as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+});
+
+test('a separate answer file makes the questions ready to study (M6.3)', async ({ page }) => {
+  await signedUp(page, 'import-key');
+  const bank = await createBank(page, 'Medicine');
+  await importPdf(page, bank.id, fixtures().english);
+  await page.goto('/imports');
+  await chooseFiles(page, [fixtures().answersOnly]);
+  await page.getByRole('radio', { name: t('xr.imp.kind.answers') }).click();
+  const start = page.getByRole('button', { name: t('xr.imp.start', { n: 1 }) });
+  await setChecked(rights(page));
+  await expect(start).toBeDisabled();
+  await page.getByLabel(t('xr.g5.answers'), { exact: true }).selectOption({ label: 'english.pdf' });
+  await start.click();
+  const row = queueRow(page, 'answers-only.pdf');
+  await expect(row.getByRole('link', { name: 'answers-only.pdf' })).toBeVisible();
+  // Of the eight questions, the answer file settles six.
+  await expect(async () => {
+    await page.goto(`/library/${bank.id}`);
+    await expect(page.getByRole('tab', { name: `${t('xr.lib.questions')}6` })).toBeVisible({
+      timeout: 1000,
+    });
+  }).toPass({ timeout: 60_000 });
+});
+
+test('a scanned book is read by OCR, and every question says it needs a look (JY-01)', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await signedUp(page, 'scan');
+  const bank = await createBank(page, 'Medicine');
+  const job = await importPdf(page, bank.id, fixtures().scanned);
+  await page.goto(`/imports/${job.id}`);
+  await expect(statOf(page, t('xr.imp.sum.found'))).not.toHaveText('0');
+  await page.goto('/imports/quality');
+  const held = page.getByRole('table', { name: t('xr.imp.held.table') });
+  await expect(held.getByText(t('xr.imp.reason.fidelity')).first()).toBeVisible();
 });

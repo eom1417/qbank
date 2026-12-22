@@ -72,6 +72,30 @@ test('highlights: made, recoloured and removed, each kept across a reload (STU-0
   await expect.poll(() => painted(page, 'green')).toBe(0);
 });
 
+test('the highlight toolbar still appears when the list loads just after a selection (STU-05)', async ({
+  page,
+}) => {
+  await signedUp(page, 'highlight-race');
+  const bank = await sampleBank(page);
+  const id = await startSession(page, [bank.id], 'tutor', 3);
+  // The list is held back until 100 ms after the selection, inside the time it takes to settle.
+  const selected = Promise.withResolvers<void>();
+  let answered = 0;
+  await page.route(/\/items\/0\/highlights$/, async (route) => {
+    await selected.promise;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    await route.continue();
+    answered += 1;
+  });
+  await openSession(page, 'tutor', id);
+  await selectStemStart(page);
+  expect(answered).toBe(0);
+  const loaded = page.waitForResponse(/\/items\/0\/highlights$/);
+  selected.resolve();
+  await loaded;
+  await expect(page.getByRole('toolbar', { name: x('hl.toolbar') })).toBeVisible();
+});
+
 test('a private note autosaves and is there after a reload, and in the Notes collection', async ({
   page,
 }) => {

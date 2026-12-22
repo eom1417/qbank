@@ -41,3 +41,24 @@ export function usePdfFixtures() {
     return fx;
   };
 }
+
+/** Opens a "more" menu by its button and picks one of its items. */
+export async function pickFromMenu(page: Page, menu: string, item: string) {
+  await page.getByRole('button', { name: menu }).first().click();
+  await page.getByRole('menuitem', { name: item }).click();
+}
+
+/** An open dialog or drawer by its title. */
+export const dialogOf = (page: Page, title: string) => page.getByRole('dialog', { name: title });
+
+/** A row of the table with this caption, by a text it holds. */
+export const rowOf = (page: Page, table: string, text: string) =>
+  page.getByRole('table', { name: table }).getByRole('row').filter({ hasText: text });
+
+/** A figure of a definition list: its label, then the value that follows it. */
+export const statOf = (page: Page, label: string) =>
+  page
+    .locator('dl > div')
+    .filter({ has: page.getByRole('term').filter({ hasText: label }) })
+    .getByRole('definition')
+    .first();
