@@ -66,6 +66,10 @@ function Running({ job }: { job: ImportResponse }) {
   );
 }
 
+/** Before its last page was read, or later: the reason itself is in its report. */
+const failedKey = (job: ImportResponse): MessageKey =>
+  job.pagesDone < job.pagesTotal ? 'xr.imp.q.stoppedReading' : 'xr.imp.q.failed';
+
 /** Where the job is, in words and real numbers; no time estimates (none exist). */
 export function JobProgress({ job }: { job: ImportResponse }) {
   const { t } = useI18n();
@@ -78,9 +82,8 @@ export function JobProgress({ job }: { job: ImportResponse }) {
     const until = clock(job.ai?.resumesAt ?? job.createdAt);
     return <>{fill(t('xr.imp.q.paused'), { time: until })}</>;
   }
-  if (status === 'failed' && job.pagesDone < job.pagesTotal)
-    return <>{t('xr.imp.q.stoppedReading')}</>;
-  if (status === 'failed' || status === 'cancelled') return <>{t(`xr.imp.q.${status}`)}</>;
+  if (status === 'failed') return <>{t(failedKey(job))}</>;
+  if (status === 'cancelled') return <>{t('xr.imp.q.cancelled')}</>;
   return <>{fill(t('xr.imp.q.counts'), jobCounts(job))}</>;
 }
 

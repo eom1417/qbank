@@ -61,13 +61,13 @@ function WeeklyGoal({ goal, save }: { goal: WeeklyGoalResponse; save: Save }) {
           error={validTarget(target) ? undefined : t('xr.goal.target.error')}
           onChange={onTarget}
         />
-        <Pace goal={goal} />
         <Chips
           label={t('xr.goal.days')}
           options={days}
           selected={goal.days}
           onChange={(next) => save({ days: next })}
         />
+        <Pace goal={goal} />
       </div>
     </PageSection>
   );

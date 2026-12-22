@@ -10,7 +10,7 @@ export const stepName = (step: StepReport['step'], t: T) => t(`xr.imp.step.${ste
 
 const stateWord = (state: StepState, t: T) => t(`xr.imp.state.${state}`);
 
-/** The server's steps with their real counts (pages read, questions checked…), in its order. */
+/** The server's steps in its order: the pages read, and how far the running one is. */
 export function stepList(job: ImportResponse, t: T): Step[] {
   return jobSteps(job).map((s) => ({
     id: s.id,
@@ -18,7 +18,7 @@ export function stepList(job: ImportResponse, t: T): Step[] {
     state: s.state,
     stateLabel: stateWord(s.state, t),
     detail:
-      s.total > 0 && s.state !== 'todo'
+      s.total > 0 && (s.id === 'read' ? s.state !== 'todo' : s.state === 'now')
         ? fill(t(s.id === 'read' ? 'xr.imp.step.pages' : 'xr.imp.step.count'), {
             done: s.done,
             total: s.total,

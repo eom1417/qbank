@@ -142,9 +142,6 @@ export function LibraryIndex() {
   const data = useLibraryData(archived);
   const actions = (
     <>
-      <Button variant="quiet" icon={Upload} onClick={() => setRestoring(true)}>
-        {t('xr.g5.restore.open.dialog')}
-      </Button>
       <Button icon={FileUp} onClick={() => void navigate('/imports')}>
         {t('xr.lib.import')}
       </Button>
@@ -163,6 +160,11 @@ export function LibraryIndex() {
         <div>
           <Toolbar sort={sort} onSort={setSort} archived={archived} onArchived={setArchived} />
           <BankList banks={data.banks} counts={data.counts} studied={data.studied} sort={sort} />
+          <div className="x-actions">
+            <Button variant="quiet" icon={Upload} onClick={() => setRestoring(true)}>
+              {t('xr.g5.restore.open.dialog')}
+            </Button>
+          </div>
         </div>
         <aside className="x-side">
           <LibraryIndexLinks bankIds={bankIds} />
