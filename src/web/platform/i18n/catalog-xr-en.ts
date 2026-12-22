@@ -1,3 +1,4 @@
+import { xrClosingEn } from './catalog-xr-closing-en.js';
 import { xrStudyEn } from './catalog-xr-study-en.js';
 import { xrHomeEn } from './catalog-xr-home-en.js';
 import { xrShareEn } from './catalog-xr-share-en.js';
@@ -44,4 +45,5 @@ export const xrEn = {
   ...xrGaps6En,
   ...xrGaps7En,
   ...xrParityEn,
+  ...xrClosingEn,
 } as const;

@@ -186,6 +186,8 @@ export const ClassBreakdown = z
 export const InsightsResponse = z
   .object({
     answered: z.number().int(),
+    /** Asked in all: the answered ones, and those left unanswered in finished sessions. */
+    shown: z.number().int(),
     unique: z.number().int(),
     accuracy: Rate,
     weeks: TrendResponse.shape.weeks,

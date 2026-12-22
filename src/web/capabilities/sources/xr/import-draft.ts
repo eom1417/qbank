@@ -58,8 +58,11 @@ export function pagesOf(text: string): { pageFrom: string; pageTo: string } | nu
   return { pageFrom: String(from), pageTo: String(to) };
 }
 
-/** The server reads PDF files only; anything else is refused before it is sent. */
-export const isImportable = (name: string) => /\.pdf$/i.test(name);
+/** PDF files go as they are and images as one-page PDFs; anything else is refused here. */
+export const isImportable = (name: string) => /\.pdf$/i.test(name) || isImage(name);
+
+/** A picture of a page (a photo, a scan), by its name. */
+export const isImage = (name: string) => /\.(jpe?g|png|webp|gif|bmp|heic|heif|avif)$/i.test(name);
 
 /** The book's edition year as typed (M42): empty keeps the server's own; null when invalid. */
 export function yearOf(text: string): { year: number | null } | null {

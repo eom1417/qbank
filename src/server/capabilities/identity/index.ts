@@ -67,6 +67,8 @@ interface IdentitySettings {
   requirePairingCode: boolean;
   localPeers: readonly string[];
   publicOrigin: string | null;
+  /** The largest upload the server takes (`config.imports`), in megabytes. */
+  maxUploadMb: number;
   /** The server's declared operator (DEC-40, `config.operator`); both null on a local install. */
   operator: { email: string | null; name: string | null };
   /** Google-only sign-in (M32, DEC-42, `config.google`); null for pairing or passwords. */
@@ -126,6 +128,7 @@ export function createIdentity(settings: IdentitySettings): IdentityModule {
         localPeers: settings.localPeers,
         publicOrigin: settings.publicOrigin,
         operatorName: settings.operator.name,
+        maxUploadMb: settings.maxUploadMb,
         google: settings.google,
       }),
   };

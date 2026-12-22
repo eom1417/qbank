@@ -8,6 +8,7 @@ import { CircleX, X } from '../../../design-system/components/xr/core/icons.js';
 import { Row, Rows } from '../../../design-system/components/xr/shell/AppShell.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
+import { useSession } from '../../identity/session.js';
 import type { ImportDraft, Picked } from './use-import-draft.js';
 
 /**
@@ -58,14 +59,15 @@ function FileRows({ draft }: { draft: ImportDraft }) {
 /** Step 1: chosen files, checked before they are sent, each with its own state. */
 export function FilesStep({ draft }: { draft: ImportDraft }) {
   const { t } = useI18n();
+  const { maxUploadMb } = useSession();
   const sample = draft.files.some((f) => f.file === null);
   return (
     <>
       <FileDrop
         title={t('xr.imp.drop')}
-        hint={t('xr.imp.drop.hint')}
+        hint={fill(t('xr.imp.drop.hint'), { mb: maxUploadMb ?? '…' })}
         action={t('xr.imp.drop.choose')}
-        accept=".pdf,application/pdf"
+        accept=".pdf,application/pdf,image/*"
         onFiles={draft.add}
       />
       <div className="x-actions">

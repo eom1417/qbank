@@ -14,7 +14,7 @@ import { useQuery } from '../../../platform/api/use-query.js';
 import { useAction } from '../../../platform/forms/use-submit.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
-import { usePrintedNumber } from '../../../platform/i18n/printed-number.js';
+import { useQuestionWords } from '../../../platform/i18n/question-words.js';
 import { MyMarks } from './DetailSide.js';
 import { QuestionLayout } from './QuestionLayout.js';
 import { readOnlySession } from './read-only-session.js';
@@ -28,9 +28,14 @@ function usePlace(q: QuestionResponse) {
   const bank = ready(useQuery(useCallback(() => fetchBank(q.bankId), [q.bankId])).state);
   const sources = ready(useQuery(useCallback(() => fetchSources(q.bankId), [q.bankId])).state);
   const source = sources?.sources.find((s) => s.id === q.sourceId);
-  const names = new Map(ready(useQuery(fetchTags).state)?.tags.map((tag) => [tag.id, tag.name]));
+  const tags = ready(useQuery(fetchTags).state)?.tags ?? [];
+  const mine = new Set(q.tags.map((tag) => tag.id));
+  const system = (kind: string | null) => (kind === 'system' ? 0 : 1);
   const book = {
-    topics: q.tags.flatMap((tag) => names.get(tag.id) ?? []),
+    topics: tags
+      .filter((tag) => mine.has(tag.id))
+      .sort((a, b) => system(a.kind) - system(b.kind))
+      .map((tag) => tag.name),
     source: source ? bookTitle(source.fileName) : '',
     year: source?.editionYear ?? null,
   };
@@ -41,7 +46,7 @@ function Detail({ q }: { q: QuestionResponse }) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const { bankName, book } = usePlace(q);
-  const printed = usePrintedNumber();
+  const words = useQuestionWords();
   const study = useAction(async () => {
     const session = await startStudy({ bankIds: [q.bankId], questionIds: [q.id] }, 'random', 1);
     void navigate(`/study/sessions/${session.id}`);
@@ -65,14 +70,14 @@ function Detail({ q }: { q: QuestionResponse }) {
   return (
     <>
       <PageHeader
-        title={`${bankName} · ${printed(q.number)}`}
+        title={`${bankName} · ${words.printed(q.number)}`}
         description={version}
         actions={actions}
       />
       <Problem error={study.error} />
       <QuestionLayout
         id={q.id}
-        session={readOnlySession(q, book, printed)}
+        session={readOnlySession(q, book, words)}
         marks={<MyMarks id={q.id} />}
       />
     </>

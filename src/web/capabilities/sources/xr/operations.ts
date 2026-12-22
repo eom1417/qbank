@@ -1,4 +1,5 @@
 import type { MessageKey } from '../../../platform/i18n/i18n.js';
+import type { ActionCapability } from '../../providers/use-triage-choice.js';
 import type { EditorSource } from './OriginalPage.js';
 
 // S-18: the six repair operations, each mapped to what the server really does (BE-18).
@@ -16,18 +17,23 @@ export const OPERATIONS: readonly OperationId[] = [
 /** What an operation needs that may be missing now. */
 export interface OperationNeeds {
   source: EditorSource;
-  /** A connected AI provider is chosen (Settings › AI). */
-  ai: boolean;
+  /** Whether the owner's AI is connected and this kind of help is on (Settings › AI). */
+  allows(capability: ActionCapability): boolean;
 }
 
-const NEEDS_AI: ReadonlySet<OperationId> = new Set(['recheck', 'enhance', 'reclassify']);
+const NEEDS_AI: Partial<Record<OperationId, ActionCapability>> = {
+  recheck: 'correction',
+  enhance: 'correction',
+  reclassify: 'classify',
+};
 const RETRYABLE = new Set(['failed', 'partial_failure']);
 
 /** Why an operation cannot run now, or null when it can. */
 export function unavailable(id: OperationId, needs: OperationNeeds): MessageKey | null {
   const { source } = needs;
   if (!source) return 'xr.imp.op.noSource';
-  if (NEEDS_AI.has(id) && !needs.ai) return 'xr.imp.op.needsAi';
+  const help = NEEDS_AI[id];
+  if (help && !needs.allows(help)) return 'xr.imp.op.needsAi';
   if (id === 'retry' && !RETRYABLE.has(source.latestImport.stage)) return 'xr.imp.op.noFailure';
   return null;
 }

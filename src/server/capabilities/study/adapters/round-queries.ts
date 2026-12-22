@@ -43,9 +43,9 @@ export async function setChoices(
 }
 
 /**
- * Questions the given members gave the round by sharing (DEC-67): those they flagged in their
- * own sessions or, for the weekly exam, answered wrongly there; only from members who chose to
- * share, never who.
+ * Questions the given members gave the round by sharing (DEC-67): those they flagged, in the
+ * library or while studying, or marked in an exam; or, for the weekly exam, answered wrongly.
+ * Only from members who chose to share, never who.
  */
 export async function sharedQuestions(
   db: Db,
@@ -68,7 +68,24 @@ export async function sharedQuestions(
     .select('i.question_id')
     .distinct()
     .execute();
-  return rows.flatMap((r) => (r.question_id === null ? [] : [r.question_id]));
+  const inSessions = rows.flatMap((r) => (r.question_id === null ? [] : [r.question_id]));
+  const inLibrary = which === 'flagged' ? await libraryFlags(db, key) : [];
+  return [...new Set([...inSessions, ...inLibrary])];
+}
+
+/** The questions the sharing members flagged (their own flag, FR-12-007), in any library. */
+async function libraryFlags(db: Db, key: { roundId: string; accountIds: readonly string[] }) {
+  const rows = await db
+    .selectFrom('study_round_member as m')
+    .innerJoin('question_mark as k', 'k.owner_id', 'm.account_id')
+    .where('m.round_id', '=', key.roundId)
+    .where('m.share_flags', '=', true)
+    .where('m.account_id', 'in', key.accountIds)
+    .where('k.flagged', '=', true)
+    .select('k.question_id')
+    .distinct()
+    .execute();
+  return rows.map((r) => r.question_id);
 }
 
 /** How many times the given members answered each question, in any session of theirs. */

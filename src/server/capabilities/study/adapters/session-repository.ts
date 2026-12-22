@@ -1,4 +1,5 @@
 import { sql } from 'kysely';
+import { attemptsAt, leftUnanswered } from './attempt-queries.js';
 import type { Db } from '../../../platform/db/index.js';
 import type { StudyKind } from '../../../platform/db/schema.js';
 import type { Snapshot } from '../../exam-rules/index.js';
@@ -327,6 +328,8 @@ export function createSessionRepository(db: Db) {
     finish: (ownerId: string, id: string, now: Date) =>
       update(ownerId, id, { status: 'finished', finished_at: now, updated_at: now }),
     attemptHistory: (ownerId: string) => attemptHistory(db, ownerId),
+    leftUnanswered: (ownerId: string) => leftUnanswered(db, ownerId),
+    attemptsAt: (ownerId: string, questionId: string) => attemptsAt(db, ownerId, questionId),
     sessionHistory: (ownerId: string) => sessionHistory(db, ownerId),
     sessionsTouching: (ownerId: string, questionIds: readonly string[]) =>
       sessionsTouching(db, ownerId, questionIds),

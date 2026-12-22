@@ -1,4 +1,5 @@
 import type { DueResponse, MasteryResponse, TopicsResponse } from '../../../../contracts/study.js';
+import type { AttemptsResponse } from '../../../../contracts/study-attempts.js';
 import { notFound } from '../../../platform/errors/index.js';
 import { isId } from '../../../platform/ids.js';
 import type { Actor } from '../../identity/index.js';
@@ -6,6 +7,7 @@ import type { PoolQuestion } from '../../questions/index.js';
 import { intervalDays, masteryScore, stateOf } from '../domain/mastery.js';
 import { groupOf, mixGroups } from '../domain/selection.js';
 import type { StudyDeps } from './deps.js';
+import { bankNamer } from './session-banks.js';
 
 /** Fewer answered questions than this and a topic's figures are only indicative. */
 const SMALL_SAMPLE = 5;
@@ -96,6 +98,37 @@ export async function topicPriorities(
   return {
     topics: [...topics.values()].sort((a, b) => need(b) - need(a) || a.mastery - b.mastery),
   };
+}
+
+/** The latest attempts shown on a question's page; the count says how many there are. */
+const LATEST_ATTEMPTS = 8;
+
+function outcomeOf(correct: boolean | null) {
+  if (correct === null) return 'unanswered' as const;
+  return correct ? ('correct' as const) : ('incorrect' as const);
+}
+
+/** The learner's own attempts at one question, each with the session it was in (S-08). */
+export async function questionAttempts(
+  deps: StudyDeps,
+  actor: Actor,
+  questionId: string,
+): Promise<AttemptsResponse> {
+  if (!isId(questionId)) throw notFound();
+  const rows = await deps.sessions.attemptsAt(actor.accountId, questionId);
+  const namesOf = bankNamer(deps, actor);
+  const attempts = await Promise.all(
+    rows.slice(0, LATEST_ATTEMPTS).map(async (row) => ({
+      sessionId: row.session_id,
+      position: row.position,
+      at: new Date(row.at).toISOString(),
+      mode: row.mode,
+      kind: row.kind,
+      bankNames: await namesOf(row),
+      outcome: outcomeOf(row.correct),
+    })),
+  );
+  return { total: rows.length, attempts };
 }
 
 /** One question's level and date, and what they rest on (FR-15-008). */

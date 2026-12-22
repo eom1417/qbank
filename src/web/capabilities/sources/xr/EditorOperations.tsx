@@ -79,7 +79,7 @@ export function EditorOperations({ ed, jobs, source }: Props) {
         {t('xr.imp.op.run')}
       </Button>
     );
-  const needs = { source, ai: jobs.provider !== null };
+  const needs = { source, allows: jobs.allows };
   const error = jobs.start.error ?? repairs.error;
   return (
     <PageSection title={t('xr.imp.op.title')}>

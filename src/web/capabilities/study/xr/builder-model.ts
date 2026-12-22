@@ -17,6 +17,7 @@ export const KINDS: readonly KindChoice[] = [
   'due',
   'flagged',
   'favourites',
+  'unanswered',
   'weak',
   'smart_mix',
 ];

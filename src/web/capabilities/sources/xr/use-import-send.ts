@@ -6,7 +6,15 @@ import type { MessageKey } from '../../../platform/i18n/i18n.js';
 import type { TriageRequest } from '../../providers/use-triage-choice.js';
 import { importSample, saveEditionYear, uploadFile } from '../api.js';
 import { approvalReasons } from '../approval.js';
-import { isImportable, pagesOf, sourceTypeOf, yearOf, type SourceKind } from './import-draft.js';
+import { imageToPdf, UnreadableImage } from './image-pdf.js';
+import {
+  isImage,
+  isImportable,
+  pagesOf,
+  sourceTypeOf,
+  yearOf,
+  type SourceKind,
+} from './import-draft.js';
 
 /** A chosen file; `file` is null for the sample book, read on the server (M28.1). */
 export interface Picked {
@@ -64,11 +72,16 @@ async function sendOne(f: Picked, bankId: string, s: SendSettings): Promise<Impo
     answersFor: s.answersFor,
     aiTier: s.tier,
   };
-  const job = await uploadFile(bankId, f.file, options);
+  const file = isImage(f.name) ? await imageToPdf(f.file) : f.file;
+  const job = await uploadFile(bankId, file, options);
   const year = yearOf(f.year)?.year ?? null;
   if (year !== null) await saveEditionYear(job.sourceId, year);
   return job;
 }
+
+/** Why a file did not go: a picture this browser cannot open, or the server's own reason. */
+const problemOf = (error: unknown): MessageKey =>
+  error instanceof UnreadableImage ? 'xr.imp.file.image' : errorMessageKey(error);
 
 type Files = ReturnType<typeof useFiles>;
 
@@ -97,7 +110,7 @@ export function useStart(
         draft.remove(f.key);
       } catch (error) {
         const reasons = approvalReasons(error);
-        draft.set(f.key, { sending: false, problem: reasons ? null : errorMessageKey(error) });
+        draft.set(f.key, { sending: false, problem: reasons ? null : problemOf(error) });
         if (reasons) {
           setApproval(reasons);
           break;

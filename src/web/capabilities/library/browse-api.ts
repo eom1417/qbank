@@ -1,5 +1,6 @@
 import { BrowseResponse, BulkMarkResponse, type BrowseRequest } from '../../../contracts/browse.js';
 import { MarkResponse, MasteryResponse } from '../../../contracts/study.js';
+import { AttemptsResponse } from '../../../contracts/study-attempts.js';
 import { apiRequest } from '../../platform/api/client.js';
 
 type Mark = { flagged?: boolean; favorite?: boolean };
@@ -26,3 +27,7 @@ export const setQuestionMark = (id: string, mark: Mark) =>
 /** The learner's own record on one question: level, attempts and when it is due again (M11). */
 export const fetchMastery = (id: string) =>
   apiRequest('GET', `/api/study/questions/${encodeURIComponent(id)}/mastery`, MasteryResponse);
+
+/** The learner's latest attempts at one question, each with its session (S-08). */
+export const fetchAttempts = (id: string) =>
+  apiRequest('GET', `/api/study/questions/${encodeURIComponent(id)}/attempts`, AttemptsResponse);

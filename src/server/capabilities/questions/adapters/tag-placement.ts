@@ -143,3 +143,21 @@ export async function classesOf(
     kind: row.kind === 'system' ? 'system' : 'category',
   }));
 }
+
+const rankOf = (kind: TagKind | null) => (kind === 'system' ? 0 : kind === 'category' ? 1 : 2);
+
+/** What one question is about, by name: its system, its category, then the rest (S-12). */
+export async function topicNamesOf(db: Db, ownerId: string, questionId: string) {
+  const rows = await db
+    .selectFrom('question_tag as qt')
+    .innerJoin('tag as t', 't.id', 'qt.tag_id')
+    .select(['t.name', 't.kind'])
+    .where('t.owner_id', '=', ownerId)
+    .where('qt.question_id', '=', questionId)
+    .orderBy('t.name')
+    .execute();
+  return rows
+    .filter((row) => !isMetadataTag(row.name))
+    .sort((a, b) => rankOf(a.kind) - rankOf(b.kind))
+    .map((row) => row.name);
+}
