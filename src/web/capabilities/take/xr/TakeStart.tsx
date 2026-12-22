@@ -8,13 +8,12 @@ import {
   CalendarDays,
   Pause,
   Play,
-  ShieldCheck,
   TriangleExclamationPoint,
 } from '../../../design-system/components/xr/core/icons.js';
 import { TextField } from '../../../design-system/components/xr/core/Inputs.js';
 import { useAction } from '../../../platform/forms/use-submit.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
-import { policySentences } from '../../channels/policy-sentences.js';
+import { PolicyCallout } from '../../channels/xr/PolicyCallout.js';
 import type { StartInput } from '../api.js';
 
 type Status = TakeLandingResponse['status'];
@@ -31,23 +30,6 @@ function Closed({ status }: { status: Exclude<Status, 'active'> }) {
   const { t } = useI18n();
   const c = CLOSED[status];
   return <EmptyState icon={c.icon} title={t(c.title)} body={t(c.body)} />;
-}
-
-/** The share's whole policy in plain sentences, the same ones its owner approved (DEC-39). */
-function PolicyCard({ landing }: { landing: TakeLandingResponse }) {
-  const { t, locale } = useI18n();
-  const date = (iso: string) =>
-    new Date(iso).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
-  const lines = policySentences(landing.kind, landing.policy, { t, date });
-  return (
-    <Callout icon={ShieldCheck}>
-      <ul className="x-policy">
-        {lines.map((line) => (
-          <li key={line.id}>{line.text}</li>
-        ))}
-      </ul>
-    </Callout>
-  );
 }
 
 /** Only what the share asks: the name always, the id and the code when set; empty ones left out. */
@@ -127,7 +109,7 @@ export function TakeStart(props: {
       <h1 className="x-page-title">
         <bdi>{landing.name}</bdi>
       </h1>
-      <PolicyCard landing={landing} />
+      <PolicyCallout kind={landing.kind} policy={landing.policy} />
       <StartFields form={form} audience={landing.policy.audience} />
       {form.start.error && (
         <Callout icon={TriangleExclamationPoint} tone="warning">

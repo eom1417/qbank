@@ -16,13 +16,8 @@ import type { Preset } from './presets.js';
 import { RuleNumber } from './RuleFields.js';
 import { TimeLimit } from './RulesWhen.js';
 import { SIZE_AGENT, SIZE_PEOPLE } from './rule-options.js';
-import {
-  AdvancedRules,
-  ChapterChoice,
-  ExposureNotice,
-  useChapters,
-  type Chapter,
-} from './ShareFormParts.js';
+import { AdvancedRules, ChapterChoice, ExposureNotice } from './ShareFormParts.js';
+import { chosenChapterNames, useChapters, type Chapter } from './use-share-scope.js';
 import { useShareDraft, type ShareDraft } from './use-share-draft.js';
 import { useSharePublish } from './use-share-publish.js';
 
@@ -36,8 +31,7 @@ interface Props {
 /** The live preview: the very card receivers will see. */
 function Preview({ draft, chapters }: { draft: ShareDraft; chapters: Chapter[] }) {
   const { t } = useI18n();
-  const chosen = new Set(draft.policy.content.chapterIds);
-  const names = chapters.filter((c) => chosen.has(c.id)).map((c) => c.name);
+  const names = chosenChapterNames(draft, chapters);
   return (
     <>
       <Subtitle>{t('sharing.form.preview')}</Subtitle>

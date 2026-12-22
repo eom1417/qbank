@@ -4,29 +4,26 @@ import { Alert, MutedText, Stack, Subtitle } from '../../design-system/index.js'
 import { useQuery } from '../../platform/api/use-query.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
 import { fetchShareResults } from './api.js';
-import { mostMissedFirst, percentText } from './results-order.js';
+import { attemptView, mostMissedFirst, percentText } from './results-order.js';
 
 type Attempt = ShareResultsResponse['attempts'][number];
 
 function AttemptRow({ attempt }: { attempt: Attempt }) {
   const { t, locale } = useI18n();
-  const done = attempt.status === 'submitted';
+  const view = attemptView(attempt);
   const passed =
-    attempt.passed === null
-      ? '—'
-      : t(attempt.passed ? 'sharing.results.yes' : 'sharing.results.no');
-  const at = attempt.submittedAt ?? attempt.startedAt;
+    view.passed === null ? '—' : t(view.passed ? 'sharing.results.yes' : 'sharing.results.no');
   return (
     <tr>
       <td>
         <bdi>{attempt.name ?? t('sharing.results.anonymous')}</bdi>
         {attempt.personId && <bdi> · {attempt.personId}</bdi>}
       </td>
-      <td>{done ? `${attempt.correct ?? 0}/${attempt.total}` : t('sharing.results.inProgress')}</td>
-      <td>{percentText(attempt.percent)}</td>
+      <td>{view.score ?? t('sharing.results.inProgress')}</td>
+      <td>{view.percent}</td>
       <td>{passed}</td>
       <td>
-        <time dateTime={at}>{new Date(at).toLocaleString(locale)}</time>
+        <time dateTime={view.at}>{new Date(view.at).toLocaleString(locale)}</time>
       </td>
     </tr>
   );

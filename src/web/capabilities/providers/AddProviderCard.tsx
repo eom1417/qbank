@@ -1,9 +1,7 @@
-import { useState } from 'react';
 import type { DriverView } from '../../../contracts/providers.js';
 import { Button, Card, SelectField, Stack, TextField, Title } from '../../design-system/index.js';
-import { useAction } from '../../platform/forms/use-submit.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
-import { addInstance } from './instances.js';
+import { useAddProvider } from './use-provider-tasks.js';
 
 interface AddProps {
   drivers: readonly DriverView[];
@@ -34,17 +32,8 @@ function EnvironmentFields({ driver, values, onChange }: FieldsProps) {
 /** Another account or tool: any driver the kit knows, with its API-key fields (sensitive). */
 export function AddProviderCard({ drivers, onError }: AddProps) {
   const { t } = useI18n();
-  const ordered = [...drivers].sort((a, b) => Number(b.featured) - Number(a.featured));
-  const [driver, setDriver] = useState(ordered[0]?.driverKind ?? '');
-  const [name, setName] = useState('');
-  const [environment, setEnvironment] = useState<Record<string, string>>({});
-  const chosen = ordered.find((candidate) => candidate.driverKind === driver);
-  const add = useAction(async () => {
-    await addInstance(driver, name, environment).then(() => {
-      setName('');
-      setEnvironment({});
-    }, onError);
-  });
+  const { ordered, driver, setDriver, name, setName, environment, setEnvironment, chosen, add } =
+    useAddProvider(drivers, onError);
   return (
     <Card>
       <Stack>

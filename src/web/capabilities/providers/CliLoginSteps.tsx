@@ -10,15 +10,9 @@ import {
   Stack,
   TextField,
 } from '../../design-system/index.js';
-import { useI18n, type MessageKey } from '../../platform/i18n/i18n.js';
-import type { CliLogin } from './cli-login.js';
-
-/** QBank's own reasons in the owner's language; anything else is the CLI's own words. */
-const REASONS: Record<string, MessageKey> = {
-  cancelled: 'cliLogin.cancelled',
-  replaced: 'cliLogin.replaced',
-  cli_unavailable: 'cliLogin.unavailable',
-};
+import { useI18n } from '../../platform/i18n/i18n.js';
+import { cliFailure, type CliLogin } from './cli-login.js';
+import { useTyped } from './use-typed.js';
 
 /** The code to type on the provider's page, large, with a copy button. */
 function DeviceCode({ code }: { code: string }) {
@@ -43,17 +37,17 @@ function DeviceCode({ code }: { code: string }) {
 /** The code the provider's page shows after approval, pasted back here. */
 function PasteCode({ id, flow }: { id: string; flow: CliLogin }) {
   const { t } = useI18n();
-  const [code, setCode] = useState('');
+  const code = useTyped((value) => flow.sendCode(id, value));
   return (
     <Stack>
       <TextField
         label={t('cliLogin.pasteCode')}
         hint={t('cliLogin.pasteHint')}
-        value={code}
+        value={code.value}
         autoComplete="off"
-        onChange={(event) => setCode(event.target.value)}
+        onChange={(event) => code.setValue(event.target.value)}
       />
-      <Button disabled={!code.trim()} onClick={() => void flow.sendCode(id, code.trim())}>
+      <Button disabled={!code.ready} onClick={code.send}>
         {t('cliLogin.confirm')}
       </Button>
     </Stack>
@@ -86,10 +80,10 @@ export function CliLoginSteps({ login, flow }: { login: CliLoginView; flow: CliL
   const { t } = useI18n();
   if (login.status === 'done') return <Alert tone="success">{t('cliLogin.done')}</Alert>;
   if (!flow.active) {
-    const reason = login.status === 'expired' ? 'cliLogin.expired' : REASONS[login.message ?? ''];
+    const failure = cliFailure(login);
     return (
       <Stack>
-        <Alert tone="error">{reason ? t(reason) : login.message || t('cliLogin.failed')}</Alert>
+        <Alert tone="error">{'key' in failure ? t(failure.key) : failure.text}</Alert>
         <Button variant="secondary" onClick={flow.close}>
           {t('cliLogin.again')}
         </Button>

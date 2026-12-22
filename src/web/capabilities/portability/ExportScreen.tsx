@@ -1,4 +1,3 @@
-import { useCallback, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import {
   Alert,
@@ -9,30 +8,18 @@ import {
   MutedText,
   Stack,
 } from '../../design-system/index.js';
-import { useQuery } from '../../platform/api/use-query.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
-import { fetchTaxonomy } from '../library/taxonomy-api.js';
-import { exportUrl, fetchExportPreview } from './api.js';
-
-const KNOWN = [
-  'ai_sign_ins_and_keys',
-  'original_files',
-  'attempt_history',
-  'study_reports',
-] as const;
+import { exportUrl } from './api.js';
+import { knownExclusions, useExportChoice, useExportPreview } from './use-export-preview.js';
 
 /** What the chosen export holds and never holds, then the download (UI-26, FR-18-006). */
 function Preview({ bankId, chapterIds }: { bankId: string; chapterIds: string[] }) {
   const { t } = useI18n();
-  const { state } = useQuery(
-    useCallback(() => fetchExportPreview(bankId, chapterIds), [bankId, chapterIds]),
-  );
+  const state = useExportPreview(bankId, chapterIds);
   if (state.status === 'error') return <Alert tone="error">{t(state.error)}</Alert>;
   if (state.status !== 'ready') return null;
   const p = state.data;
-  const notIncluded = p.notIncluded.filter((n): n is (typeof KNOWN)[number] =>
-    (KNOWN as readonly string[]).includes(n),
-  );
+  const notIncluded = knownExclusions(p.notIncluded);
   return (
     <Card>
       <Stack>
@@ -56,19 +43,16 @@ function Preview({ bankId, chapterIds }: { bankId: string; chapterIds: string[] 
 export function ExportScreen() {
   const { t } = useI18n();
   const bankId = useParams()['bankId'] ?? '';
-  const taxonomy = useQuery(useCallback(() => fetchTaxonomy(bankId), [bankId])).state;
-  const [chapterIds, setChapterIds] = useState<string[]>([]);
-  const toggle = (id: string) =>
-    setChapterIds((all) => (all.includes(id) ? all.filter((c) => c !== id) : [...all, id]));
+  const { chapters, chapterIds, toggle } = useExportChoice(bankId);
   return (
     <Stack>
       <Link to={`/banks/${bankId}`}>{t('review.back')}</Link>
       <Heading>{t('export.title')}</Heading>
-      {taxonomy.status === 'ready' && taxonomy.data.chapters.length > 0 && (
+      {chapters.length > 0 && (
         <Card>
           <Stack>
             <MutedText>{t('export.chapters')}</MutedText>
-            {taxonomy.data.chapters.map((c) => (
+            {chapters.map((c) => (
               <Checkbox
                 key={c.id}
                 label={c.name}

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import type { TopicCardsResponse } from '../../../contracts/questions.js';
 import {
@@ -10,10 +10,9 @@ import {
   MutedText,
   Stack,
 } from '../../design-system/index.js';
-import { useQuery } from '../../platform/api/use-query.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
-import { fetchTopicCards } from './api.js';
 import { StudyNoteBody } from './StudyNoteCard.js';
+import { useTopicCards } from './use-topic-cards.js';
 
 type TopicCard = TopicCardsResponse['cards'][number];
 
@@ -46,7 +45,7 @@ function TopicCardView({ card }: { card: TopicCard }) {
 export function TopicCardsScreen() {
   const { t } = useI18n();
   const bankId = useParams()['bankId'] ?? '';
-  const { state } = useQuery(useCallback(() => fetchTopicCards(bankId), [bankId]));
+  const state = useTopicCards(bankId);
   if (state.status === 'loading') return <MutedText>{t('common.loading')}</MutedText>;
   if (state.status === 'error') return <Alert tone="error">{t(state.error)}</Alert>;
   const { cards } = state.data;
