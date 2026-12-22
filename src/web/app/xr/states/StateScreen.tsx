@@ -44,10 +44,12 @@ function useAct(kind: StateKind): () => void {
 export function StateScreen({ kind }: { kind: StateKind }) {
   const { t } = useI18n();
   const act = useAct(kind);
+  // Signed in, the shell around it already is the page's main region.
+  const Region = useSession().state.status === 'signed-in' ? 'div' : 'main';
   const spec = SPECS[kind];
   const key = (part: 'title' | 'body'): MessageKey => `xr.state.${kind}.${part}`;
   return (
-    <main className="x-state">
+    <Region className="x-state">
       <EmptyState
         icon={spec.icon}
         title={t(key('title'))}
@@ -58,7 +60,7 @@ export function StateScreen({ kind }: { kind: StateKind }) {
           </Button>
         }
       />
-    </main>
+    </Region>
   );
 }
 

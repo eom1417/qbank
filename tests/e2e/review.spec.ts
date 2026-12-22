@@ -86,8 +86,11 @@ test('every field of a question is edited and kept, and an earlier version comes
 
   // What changed is shown word by word, and the imported text can be brought back.
   const changes = page.getByLabel(t('xr.g5.hist.changes', { v: before.version + 1 }));
-  await expect(changes).toContainText('An edited stem?');
-  await page.getByRole('button', { name: t('xr.g5.hist.restore') }).last().click();
+  await expect(changes).toContainText('An added option');
+  await page
+    .getByRole('button', { name: t('xr.g5.hist.restore') })
+    .last()
+    .click();
   await expect(page.getByText(t('xr.g5.hist.restored', { v: 1 }))).toBeVisible();
   await expect(stem).toHaveValue(before.stem);
 });
@@ -184,7 +187,9 @@ test('the same book twice: the pair is compared, and keeping both settles it (UI
   await page.goto('/imports/quality?tab=duplicates');
   const keep = page.getByRole('button', { name: t('xr.imp.dup.keep') });
   await expect(keep.first()).toBeVisible();
-  await expect(page.getByRole('heading', { name: /english\.pdf.*english\.pdf/ }).first()).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: /english\.pdf.*english\.pdf/ }).first(),
+  ).toBeVisible();
   const pairs = await keep.count();
   await keep.first().click();
   await expect(keep).toHaveCount(pairs - 1);

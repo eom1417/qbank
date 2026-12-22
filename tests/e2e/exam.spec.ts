@@ -63,7 +63,9 @@ test('a 100-question exam: the navigator jumps anywhere, marks follow, a reload 
   const id = await startSession(page, [bank.id], 'exam', 100);
   await openSession(page, 'exam', id);
   await expect(position(page, 1, 100)).toBeVisible();
-  await expect(page.getByRole('heading', { name: x('nav.range', { from: 1, to: 50 }) })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: x('nav.range', { from: 1, to: 50 }) }),
+  ).toBeVisible();
   await cell(page, 73).click();
   await expect(position(page, 73, 100)).toBeVisible();
   await choose(page, 'C');
@@ -78,7 +80,9 @@ test('a 100-question exam: the navigator jumps anywhere, marks follow, a reload 
   await page.reload();
   await expect(position(page, 100, 100)).toBeVisible();
   await cell(page, 73).click();
-  await expect(page.getByRole('radio', { name: x('answer.option', { letter: 'C' }) })).toBeChecked();
+  await expect(
+    page.getByRole('radio', { name: x('answer.option', { letter: 'C' }) }),
+  ).toBeChecked();
 });
 
 test('results and the session read again from history, answers as they were (JY-09)', async ({
@@ -97,8 +101,12 @@ test('results and the session read again from history, answers as they were (JY-
     if (i < 3) await next(page);
   }
   await finish(page, 'tutor');
-  await expect(page.getByText(t('xr.results.score.detail', { correct: 2, total: 4 }))).toBeVisible();
-  await expect(page.getByText(t('xr.results.accuracy.detail', { correct: 2, answered: 4 }))).toBeVisible();
+  await expect(
+    page.getByText(t('xr.results.score.detail', { correct: 2, total: 4 })),
+  ).toBeVisible();
+  await expect(
+    page.getByText(t('xr.results.accuracy.detail', { correct: 2, answered: 4 })),
+  ).toBeVisible();
   await page.getByRole('button', { name: t('xr.results.review.incorrect', { n: 2 }) }).click();
   await expect(page.getByRole('banner').getByText(x('mode.review'))).toBeVisible();
 
@@ -106,7 +114,10 @@ test('results and the session read again from history, answers as they were (JY-
   const row = page.getByRole('row').filter({ hasText: '50%' });
   await row.getByRole('link').click();
   await expect(page).toHaveURL(/\/summary$/);
-  await page.getByRole('table', { name: t('xr.results.every.caption') }).getByRole('link', { name: '1', exact: true }).click();
+  await page
+    .getByRole('table', { name: t('xr.results.every.caption') })
+    .getByRole('link', { name: '1', exact: true })
+    .click();
   await expect(page.getByRole('region', { name: x('expl.title') })).toBeVisible();
   await expect(page.getByText(x('answer.yoursCorrect'))).toBeVisible();
 });

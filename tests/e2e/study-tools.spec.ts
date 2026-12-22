@@ -18,15 +18,18 @@ async function tutorOpen(page: Page, tag: string) {
 
 /** Selects the stem's first words, as a drag over them does. */
 async function selectStemStart(page: Page) {
-  await page.locator('[data-x-field="stem"]').first().evaluate((field) => {
-    const walker = document.createTreeWalker(field, NodeFilter.SHOW_TEXT);
-    const node = walker.nextNode() as Text;
-    const range = document.createRange();
-    range.setStart(node, 0);
-    range.setEnd(node, Math.min(12, node.data.length));
-    window.getSelection()?.removeAllRanges();
-    window.getSelection()?.addRange(range);
-  });
+  await page
+    .locator('[data-x-field="stem"]')
+    .first()
+    .evaluate((field) => {
+      const walker = document.createTreeWalker(field, NodeFilter.SHOW_TEXT);
+      const node = walker.nextNode() as Text;
+      const range = document.createRange();
+      range.setStart(node, 0);
+      range.setEnd(node, Math.min(12, node.data.length));
+      window.getSelection()?.removeAllRanges();
+      window.getSelection()?.addRange(range);
+    });
 }
 
 /** How many ranges are painted in a highlight colour (CSS Custom Highlight API). */
@@ -163,5 +166,7 @@ test('striking out an option: it cannot be chosen, stays struck after a reload, 
   await expect(optionB).toBeEnabled();
   await page.reload();
   await expect(optionB).toBeEnabled();
-  await expect(page.getByRole('button', { name: x('answer.eliminate', { letter: 'B' }) })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: x('answer.eliminate', { letter: 'B' }) }),
+  ).toBeVisible();
 });

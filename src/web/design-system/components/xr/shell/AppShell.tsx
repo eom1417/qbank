@@ -60,10 +60,10 @@ export function AppShell(props: AppShellProps) {
         <NavLinks items={props.items} current={props.current} compact={phone || rail} />
         {!phone && props.utility && <div className="x-shell-utility">{props.utility}</div>}
       </nav>
-      <div className="x-shell-main">
+      <main className="x-shell-main">
         {phone && props.utility && <div className="x-shell-top">{props.utility}</div>}
         {props.children}
-      </div>
+      </main>
     </div>
   );
 }

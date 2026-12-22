@@ -131,10 +131,7 @@ test('a bank is exported, then deleted after its owner sees what goes (UI-26, UI
   await expect(page.getByText(t('xr.lib.empty'), { exact: true })).toBeVisible();
 });
 
-test("someone else's bank is never shown (FR-02, SEC-01)", async ({
-  page,
-  browser,
-}) => {
+test("someone else's bank is never shown (FR-02, SEC-01)", async ({ page, browser }) => {
   await signedUp(page, 'owner');
   const bank = await createBank(page, 'خاص جداً');
   const context = await browser.newContext({ locale: 'ar-SA' });

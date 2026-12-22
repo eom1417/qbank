@@ -15,7 +15,7 @@ export function Missing({ error }: { error?: MessageKey }) {
   const { t } = useI18n();
   const navigate = useNavigate();
   return (
-    <main className="x-state">
+    <div className="x-state">
       <EmptyState
         icon={CircleHelp}
         title={t(error ?? 'xr.state.notFound')}
@@ -26,6 +26,6 @@ export function Missing({ error }: { error?: MessageKey }) {
           </Button>
         }
       />
-    </main>
+    </div>
   );
 }

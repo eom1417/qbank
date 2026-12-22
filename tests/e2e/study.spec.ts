@@ -74,9 +74,13 @@ test('Tutor: choose, send, see the verdict and the book explanation, move on, fi
   await submitAnswer(page);
   await expect(page.getByText(x('answer.correct'), { exact: true })).toBeVisible();
   const verdict = page.getByRole('main').getByRole('status');
-  await expect(verdict).toContainText(new RegExp(`${x('verdict.correct')}|${x('verdict.incorrect')}`));
+  await expect(verdict).toContainText(
+    new RegExp(`${x('verdict.correct')}|${x('verdict.incorrect')}`),
+  );
   // A sent answer is final in Tutor.
-  await expect(page.getByRole('radio', { name: x('answer.option', { letter: 'A' }) })).toBeDisabled();
+  await expect(
+    page.getByRole('radio', { name: x('answer.option', { letter: 'A' }) }),
+  ).toBeDisabled();
   await next(page);
   await expect(position(page, 2, 3)).toBeVisible();
   await choose(page, 'B');

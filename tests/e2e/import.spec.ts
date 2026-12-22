@@ -136,7 +136,9 @@ test('a separate answer file makes the questions ready to study (M6.3)', async (
   // Of the eight questions, the answer file settles six.
   await expect(async () => {
     await page.goto(`/library/${bank.id}`);
-    await expect(page.getByRole('tab', { name: `${t('xr.lib.questions')}6` })).toBeVisible({
+    await expect(
+      page.getByRole('tab', { name: new RegExp(`^${t('xr.lib.questions')}\\s*6$`) }),
+    ).toBeVisible({
       timeout: 1000,
     });
   }).toPass({ timeout: 60_000 });
