@@ -6,6 +6,7 @@ import {
   type EditQuestionRequest,
 } from '../../../contracts/questions.js';
 import {
+  BulkApproveResponse,
   DeletionImpactResponse,
   FixSuggestionResponse,
   HistoryResponse,
@@ -22,6 +23,12 @@ export const fetchQueue = (bankId: string) =>
 
 export const decide = (id: string, decision: Decision) =>
   apiRequest('POST', `/api/questions/${id}/${decision}`, QuestionResponse, {});
+
+/** Safe bulk approval (FR-09-006): the server takes only the complete, trusted ones of these. */
+export const approveSafe = (bankId: string, questionIds: string[]) =>
+  apiRequest('POST', `/api/banks/${bankId}/review/approve-safe`, BulkApproveResponse, {
+    questionIds,
+  });
 
 /** The bank's topic cards (DEC-34). */
 export const fetchTopicCards = (bankId: string) =>
