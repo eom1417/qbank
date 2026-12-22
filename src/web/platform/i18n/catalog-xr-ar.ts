@@ -1,3 +1,4 @@
+import { xrGaps6Ar } from './catalog-xr-gaps6-ar.js';
 import { xrImportsAr } from './catalog-xr-imports-ar.js';
 import { xrHomeAr } from './catalog-xr-home-ar.js';
 import type { xrEn } from './catalog-xr-en.js';
@@ -23,9 +24,7 @@ export const xrAr: Record<keyof typeof xrEn, string> = {
     'شاشات الدراسة المعاد تصميمها، متصلة بأسئلتك. يمكنك العودة إلى الشكل الكلاسيكي في أي وقت من قائمة الحساب.',
   ...xrStudyAr,
   ...xrHomeAr,
-<<<<<<< 2e64d53d6c9692580eadcc0e04a28500cc981db8
   ...xrShareAr,
-=======
   ...xrImportsAr,
->>>>>>> xr/area-d-imports
+  ...xrGaps6Ar,
 };

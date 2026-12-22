@@ -5,7 +5,9 @@ import { ArrowLeft } from '../../../design-system/components/xr/core/icons.js';
 import { Tree } from '../../../design-system/components/xr/core/Tree.js';
 import { useLayout } from '../../../design-system/components/xr/core/use-layout.js';
 import { PageHeader } from '../../../design-system/components/xr/shell/AppShell.js';
+import { HealthSection } from '../../../capabilities/health/xr/HealthSection.js';
 import { AccountSection } from '../../../capabilities/identity/xr/AccountSection.js';
+import { StudyDefaults } from '../../../capabilities/identity/xr/StudyDefaults.js';
 import { GoalSettings } from '../../../capabilities/reminders/xr/GoalSettings.js';
 import { useI18n, type MessageKey } from '../../../platform/i18n/i18n.js';
 import { AiSettings } from './AiSettings.js';
@@ -18,10 +20,20 @@ import {
 } from './GeneralSettings.js';
 
 type Section =
-  'account' | 'appearance' | 'language' | 'goals' | 'ai' | 'accessibility' | 'devices' | 'data';
+  | 'account'
+  | 'study'
+  | 'appearance'
+  | 'language'
+  | 'goals'
+  | 'ai'
+  | 'accessibility'
+  | 'devices'
+  | 'data'
+  | 'health';
 
 const SECTIONS: Record<Section, { name: MessageKey; render(): ReactNode }> = {
   account: { name: 'xr.settings.account', render: () => <AccountSection /> },
+  study: { name: 'settings.study.title', render: () => <StudyDefaults /> },
   appearance: { name: 'xr.settings.appearance', render: () => <AppearanceSettings /> },
   language: { name: 'xr.settings.language', render: () => <LanguageSettings /> },
   goals: { name: 'xr.settings.goals', render: () => <GoalSettings /> },
@@ -29,6 +41,7 @@ const SECTIONS: Record<Section, { name: MessageKey; render(): ReactNode }> = {
   accessibility: { name: 'xr.settings.accessibility', render: () => <AccessibilitySettings /> },
   devices: { name: 'xr.settings.devices', render: () => <DeviceSettings /> },
   data: { name: 'xr.data.title', render: () => <DataSettings /> },
+  health: { name: 'health.title', render: () => <HealthSection /> },
 };
 
 const isSection = (id: string | null): id is Section => id !== null && id in SECTIONS;

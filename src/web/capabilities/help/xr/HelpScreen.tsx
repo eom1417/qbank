@@ -21,8 +21,9 @@ import { useAction } from '../../../platform/forms/use-submit.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 import { useSession } from '../../identity/session.js';
 import { sendFeedback } from '../../operator/api.js';
-import { feedbackUrl } from '../feedback-note.js';
+import { feedbackSendError, feedbackUrl } from '../feedback-note.js';
 import { ARTICLES, bodyKey, titleKey } from './help-articles.js';
+import { SupportReport } from './SupportReport.js';
 
 function Articles() {
   const { t } = useI18n();
@@ -96,14 +97,16 @@ function Feedback() {
               {t('xr.help.sent')}
             </InlineStatus>
           )}
-          {send.error && <InlineStatus tone="danger">{t(send.error)}</InlineStatus>}
+          {send.error && (
+            <InlineStatus tone="danger">{t(feedbackSendError(send.error))}</InlineStatus>
+          )}
         </div>
       </div>
     </PageSection>
   );
 }
 
-/** Help (S-23): searchable articles, the keyboard shortcuts and a feedback form. */
+/** Help (S-23): searchable articles, the keyboard shortcuts, a feedback form and a support report. */
 export function XrHelpScreen() {
   const { t } = useI18n();
   const [keys, setKeys] = useState(false);
@@ -117,6 +120,7 @@ export function XrHelpScreen() {
       <PageHeader title={t('xr.help.title')} actions={shortcuts} />
       <Articles />
       <Feedback />
+      <SupportReport />
       <ShortcutsDialog open={keys} onClose={() => setKeys(false)} />
     </>
   );

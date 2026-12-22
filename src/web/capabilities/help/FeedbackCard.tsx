@@ -13,15 +13,17 @@ import {
 } from '../../design-system/index.js';
 import { apiRequest } from '../../platform/api/client.js';
 import { useAction } from '../../platform/forms/use-submit.js';
-import { useI18n, type MessageKey } from '../../platform/i18n/i18n.js';
+import { useI18n } from '../../platform/i18n/i18n.js';
 import { useModeCopy } from '../identity/mode-copy.js';
 import { useSession } from '../identity/session.js';
 import { sendFeedback } from '../operator/api.js';
-import { feedbackMessage, feedbackUrl, KINDS, type Kind } from './feedback-note.js';
-
-/** The rate limit has its own words here; the generic one speaks of wrong codes. */
-const sendError = (key: MessageKey): MessageKey =>
-  key === 'error.too_many_attempts' ? 'feedback.toOperator.tooMany' : key;
+import {
+  feedbackMessage,
+  feedbackSendError,
+  feedbackUrl,
+  KINDS,
+  type Kind,
+} from './feedback-note.js';
 
 function useFeedbackFields() {
   const [kind, setKind] = useState<Kind>('problem');
@@ -108,7 +110,7 @@ function ServerFeedback() {
     <>
       <MutedText>{copy('feedback.lead')}</MutedText>
       <FeedbackFields fields={fields} />
-      {send.error && <Alert tone="error">{t(sendError(send.error))}</Alert>}
+      {send.error && <Alert tone="error">{t(feedbackSendError(send.error))}</Alert>}
       {sent && <Alert tone="success">{copy('feedback.toOperator.sent')}</Alert>}
       <Button disabled={!fields.tried.trim()} busy={send.busy} onClick={() => void send.run()}>
         {t('feedback.toOperator.send')}

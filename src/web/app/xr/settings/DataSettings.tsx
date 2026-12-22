@@ -6,6 +6,7 @@ import { InlineStatus } from '../../../design-system/components/xr/core/Feedback
 import { Download, Trash2 } from '../../../design-system/components/xr/core/icons.js';
 import { SelectField, TextField } from '../../../design-system/components/xr/core/Inputs.js';
 import { PageSection } from '../../../design-system/components/xr/shell/AppShell.js';
+import { LocalBackups } from '../../../capabilities/backup/xr/LocalBackups.js';
 import { useSession } from '../../../capabilities/identity/session.js';
 import { fetchBanks } from '../../../capabilities/library/api.js';
 import { exportUrl, reportUrl } from '../../../capabilities/portability/api.js';
@@ -13,7 +14,6 @@ import { useAccountDeletion } from '../../../capabilities/portability/use-accoun
 import { useQuery } from '../../../platform/api/use-query.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
-import { BackupStatus } from './BackupStatus.js';
 
 const listBanks = () => fetchBanks();
 const day = (offset: number) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
@@ -110,21 +110,23 @@ function DeleteAccount({ open, onClose }: { open: boolean; onClose(): void }) {
   );
 }
 
-/** Export, backups and account deletion. */
+/** Export and account deletion; on a local install, its full backups too (M17.2). */
 export function DataSettings() {
   const { t } = useI18n();
   const { mode } = useSession();
   const [deleting, setDeleting] = useState(false);
   return (
-    <PageSection title={t('xr.data.title')}>
-      {mode === 'local' && <BackupStatus />}
-      <Exports />
-      <div className="x-actions">
-        <Button variant="quiet" icon={Trash2} onClick={() => setDeleting(true)}>
-          {t('xr.data.delete.open')}
-        </Button>
-      </div>
-      <DeleteAccount open={deleting} onClose={() => setDeleting(false)} />
-    </PageSection>
+    <>
+      <PageSection title={t('xr.data.title')}>
+        <Exports />
+        <div className="x-actions">
+          <Button variant="quiet" icon={Trash2} onClick={() => setDeleting(true)}>
+            {t('xr.data.delete.open')}
+          </Button>
+        </div>
+        <DeleteAccount open={deleting} onClose={() => setDeleting(false)} />
+      </PageSection>
+      {mode === 'local' && <LocalBackups />}
+    </>
   );
 }

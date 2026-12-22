@@ -18,6 +18,7 @@ import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 import { fetchSession, fetchSummary, retryWrong } from '../api.js';
 import { useXrFormat } from './format.js';
+import { MixComposition } from './MixComposition.js';
 import { useQuestionColumns } from './ResultsTable.js';
 import { ActionError, Missing, Waiting } from './ScreenState.js';
 import { sessionPath, sessionTitle } from './session-title.js';
@@ -112,6 +113,7 @@ function ResultsPage({ session, summary }: Loaded) {
         <Callout icon={Hourglass}>{t('exam.result.endedByTime')}</Callout>
       )}
       <Figures summary={summary} />
+      <MixComposition session={session} />
       <NextSteps session={session} summary={summary} />
       <PageSection title={t('xr.results.every')}>
         <DataTable

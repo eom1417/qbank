@@ -11,6 +11,7 @@ import {
   SizeStepper,
 } from '../../../design-system/components/xr/study/StudyDialogs.js';
 import { useSession } from '../../../capabilities/identity/session.js';
+import { PairedDevices } from '../../../capabilities/identity/xr/PairedDevices.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 import { useReadingPrefs } from '../XrRoot.js';
 
@@ -71,12 +72,17 @@ export function AccessibilitySettings() {
   );
 }
 
+/** Installing the app; on a local install, also the link for the learner's other devices. */
 export function DeviceSettings() {
   const { t } = useI18n();
+  const { mode } = useSession();
   return (
-    <PageSection title={t('xr.settings.devices')}>
-      <Callout icon={Smartphone}>{t('xr.settings.devices.install')}</Callout>
-      <p className="x-hint">{t('xr.settings.devices.sync')}</p>
-    </PageSection>
+    <>
+      <PageSection title={t('xr.settings.devices')}>
+        <Callout icon={Smartphone}>{t('xr.settings.devices.install')}</Callout>
+        <p className="x-hint">{t('xr.settings.devices.sync')}</p>
+      </PageSection>
+      {mode === 'local' && <PairedDevices />}
+    </>
   );
 }

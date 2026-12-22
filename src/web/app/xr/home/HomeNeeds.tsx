@@ -17,6 +17,7 @@ import {
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 import type { MessageKey } from '../../../platform/i18n/catalog-en.js';
+import { importOutcome } from '../../../capabilities/help/import-outcome.js';
 import { sessionTitle } from '../../../capabilities/study/xr/session-title.js';
 import type { HomeData } from './home-data.js';
 
@@ -36,6 +37,28 @@ function roundItems(rounds: HomeData['rounds'], t: T): Item[] {
   });
 }
 
+/** What an ended import's row says: never success when it was partial or failed (FR-22-003). */
+function importTitle(i: { stage: string; needsReview: number }, t: T): string | null {
+  const outcome = importOutcome(i.stage);
+  if (outcome === 'failed') return t('xr.gaps6.import.failed');
+  const held = fill(t('xr.home.held'), { n: i.needsReview });
+  if (outcome === 'partial')
+    return i.needsReview > 0
+      ? `${t('xr.gaps6.import.partial')} · ${held}`
+      : t('xr.gaps6.import.partial');
+  return i.needsReview > 0 ? held : null;
+}
+
+/** Imports that ended badly or hold questions for review, each opening its report. */
+function importItems(imports: HomeData['imports'], t: T): Item[] {
+  return (imports?.imports ?? []).flatMap((i) => {
+    const title = importTitle(i, t);
+    if (title === null) return [];
+    const meta = <bdi>{i.fileName}</bdi>;
+    return [{ key: i.id, icon: TriangleExclamationPoint, title, meta, href: `/imports/${i.id}` }];
+  });
+}
+
 function attentionItems(data: HomeData, t: T): Item[] {
   const pending = (data.invites?.received ?? []).filter((i) => i.status === 'pending').length;
   const invite: Item[] = pending
@@ -49,19 +72,10 @@ function attentionItems(data: HomeData, t: T): Item[] {
         },
       ]
     : [];
-  const held: Item[] = (data.imports?.imports ?? [])
-    .filter((i) => i.needsReview > 0)
-    .map((i) => ({
-      key: i.id,
-      icon: TriangleExclamationPoint,
-      title: fill(t('xr.home.held'), { n: i.needsReview }),
-      meta: <bdi>{i.fileName}</bdi>,
-      href: `/imports/${i.id}`,
-    }));
-  return [...roundItems(data.rounds, t), ...invite, ...held];
+  return [...roundItems(data.rounds, t), ...invite, ...importItems(data.imports, t)];
 }
 
-/** Rounds to take, invitations waiting for an answer, and imports with held questions. */
+/** Rounds to take, invitations waiting, and imports that failed, ended in part or hold questions. */
 export function AttentionSection({ data }: { data: HomeData }) {
   const { t } = useI18n();
   return <RowsSection title={t('xr.home.needs')} items={attentionItems(data, t)} />;
