@@ -16,12 +16,12 @@ import {
   Row,
   Rows,
 } from '../../../design-system/components/xr/shell/AppShell.js';
-import { QuestionBody } from '../../../design-system/components/xr/study/QuestionBody.js';
 import { useQuery } from '../../../platform/api/use-query.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 import { usePrintedNumber } from '../../../platform/i18n/printed-number.js';
-import { Attempts, NoteList } from './DetailSide.js';
+import { NoteList } from './DetailSide.js';
+import { QuestionLayout } from './QuestionLayout.js';
 import { readOnlyItem } from './read-only-session.js';
 import { SharedGate } from './SharedGate.js';
 import { useSharedStudy } from './use-shared-study.js';
@@ -72,15 +72,7 @@ function Detail({ bank, item }: { bank: SharedBank; item: ItemResponse }) {
         actions={actions}
       />
       <Problem error={study.error} />
-      <div className="x-split x-split--detail">
-        <div className="x-screen-reading">
-          <QuestionBody session={session} onOpenMedia={() => undefined} />
-        </div>
-        <aside className="x-side">
-          <OwnMarks bankId={bank.id} item={item} />
-          <Attempts id={id} />
-        </aside>
-      </div>
+      <QuestionLayout id={id} session={session} marks={<OwnMarks bankId={bank.id} item={item} />} />
     </>
   );
 }
