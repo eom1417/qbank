@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ownerWithBank, registeredBrowser } from '../support/client.js';
 import { useReviewSuite } from '../support/questions.js';
+import { ownerWithBank, registeredBrowser } from '../support/client.js';
 
 const { app, seed } = useReviewSuite();
 

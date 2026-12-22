@@ -1,3 +1,4 @@
+import { xrImportsEn } from './catalog-xr-imports-en.js';
 import { xrHomeEn } from './catalog-xr-home-en.js';
 import { xrStudyEn } from './catalog-xr-study-en.js';
 
@@ -21,4 +22,5 @@ export const xrEn = {
     'The redesigned study screens, connected to your own questions. You can go back to the classic look at any time from the account menu.',
   ...xrStudyEn,
   ...xrHomeEn,
+  ...xrImportsEn,
 } as const;

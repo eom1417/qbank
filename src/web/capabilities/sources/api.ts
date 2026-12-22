@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   ApprovedModelsResponse,
+  ImportListResponse,
   ImportResponse,
   MediaListResponse,
   type ModelTier,
@@ -66,6 +67,9 @@ export function uploadFile(bankId: string, file: File, options: UploadOptions) {
 }
 
 export const fetchImport = (id: string) => apiRequest('GET', `/api/imports/${id}`, ImportResponse);
+
+/** The account's latest imports, running or ended, newest first (BE-22). */
+export const fetchImports = () => apiRequest('GET', '/api/imports', ImportListResponse);
 
 /** The approved light and strong models per provider kind (Q14), for the import form. */
 export const fetchApprovedModels = () =>

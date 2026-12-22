@@ -1,3 +1,4 @@
+import { xrImportsAr } from './catalog-xr-imports-ar.js';
 import { xrHomeAr } from './catalog-xr-home-ar.js';
 import type { xrEn } from './catalog-xr-en.js';
 import { xrStudyAr } from './catalog-xr-study-ar.js';
@@ -21,4 +22,5 @@ export const xrAr: Record<keyof typeof xrEn, string> = {
     'شاشات الدراسة المعاد تصميمها، متصلة بأسئلتك. يمكنك العودة إلى الشكل الكلاسيكي في أي وقت من قائمة الحساب.',
   ...xrStudyAr,
   ...xrHomeAr,
+  ...xrImportsAr,
 };

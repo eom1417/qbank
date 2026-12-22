@@ -67,6 +67,13 @@ function reasonsAfter(
   return [...next];
 }
 
+/** The reasons the owner checked against the page go (BE-18); a new answer settles its own. */
+function reasonsKept(reasons: readonly string[], edit: EditQuestionRequest, answered: boolean) {
+  const checked = new Set<string>(edit.resolveReasons ?? []);
+  const kept = reasons.filter((r) => !checked.has(r));
+  return answered ? kept.filter((r) => !ANSWER_REASONS.has(r)) : kept;
+}
+
 /** Excluded stays excluded; otherwise the usual eligibility (FR-11-002). */
 function statusAfter(
   row: EditedRow,
@@ -96,9 +103,7 @@ export function editChanges(row: EditedRow, edit: EditQuestionRequest) {
   const options = edit.options ? optionsOf(row, edit.options) : row.options;
   const answer = answerChanges(row, edit.answers);
   const answers = answer?.answer_letters ?? row.answer_letters;
-  const checked = new Set<string>(edit.resolveReasons ?? []);
-  const kept = row.review_reasons.filter((r) => !checked.has(r));
-  const settled = answer ? kept.filter((r) => !ANSWER_REASONS.has(r)) : kept;
+  const settled = reasonsKept(row.review_reasons, edit, answer !== null);
   const reasons = reasonsAfter(settled, stem, options, answers);
   const provenance = answer?.answer_provenance ?? row.answer_provenance;
   const accepted = !answer && row.ai_answer_accepted_at !== null;

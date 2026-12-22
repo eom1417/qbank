@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { ImportResponse } from '../../../contracts/sources.js';
 import { Alert, Badge, Button, MutedText, Row } from '../../design-system/index.js';
@@ -6,36 +5,9 @@ import { useI18n } from '../../platform/i18n/i18n.js';
 import { fill } from '../../platform/i18n/fill.js';
 import { useAction } from '../../platform/forms/use-submit.js';
 import { ImportBar } from './ImportBar.js';
-import { pollDelay } from './import-progress.js';
+import { usePolledImport } from './use-polled-import.js';
 import { ImportSteps } from './ImportSteps.js';
-import { cancelImport, fetchImport, FINISHED_STAGES, queueMessage, retryImport } from './api.js';
-
-/**
- * Follows one import until it ends (UI-08); `setJob` restarts it with a newer state. A failed
- * look never stops following (M51): the next waits longer, and coming back online looks again.
- */
-export function usePolledImport(initial: ImportResponse) {
-  const [job, setJob] = useState(initial);
-  const [failures, setFailures] = useState(0);
-  useEffect(() => {
-    if (FINISHED_STAGES.has(job.stage)) return;
-    const look = () =>
-      void fetchImport(job.id).then(
-        (next) => {
-          setFailures(0);
-          setJob(next);
-        },
-        () => setFailures((count) => count + 1),
-      );
-    const timer = setTimeout(look, pollDelay(failures));
-    window.addEventListener('online', look);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener('online', look);
-    };
-  }, [job, failures]);
-  return [job, setJob, failures > 0] as const;
-}
+import { cancelImport, FINISHED_STAGES, queueMessage, retryImport } from './api.js';
 
 /** A waiting file's place in the server's queue, instead of a bare "waiting". */
 export function QueueNote({ job }: { job: ImportResponse }) {
