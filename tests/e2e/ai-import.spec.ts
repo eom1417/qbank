@@ -1,6 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createBank, heldQuestions, importPdf, question, signedUp } from './support-api.js';
+import {
+  createBank,
+  heldQuestions,
+  importPdf,
+  question,
+  sampleBank,
+  signedUp,
+} from './support-api.js';
 import { mockJob, mockReadyProvider, pageReading, pipelineJob, stoppedJob } from './support-ai.js';
+import { choose, openSession, startSession, submitAnswer } from './support-study.js';
 import { setChecked, t } from './support-text.js';
 import { usePdfFixtures } from './support.js';
 
@@ -22,7 +30,7 @@ async function chooseBook(page: Page) {
 /** Settings › AI: imports may use this provider (it turns nothing on by itself). */
 async function useProvider(page: Page, name: string) {
   await page.goto('/settings?section=ai');
-  await page.getByLabel(t('import.ai.label')).selectOption({ label: name });
+  await page.getByLabel(t('xr.ai.provider')).selectOption({ label: name });
 }
 
 test('with no AI the import says so; with one, nothing is on until chosen, and it says what it sends', async ({
@@ -52,6 +60,36 @@ test('with no AI the import says so; with one, nothing is on until chosen, and i
   await expect(page.getByText(t('triage.usage'), { exact: false })).toBeVisible();
   await expect(page.getByRole('switch', { checked: true })).toHaveCount(1);
   await expect(page.getByRole('checkbox', { name: t('xr.imp.ai.consent') })).not.toBeChecked();
+});
+
+test('what may be asked of the AI by hand is off until switched on in Settings (DEC-54)', async ({
+  page,
+}) => {
+  await signedUp(page, 'ai-actions');
+  await mockReadyProvider(page, { models: [{ slug: 'm1', name: 'Model One' }] });
+  await page.goto('/settings?section=ai');
+  const help = (name: 'explain' | 'classify') =>
+    page.getByRole('switch', { name: t(`xr.imp.cap.${name}`) });
+  await expect(help('explain')).toBeDisabled();
+  await useProvider(page, 'Claude');
+  await expect(help('explain')).toBeEnabled();
+  await expect(page.getByRole('switch', { checked: true })).toHaveCount(0);
+  const bank = await sampleBank(page);
+  const answered = async () => {
+    await openSession(page, 'tutor', await startSession(page, [bank.id], 'tutor', 1));
+    await choose(page, 'A');
+    await submitAnswer(page);
+  };
+  const ask = page.getByRole('button', { name: /Claude/ });
+  await answered();
+  await expect(ask).toHaveCount(0);
+  await page.goto('/settings?section=ai');
+  await setChecked(help('explain'));
+  await page.reload();
+  await expect(help('explain')).toBeChecked();
+  await expect(help('classify')).not.toBeChecked();
+  await answered();
+  await expect(ask).toBeVisible();
 });
 
 test('light or strong is chosen and sent; the report says what the pipeline did (Q14, Q59)', async ({

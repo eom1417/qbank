@@ -16,7 +16,8 @@ import type { SourceJob } from './use-source-job.js';
 export function MissingAnswer({ jobs }: { jobs: SourceJob }) {
   const { t } = useI18n();
   const { provider, start } = jobs;
-  if (!provider) return <p className="x-hint">{t('xr.imp.ma.off')}</p>;
+  if (!provider || !jobs.allows('missing-answer'))
+    return <p className="x-hint">{t('xr.imp.ma.off')}</p>;
   if (start.busy) return <ProgressUnknown label={fill(t('xr.imp.ma.asking'), { provider })} />;
   return (
     <div className="x-actions">

@@ -85,7 +85,7 @@ function Totals({ insights }: { insights: InsightsResponse }) {
       <Stat
         label={t('xr.insights.answered')}
         value={insights.answered}
-        detail={t('xr.insights.answered.detail')}
+        detail={fill(t('xr.insights.answered.of'), { n: insights.shown })}
       />
       <Stat
         label={t('xr.insights.accuracy')}

@@ -80,6 +80,10 @@
   content: '·';
   margin-inline-end: var(--x-s-3);
 }
+/* An exam names no source before it ends: its first topic then follows nothing. */
+.x-q-source:empty + .x-q-topic::before {
+  content: none;
+}
 .x-q-stem {
   margin-block-end: var(--x-s-6);
 }

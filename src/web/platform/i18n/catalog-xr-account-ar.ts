@@ -12,7 +12,6 @@ export const xrAccountAr: Record<keyof typeof xrAccountEn, string> = {
   'xr.insights.bank': 'البنك',
   'xr.insights.totals': 'المجاميع',
   'xr.insights.answered': 'المُجاب',
-  'xr.insights.answered.detail': 'إجابات مصححة في هذه الفترة',
   'xr.insights.accuracy': 'الدقة',
   'xr.insights.accuracy.detail': '{part} صحيحة ÷ {whole} مُجابة',
   'xr.insights.unique': 'أسئلة فريدة',

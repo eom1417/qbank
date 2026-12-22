@@ -75,7 +75,7 @@ function panelFor(tab: Tab, bank: BankResponse, sources: Sources, reload: () => 
   if (tab === 'questions') return <QuestionTable initial={NO_FILTER} bankId={bank.id} />;
   if (tab === 'classification') return <BankClassification bankId={bank.id} />;
   if (tab === 'sharing') return <BankSharing bankId={bank.id} />;
-  return <BankActivity sources={sources} />;
+  return <BankActivity bankId={bank.id} sources={sources} />;
 }
 
 /** Rename, archive and study: each saved by the server, the page following its answer. */

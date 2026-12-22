@@ -32,6 +32,8 @@ export interface IdentityRouteOptions {
   publicOrigin: string | null;
   /** Who runs this server, told to every visitor (DEC-40); null when nobody is declared. */
   operatorName: string | null;
+  /** The largest upload this server takes, told before a file is chosen. */
+  maxUploadMb: number;
   /** Accounts mode with a Google client: Google is the only way in (M32, DEC-42). */
   google: GoogleConfig | null;
 }
@@ -85,6 +87,7 @@ export function registerIdentityRoutes(app: FastifyInstance, options: IdentityRo
     mode: pairing === null ? 'accounts' : 'local',
     operatorName: options.operatorName,
     signIn: signInMethod(options),
+    maxUploadMb: options.maxUploadMb,
   };
   app.get('/api/meta', async () => meta);
   if (pairing === null) registerAccountsSignIn(app, options);

@@ -13,7 +13,7 @@ import { FacetsRequest, type FacetsResponse } from '../../../../contracts/study-
 import { parseInput } from '../../../platform/http/validate.js';
 import type { RequireActor } from '../../identity/index.js';
 import { explainWithAi } from '../use-cases/ai-explanation.js';
-import { dueToday, questionMastery, topicPriorities } from '../use-cases/plan.js';
+import { dueToday, questionAttempts, questionMastery, topicPriorities } from '../use-cases/plan.js';
 import { registerAnalyticsRoutes } from './analytics-routes.js';
 import { registerInviteRoutes } from './invite-routes.js';
 import { registerRoundRoutes } from './round-routes.js';
@@ -174,6 +174,9 @@ function registerPlanRoutes(app: FastifyInstance, deps: StudyDeps, requireActor:
   );
   app.get<SessionParams>('/api/study/questions/:id/mastery', async (request) =>
     questionMastery(deps, await requireActor(request), request.params.id),
+  );
+  app.get<SessionParams>('/api/study/questions/:id/attempts', async (request) =>
+    questionAttempts(deps, await requireActor(request), request.params.id),
   );
 }
 

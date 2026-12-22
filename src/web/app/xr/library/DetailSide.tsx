@@ -1,10 +1,6 @@
 import { useCallback, useState } from 'react';
 import type { NoteView } from '../../../../contracts/review.js';
-import {
-  fetchMastery,
-  fetchQuestionMark,
-  setQuestionMark,
-} from '../../../capabilities/library/browse-api.js';
+import { fetchQuestionMark, setQuestionMark } from '../../../capabilities/library/browse-api.js';
 import { addNote, fetchNotes } from '../../../capabilities/review/api.js';
 import { labelsOf } from '../../../capabilities/review/note-labels.js';
 import { Button } from '../../../design-system/components/xr/core/Button.js';
@@ -16,7 +12,6 @@ import { PageSection, Row, Rows } from '../../../design-system/components/xr/she
 import { useQuery } from '../../../platform/api/use-query.js';
 import { useAction } from '../../../platform/forms/use-submit.js';
 import { useDates } from '../../../platform/i18n/dates.js';
-import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 import { Problem } from '../../../capabilities/library/xr/Problem.js';
 
@@ -120,23 +115,6 @@ export function MyMarks({ id }: { id: string }) {
         <MarkSwitches id={id} />
         <Notes id={id} />
       </div>
-    </PageSection>
-  );
-}
-
-/** How many times the learner answered it, their level and when it is due again (M11). */
-export function Attempts({ id }: { id: string }) {
-  const { t } = useI18n();
-  const date = useDates().day;
-  const { state } = useQuery(useCallback(() => fetchMastery(id), [id]));
-  if (state.status !== 'ready') return null;
-  const m = state.data;
-  return (
-    <PageSection title={fill(t('xr.q.attempts'), { n: m.attempts })}>
-      <Rows label={fill(t('xr.q.attempts'), { n: m.attempts })}>
-        <Row title={t('xr.q.level')} aside={t(`xr.q.level.${m.level}`)} />
-        {m.dueAt && <Row title={t('xr.q.dueOn')} aside={date(m.dueAt)} />}
-      </Rows>
     </PageSection>
   );
 }

@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router';
 import { NO_ENHANCEMENTS, type Enhancements } from '../../../../contracts/ai-capabilities.js';
 import { useAction } from '../../../platform/forms/use-submit.js';
-import { useTriageChoice } from '../../providers/use-triage-choice.js';
+import { useTriageChoice, type ActionCapability } from '../../providers/use-triage-choice.js';
 import { recheckSource, rereadSource, retryImport } from '../api.js';
 import type { EditorSource } from './OriginalPage.js';
 
@@ -30,6 +30,9 @@ export function useSourceJob(source: EditorSource) {
   const model = request?.models.first;
   return {
     provider,
+    /** A connected provider, and this kind of help switched on in Settings › AI. */
+    allows: (capability: ActionCapability) =>
+      provider !== null && triage.choice.actions.includes(capability),
     /** The owner's AI for an action of their own (a fix suggestion), or none. */
     target: request ? { instanceId: request.instanceId, ...(model ? { model } : {}) } : null,
     start,

@@ -60,6 +60,39 @@ test('import a PDF: rights first, the queue follows the reading, the report coun
   await expect(page).toHaveURL('/imports/quality');
 });
 
+/** The queue's counts for so many questions found, however many of them are ready. */
+const countsOf = (found: number) => t('xr.imp.q.counts', { found, ready: '\\d+', held: '\\d+' });
+
+test('a photo of a page goes as it is chosen, is read, and its question is found', async ({
+  page,
+}, info) => {
+  test.setTimeout(90_000);
+  await signedUp(page, 'import-photo');
+  await createBank(page, 'Photos');
+  const photo = info.outputPath('page.png');
+  await page.setViewportSize({ width: 1240, height: 900 });
+  await page.setContent(`<body style="font:32px/1.7 serif;margin:80px">
+    <p>1. Which drug is the first-line treatment of anaphylaxis?</p>
+    <p>A. Aspirin</p><p>B. Adrenaline</p><p>C. Morphine</p><p>D. Heparin</p>
+    <p>Answer: B</p></body>`);
+  await page.screenshot({ path: photo });
+  await page.goto('/imports');
+  await chooseFiles(page, [photo]);
+  await setChecked(rights(page));
+  await page.getByRole('button', { name: t('xr.imp.start', { n: 1 }) }).click();
+  // The photo's one question is found, whether its key was read or it waits for a look.
+  const row = queueRow(page, 'page.pdf');
+  await expect(row.getByText(new RegExp(countsOf(1)))).toBeVisible({ timeout: 60_000 });
+  await page.goto('/library/questions');
+  await page.getByLabel(t('xr.qb.search')).fill('anaphylaxis');
+  await expect(
+    page
+      .getByRole('main')
+      .getByText(/anaphylaxis/)
+      .first(),
+  ).toBeVisible();
+});
+
 test('a damaged file is refused with its reason, and nothing is imported', async ({ page }) => {
   await signedUp(page, 'import-bad');
   await createBank(page, 'Medicine');

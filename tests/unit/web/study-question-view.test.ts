@@ -23,6 +23,9 @@ const item = (over: Partial<ItemResponse> = {}): ItemResponse => ({
   provenance: { source: 'Book', year: 2024, page: 3, number: 12 },
   saved: [],
   examFlag: false,
+  topics: ['Cardiology'],
+  choose: 1,
+  casePositions: [],
   changeable: true,
   eliminated: [],
   ...over,
@@ -68,13 +71,30 @@ describe('a server item in the study workspace', () => {
     expect(reveal?.explanation).toEqual([{ kind: 'p', text: 'Aspirin first.' }]);
   });
 
-  it('asks for one or more answers when the number is not told', () => {
-    expect(questionViewOf('s1', item({ multiSelect: true }), urls).view.choose).toBe(0);
-    expect(questionViewOf('s1', item(), urls).view.choose).toBe(1);
-  });
-
   it('reads Arabic text right to left', () => {
     const { view } = questionViewOf('s1', item({ stem: 'رجل يعاني من ألم في الصدر' }), urls);
     expect(view.lang).toBe('ar');
+  });
+});
+
+describe('what the server says around a question', () => {
+  it('says how many to choose, as the server counts them', () => {
+    expect(questionViewOf('s1', item({ multiSelect: true, choose: 2 }), urls).view.choose).toBe(2);
+    expect(questionViewOf('s1', item(), urls).view.choose).toBe(1);
+  });
+
+  it('names its topics, and a shared case by its questions, folded after the first', () => {
+    const shared = {
+      case: { text: 'A man…', pictures: [] },
+      casePositions: [2, 3, 4],
+      position: 3,
+    };
+    const { view } = questionViewOf('s1', item(shared), urls);
+    expect(view.topics).toEqual(['Cardiology']);
+    expect(view.case).toMatchObject({ title: 'Questions 3, 4, 5', continued: true });
+    const first = questionViewOf('s1', item({ ...shared, position: 2 }), urls).view;
+    expect(first.case).toMatchObject({ continued: false });
+    const alone = questionViewOf('s1', item({ ...shared, casePositions: [3] }), urls).view;
+    expect(alone.case).toMatchObject({ title: '', continued: false });
   });
 });

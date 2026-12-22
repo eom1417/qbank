@@ -5,7 +5,7 @@ import { isId } from '../../../platform/ids.js';
 import { mayServePicture, picturesWithExplanation } from '../../exam-rules/index.js';
 import type { Actor } from '../../identity/index.js';
 import type { StudyDeps } from './deps.js';
-import { questionPartsOf } from './items.js';
+import { questionPartsOf, topicsOf } from './items.js';
 import { studyScopeOf } from './library-scope.js';
 import { snapshotOf } from './sessions.js';
 
@@ -43,7 +43,7 @@ export async function sharedQuestion(
   actor: Actor,
   ref: SharedRef,
 ): Promise<ItemResponse> {
-  const { snapshot, question } = await sharedQuestionOf(deps, actor, ref);
+  const { library, snapshot, question } = await sharedQuestionOf(deps, actor, ref);
   const [mark] = await deps.questions.marksOf(actor.accountId, [question.id]);
   return {
     position: 0,
@@ -66,6 +66,8 @@ export async function sharedQuestion(
     examFlag: false,
     changeable: false,
     eliminated: [],
+    topics: await topicsOf(deps, library, question.id),
+    casePositions: [],
   };
 }
 

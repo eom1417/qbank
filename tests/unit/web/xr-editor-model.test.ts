@@ -94,10 +94,13 @@ describe('review reasons by kind (S-17)', () => {
 describe('repair operations (BE-18)', () => {
   const source = { latestImport: { id: 'j', stage: 'completed' }, hasOriginal: true } as never;
   it('says why an operation cannot run', () => {
-    expect(unavailable('recheck', { source, ai: false })).toBe('xr.imp.op.needsAi');
-    expect(unavailable('recheck', { source, ai: true })).toBeNull();
-    expect(unavailable('retry', { source, ai: true })).toBe('xr.imp.op.noFailure');
-    expect(unavailable('reread', { source: null, ai: true })).toBe('xr.imp.op.noSource');
+    expect(unavailable('recheck', { source, allows: () => false })).toBe('xr.imp.op.needsAi');
+    expect(unavailable('recheck', { source, allows: () => true })).toBeNull();
+    const only = { source, allows: (c: string) => c === 'classify' };
+    expect(unavailable('reclassify', only)).toBeNull();
+    expect(unavailable('enhance', only)).toBe('xr.imp.op.needsAi');
+    expect(unavailable('retry', { source, allows: () => true })).toBe('xr.imp.op.noFailure');
+    expect(unavailable('reread', { source: null, allows: () => true })).toBe('xr.imp.op.noSource');
   });
 
   it('reassembles with the editable units only', () => {

@@ -19,7 +19,7 @@ import {
 import { useQuery } from '../../../platform/api/use-query.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
-import { usePrintedNumber } from '../../../platform/i18n/printed-number.js';
+import { useQuestionWords } from '../../../platform/i18n/question-words.js';
 import { NoteList } from './DetailSide.js';
 import { QuestionLayout } from './QuestionLayout.js';
 import { readOnlyItem } from './read-only-session.js';
@@ -50,9 +50,9 @@ function Detail({ bank, item }: { bank: SharedBank; item: ItemResponse }) {
   const { t } = useI18n();
   const id = item.questionId ?? '';
   const study = useSharedStudy(bank.id);
-  const printed = usePrintedNumber();
+  const words = useQuestionWords();
   const number = item.provenance?.number;
-  const title = number === undefined ? bank.name : `${bank.name} · ${printed(number)}`;
+  const title = number === undefined ? bank.name : `${bank.name} · ${words.printed(number)}`;
   const actions = (
     <Button
       variant="primary"
@@ -63,7 +63,7 @@ function Detail({ bank, item }: { bank: SharedBank; item: ItemResponse }) {
       {t('xr.q.study')}
     </Button>
   );
-  const session = readOnlyItem(item, sharedPictureUrlOf(bank.id, id), printed);
+  const session = readOnlyItem(item, sharedPictureUrlOf(bank.id, id), words);
   return (
     <>
       <PageHeader

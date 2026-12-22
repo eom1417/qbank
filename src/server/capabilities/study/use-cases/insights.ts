@@ -47,9 +47,14 @@ export async function learnerInsights(
       .filter((a) => a.at.getTime() >= since)
       .map((a) => ({ ...a, questionId: q.id })),
   );
+  const asked = new Set(pool.map((q) => q.id));
+  const left = (await deps.sessions.leftUnanswered(actor.accountId)).filter(
+    (l) => asked.has(l.questionId) && l.at.getTime() >= since,
+  );
   const ofKind = (kind: 'system' | 'category') => classes.filter((c) => c.kind === kind);
   return {
     answered: answers.length,
+    shown: answers.length + left.length,
     unique: new Set(answers.map((a) => a.questionId)).size,
     accuracy: accuracy(answers.filter((a) => a.correct).length, answers.length),
     weeks: weekRows(answers),

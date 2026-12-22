@@ -1,3 +1,4 @@
+import { xrClosingAr } from './catalog-xr-closing-ar.js';
 import { xrStudyAr } from './catalog-xr-study-ar.js';
 import { xrHomeAr } from './catalog-xr-home-ar.js';
 import { xrShareAr } from './catalog-xr-share-ar.js';
@@ -45,4 +46,5 @@ export const xrAr: Record<keyof typeof xrEn, string> = {
   ...xrGaps6Ar,
   ...xrGaps7Ar,
   ...xrParityAr,
+  ...xrClosingAr,
 };

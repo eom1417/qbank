@@ -320,7 +320,7 @@ interface MediaTable {
 }
 
 export type StudyKind =
-  'random' | 'new' | 'wrong' | 'due' | 'flagged' | 'retry' | 'weak' | 'smart_mix';
+  'random' | 'new' | 'wrong' | 'due' | 'flagged' | 'retry' | 'weak' | 'smart_mix' | 'unanswered';
 
 interface StudySessionTable {
   id: string;

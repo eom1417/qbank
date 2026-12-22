@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { QuestionBody } from '../../../design-system/components/xr/study/QuestionBody.js';
 import type { StudySession } from '../../../design-system/components/xr/study/session.js';
-import { Attempts } from './DetailSide.js';
+import { Attempts } from './Attempts.js';
 
 /** One question outside a session: the reading column, then the learner's marks and record. */
 export function QuestionLayout(props: { id: string; session: StudySession; marks: ReactNode }) {

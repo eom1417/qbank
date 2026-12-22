@@ -1,0 +1,21 @@
+/** The last pieces of the accepted screens on real data. */
+export const xrClosingEn = {
+  'xr.case.questions': 'Questions {range}',
+  'xr.build.kind.unanswered': 'Unanswered',
+  'xr.results.withdrawn': 'Withdrawn: {n} · not scored',
+  'xr.insights.answered.of': 'of {n} shown',
+  'xr.q.att.date': 'Date',
+  'xr.q.att.session': 'Session',
+  'xr.q.att.outcome': 'Outcome',
+  'xr.q.att.correct': 'Correct',
+  'xr.q.att.incorrect': 'Incorrect',
+  'xr.q.att.unanswered': 'Unanswered',
+  'xr.bank.edited': 'Edited · version {n}',
+  'xr.bank.shares': 'Links and program keys',
+  'xr.imp.file.image': 'This image could not be read. Save it as JPG, PNG or PDF and try again.',
+  'xr.ai.provider': 'Provider',
+  'xr.ai.noProvider': 'No provider',
+  'xr.ai.ready': 'Ready. Turn on only what you want to use.',
+  'xr.ai.actions': 'What you may ask it for',
+  'xr.ai.imports': 'What an import may use is chosen at that import, each time.',
+} as const;

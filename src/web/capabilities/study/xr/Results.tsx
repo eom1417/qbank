@@ -48,7 +48,11 @@ function Figures({ summary: s }: { summary: SummaryResponse }) {
         value={f.percent(s.correct, s.answered)}
         detail={fill(t('xr.results.accuracy.detail'), { correct: s.correct, answered: s.answered })}
       />
-      <Stat label={t('xr.results.counts')} value={`${s.correct} · ${s.wrong} · ${s.skipped}`} />
+      <Stat
+        label={t('xr.results.counts')}
+        value={`${s.correct} · ${s.wrong} · ${s.skipped}`}
+        detail={fill(t('xr.results.withdrawn'), { n: s.items.filter((i) => i.voided).length })}
+      />
       <Stat
         label={t('xr.results.time')}
         value={fill(t('xr.results.minutes'), { n: minutes })}

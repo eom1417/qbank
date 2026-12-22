@@ -88,6 +88,7 @@ export const LOCAL_META = {
   mode: 'local',
   operatorName: null,
   signIn: 'pairing',
+  maxUploadMb: 20,
 } as const;
 
 /** What only a server has (M31, M32): its operator, Google sign-in and backup status. */

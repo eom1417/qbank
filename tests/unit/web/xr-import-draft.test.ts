@@ -29,9 +29,9 @@ describe('the import draft (S-15)', () => {
     expect(pagesOf('twelve')).toBeNull();
   });
 
-  it('accepts PDF files only and maps the source kind', () => {
+  it('accepts PDFs and pictures of pages and maps the source kind', () => {
     expect(isImportable('Book 2024.PDF')).toBe(true);
-    expect(isImportable('scan.png')).toBe(false);
+    expect(isImportable('scan.png')).toBe(true);
     expect(sourceTypeOf('book')).toBe('question_bank');
     expect(sourceTypeOf('exam')).toBe('past_exam');
     expect(sourceTypeOf('notes')).toBe('lecture_notes');

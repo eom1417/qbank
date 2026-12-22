@@ -1,6 +1,6 @@
 /**
  * The optional "Explain with …" request after the answer (FR-08-005): offered only when the
- * learner has an AI provider on and signed in, sent only when asked, and shown apart from the
+ * learner has an AI provider on and signed in and the help switched on in Settings › AI, sent only when asked, and shown apart from the
  * book's explanation with the model that wrote it (labelled as generated).
  */
 import { useState } from 'react';
@@ -15,6 +15,7 @@ import {
   useAiChoices,
   useRememberedChoice,
 } from '../../providers/ready-providers.js';
+import { actionIsOn } from '../../providers/use-triage-choice.js';
 import { explainWithAi } from '../api.js';
 
 type Explained = Extract<AiExplanationResponse, { outcome: 'explained' }>;
@@ -43,9 +44,10 @@ export function useSessionAssist(sessionId: string, position: number) {
       () => setState((s) => ({ ...s, [at]: 'failed' })),
     );
   };
-  const assist: AssistRequest | undefined = label
-    ? { provider: label, state: state[position] ?? 'idle', request: () => request(position) }
-    : undefined;
+  const assist: AssistRequest | undefined =
+    label && actionIsOn('explain')
+      ? { provider: label, state: state[position] ?? 'idle', request: () => request(position) }
+      : undefined;
   const withAi = (reveal: Reveal | null): Reveal | null => {
     const reply = replies[position];
     if (!reveal || !reply) return reveal;

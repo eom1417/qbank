@@ -10,7 +10,6 @@ export const xrAccountEn = {
   'xr.insights.bank': 'Bank',
   'xr.insights.totals': 'Totals',
   'xr.insights.answered': 'Answered',
-  'xr.insights.answered.detail': 'graded answers in this period',
   'xr.insights.accuracy': 'Accuracy',
   'xr.insights.accuracy.detail': '{part} correct ÷ {whole} answered',
   'xr.insights.unique': 'Unique questions',

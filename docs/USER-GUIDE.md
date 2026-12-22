@@ -47,7 +47,7 @@ out, the old link stops working, and a new link is made.
 
 1. In the **Library**, press **New bank**, name it and press **Create bank**. Then open
    **Imports** and pick the bank there (a new one can be named on the spot too).
-2. Choose one or more PDFs, and confirm you have the right to use them.
+2. Choose one or more PDFs or photos of pages, and confirm you have the right to use them.
 3. **Leave out pages that identify a patient.**
 4. Optional: choose your AI and **how thorough** it is (high, balanced, economy, or custom, where
    you pick each role's model).

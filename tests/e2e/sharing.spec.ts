@@ -119,6 +119,16 @@ test('a paused link takes nobody, a resumed one does, an ended one is closed for
   await stranger.context().close();
 });
 
+test('a bank’s Sharing tab leads to its links and program keys', async ({ page }) => {
+  await signedUp(page, 'share-entry');
+  const bank = await sampleBank(page);
+  await page.goto(`/library/${bank.id}`);
+  await page.getByRole('tab', { name: t('xr.lib.sharing') }).click();
+  await page.getByRole('button', { name: t('xr.bank.shares') }).click();
+  await expect(page).toHaveURL(`/banks/${bank.id}/channels`);
+  await expect(page.getByRole('button', { name: t('xr.channels.agent.new') })).toBeVisible();
+});
+
 test('an API share: its key shown once, used by an agent, paused and resumed (M30)', async ({
   page,
   request,
