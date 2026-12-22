@@ -1,11 +1,9 @@
 import { useState } from 'react';
 import type { BackupListResponse } from '../../../contracts/backup.js';
 import { Alert, Button, Card, MutedText, Row, Stack, Subtitle } from '../../design-system/index.js';
-import { useQuery } from '../../platform/api/use-query.js';
-import { useAction } from '../../platform/forms/use-submit.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
 import { useSession } from '../identity/session.js';
-import { backUpNow, fetchBackups } from './api.js';
+import { useBackups } from './use-backups.js';
 import { CopyFolderForm } from './CopyFolderForm.js';
 import { RestorePanel } from './RestorePanel.js';
 
@@ -40,12 +38,8 @@ export function BackupCard() {
 
 function Backups() {
   const { t } = useI18n();
-  const { state, reload } = useQuery(fetchBackups);
+  const { state, now } = useBackups();
   const [open, setOpen] = useState<string | null>(null);
-  const now = useAction(async () => {
-    await backUpNow();
-    reload();
-  });
   const backups = state.status === 'ready' ? state.data.backups : [];
   return (
     <Card>
