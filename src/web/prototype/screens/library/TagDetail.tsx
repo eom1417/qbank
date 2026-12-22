@@ -29,7 +29,7 @@ function NameAndAliases({ tag }: { tag: Tag }) {
     setAlias('');
   };
   return (
-    <div className="proto-form">
+    <div className="x-form">
       <TextField label={l('Name', 'الاسم')} value={name} onChange={setName} />
       <Button
         size="compact"
@@ -71,7 +71,7 @@ function Parents({ tag }: { tag: Tag }) {
   };
   const names = tag.parents.map((p) => d.tags.find((t) => t.id === p)?.name ?? p);
   return (
-    <div className="proto-form">
+    <div className="x-form">
       <span className="x-field-label">{l('Parents', 'الأصول')}</span>
       <p className="proto-chiplist">
         {names.length

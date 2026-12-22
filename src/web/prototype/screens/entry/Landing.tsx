@@ -49,7 +49,7 @@ export function Landing() {
           onOpenMedia={() => undefined}
         />
       </div>
-      <p className="proto-hint">
+      <p className="x-hint">
         {l(
           'Your books, notes and results are private to you. You decide what to share and with whom.',
           'كتبك وملاحظاتك ونتائجك خاصة بك. أنت تقرر ما تشاركه ومع من.',

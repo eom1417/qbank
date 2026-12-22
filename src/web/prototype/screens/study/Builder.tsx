@@ -102,19 +102,19 @@ function SummaryRail({ mode, timing, available, count, blocked, onStart }: Summa
       ? l(`Start Tutor session (${n})`, `ابدأ جلسة تعليمية (${n})`)
       : l(`Start exam (${n})`, `ابدأ الاختبار (${n})`);
   return (
-    <aside className="proto-rail" aria-label={l('Summary', 'الملخص')}>
-      <p className="proto-rail-count x-tnum" role="status">
+    <aside className="x-rail" aria-label={l('Summary', 'الملخص')}>
+      <p className="x-rail-count x-tnum" role="status">
         {l(`Available: ${enQuestions(available)}`, `المتاح: ${arQuestions(available)}`)}
       </p>
       {count > available && available > 0 && (
-        <p className="proto-hint">
+        <p className="x-hint">
           {l(
             `Only ${available} available, so the session will have ${available}.`,
             `المتاح ${available} فقط، فستضم الجلسة ${available}.`,
           )}
         </p>
       )}
-      <p className="proto-hint">{rulesLine(mode, timing, n, l)}</p>
+      <p className="x-hint">{rulesLine(mode, timing, n, l)}</p>
       <Button variant="primary" icon={Play} disabled={available === 0 || blocked} onClick={onStart}>
         {label}
       </Button>
@@ -159,7 +159,7 @@ function ModeAndLength(props: Shape & { set(change: Partial<Shape>): void }) {
   ];
   return (
     <PageSection title={l('Mode and length', 'النمط والطول')}>
-      <div className="proto-form">
+      <div className="x-form">
         <Segmented
           label={l('Mode', 'النمط')}
           value={props.mode}
@@ -227,7 +227,7 @@ export function Builder() {
           'اختر ما تدرسه. يتحدث العدد مع كل اختيار.',
         )}
       />
-      <div className="proto-split">
+      <div className="x-split">
         <div>
           <ModeAndLength {...b.shape} set={b.set} />
           <SourceStep picks={b.picks} onPicks={b.onPicks} />

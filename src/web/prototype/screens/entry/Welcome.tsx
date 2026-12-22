@@ -16,7 +16,7 @@ function FirstBank({ onNext }: { onNext(bankId: string): void }) {
   const l = useL();
   const [name, setName] = useState(l('My first bank', 'بنكي الأول'));
   return (
-    <div className="proto-form">
+    <div className="x-form">
       <TextField
         label={l('Name your first question bank', 'سمِّ أول بنك أسئلة')}
         hint={l(
@@ -51,7 +51,7 @@ function FirstBook({ bankId, onNext }: { bankId: string; onNext(): void }) {
     onNext();
   };
   return (
-    <div className="proto-form">
+    <div className="x-form">
       <p>
         {l(
           'Bring in a book, or see how it works with a sample.',
@@ -99,7 +99,7 @@ export function Welcome() {
   };
   return (
     <main className="proto-auth">
-      <p className="proto-hint x-tnum">{l(`Step ${step} of 3`, `الخطوة ${step} من 3`)}</p>
+      <p className="x-hint x-tnum">{l(`Step ${step} of 3`, `الخطوة ${step} من 3`)}</p>
       <h1 className="x-page-title">{l('Welcome to QBank', 'مرحبًا بك في QBank')}</h1>
       {step === 1 && <FirstBank onNext={named} />}
       {step === 2 && bankId && <FirstBook bankId={bankId} onNext={() => setStep(3)} />}

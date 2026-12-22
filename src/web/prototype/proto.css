@@ -67,12 +67,6 @@ body {
   flex: 1;
   min-inline-size: var(--x-w-popover);
 }
-.proto-form {
-  display: grid;
-  justify-items: start;
-  gap: var(--x-s-4);
-  padding-block: var(--x-s-4);
-}
 .proto-note {
   display: flex;
   align-items: center;

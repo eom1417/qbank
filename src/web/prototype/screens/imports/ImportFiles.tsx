@@ -91,7 +91,7 @@ function FileStatus({ file }: { file: Picked }) {
       />
     );
   return (
-    <span className="proto-hint x-tnum">
+    <span className="x-hint x-tnum">
       {l(`Uploaded · ${mb} MB (simulated)`, `رُفع · ${mb} ميغابايت (محاكاة)`)}
     </span>
   );

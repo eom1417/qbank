@@ -81,8 +81,8 @@ export function GoalSection({ d }: { d: Db }) {
   return (
     <PageSection title={l('This week', 'هذا الأسبوع')} actions={edit}>
       {target ? (
-        <div className="proto-form">
-          <p className="proto-rail-count x-tnum">
+        <div className="x-form">
+          <p className="x-rail-count x-tnum">
             {l(`${week} of ${enQuestions(target)}`, `${week} من ${arQuestions(target)}`)}
           </p>
           <ProgressBar
@@ -92,7 +92,7 @@ export function GoalSection({ d }: { d: Db }) {
           />
         </div>
       ) : (
-        <p className="proto-hint">
+        <p className="x-hint">
           {l(
             `${enQuestions(week)} answered in the last 7 days. No weekly goal set.`,
             `${arQuestions(week)} في آخر 7 أيام. لا هدف أسبوعي.`,

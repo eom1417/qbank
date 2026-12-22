@@ -27,7 +27,7 @@ export function OriginalPage({ e }: { e: Editable }) {
         src={`${base}media/book-page.svg`}
         alt={l(`Simulated image of ${where} from ${e.book}`, `صورة محاكاة لـ${where} من ${e.book}`)}
       />
-      <figcaption className="proto-hint">
+      <figcaption className="x-hint">
         <bdi>{`${e.book} · ${where}`}</bdi> · {l('simulated page image', 'صورة صفحة محاكاة')}
       </figcaption>
     </figure>

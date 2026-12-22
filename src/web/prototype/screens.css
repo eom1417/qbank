@@ -1,8 +1,4 @@
 /* Screen-level layout for the completed prototype screens. Tokens only. */
-.proto-hint {
-  color: var(--x-ink-3);
-  font-size: var(--x-t-label);
-}
 .proto-callout-line {
   max-inline-size: var(--x-w-page);
   margin: 0 auto var(--x-s-4);
@@ -16,31 +12,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
-/* Two-pane pages: an index beside content, or a reading column beside a side panel */
-.proto-split {
-  display: grid;
-  gap: var(--x-s-6);
-  max-inline-size: var(--x-w-page);
-  margin-inline: auto;
-}
-.proto-split > * {
-  min-inline-size: 0;
-}
-:is([data-x-layout='desktop'], [data-x-layout='wide']) .proto-split--index {
-  grid-template-columns: var(--x-w-nav) minmax(0, 1fr);
-}
-:is([data-x-layout='desktop'], [data-x-layout='wide']) .proto-split--detail {
-  grid-template-columns: minmax(0, 1fr) var(--x-w-panel);
-}
-:is([data-x-layout='desktop'], [data-x-layout='wide']) .proto-split--edit {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: start;
-}
-:is([data-x-layout='desktop'], [data-x-layout='wide']) .proto-split:has(> .proto-rail) {
-  grid-template-columns: minmax(0, 1fr) var(--x-w-nav);
-  align-items: start;
-}
 .proto-reading {
   max-inline-size: var(--x-measure);
 }
@@ -48,33 +19,6 @@
   display: grid;
   align-content: start;
   gap: var(--x-s-4);
-}
-
-/* Builder summary: sticky beside the steps, a bar at the bottom on phones */
-.proto-rail {
-  display: grid;
-  align-content: start;
-  gap: var(--x-s-3);
-  padding: var(--x-s-4);
-  border: var(--x-line) solid var(--x-line-subtle);
-  border-radius: var(--x-r-l);
-  background: var(--x-surface);
-}
-:is([data-x-layout='desktop'], [data-x-layout='wide']) .proto-rail {
-  position: sticky;
-  inset-block-start: var(--x-s-4);
-}
-[data-x-layout='phone'] .proto-rail {
-  position: sticky;
-  inset-block-end: calc(var(--x-h-tabbar) + env(safe-area-inset-bottom));
-  z-index: var(--x-layer-sticky);
-  border-radius: 0;
-  box-shadow: var(--x-shadow-pop);
-}
-.proto-rail-count {
-  margin: 0;
-  font-size: var(--x-t-title-s);
-  font-weight: var(--x-w-strong);
 }
 
 [data-x-layout='phone'] .proto-bulk {
@@ -166,15 +110,6 @@
 .proto-pair > :first-child {
   flex: 1;
 }
-.proto-form > fieldset,
-.proto-form .x-field {
-  inline-size: 100%;
-}
-.proto-form > fieldset {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
 .proto-issues {
   display: grid;
   gap: var(--x-s-3);
@@ -226,7 +161,7 @@
 }
 
 /* Long segmented choices scroll inside narrow forms instead of widening the page */
-.proto-form .x-seg,
+.x-form .x-seg,
 .proto-filter-row .x-seg {
   max-inline-size: 100%;
   overflow-x: auto;
@@ -237,17 +172,9 @@
   max-inline-size: var(--x-w-page);
   margin: 0 auto var(--x-s-6);
 }
-.x-shell-main > :is(.proto-hint, .proto-bulk, .x-table-wrap) {
+.x-shell-main > :is(.x-hint, .proto-bulk, .x-table-wrap) {
   max-inline-size: var(--x-w-page);
   margin-inline: auto;
-}
-.proto-split .x-section,
-.proto-form > .x-section {
-  inline-size: 100%;
-  margin-inline: 0;
-}
-.proto-form > .x-progress {
-  inline-size: 100%;
 }
 .proto-progress {
   display: grid;
@@ -287,7 +214,7 @@
 .proto-auth {
   max-inline-size: var(--x-w-dialog-s);
 }
-.proto-auth > .proto-form,
+.proto-auth > .x-form,
 .proto-auth > .x-reading {
   inline-size: 100%;
 }

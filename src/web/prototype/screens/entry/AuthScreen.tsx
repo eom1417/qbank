@@ -93,7 +93,7 @@ function AuthForm({ mode }: { mode: Mode }) {
   const code = mode === 'pair';
   if (state === 'sent') return <ResetSent email={email} />;
   return (
-    <div className="proto-form">
+    <div className="x-form">
       {!code && (
         <TextField
           type="email"

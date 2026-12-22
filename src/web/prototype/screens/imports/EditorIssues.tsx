@@ -31,7 +31,7 @@ function Fidelity({ draft, onDraft, onResolve }: IssueProps) {
   const l = useL();
   const reading = pageReading(draft.stem);
   return (
-    <div className="proto-form">
+    <div className="x-form">
       <p
         className="proto-diff"
         aria-label={l('Differences from the page reading', 'الفروق عن قراءة الصفحة')}

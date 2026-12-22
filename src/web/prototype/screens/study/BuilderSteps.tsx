@@ -25,7 +25,7 @@ export function SourceStep({ picks, onPicks }: StepProps) {
   const years = yearsIn(d, picks.bankIds).map((y) => ({ value: y, label: String(y) }));
   return (
     <PageSection title={l('Source', 'المصدر')}>
-      <div className="proto-form">
+      <div className="x-form">
         {studyBanks(d).map((b) => (
           <Checkbox
             key={b.id}
@@ -35,7 +35,7 @@ export function SourceStep({ picks, onPicks }: StepProps) {
             onChange={() => onPicks({ ...picks, bankIds: toggle(picks.bankIds, b.id) })}
           />
         ))}
-        <p className="proto-hint">
+        <p className="x-hint">
           {l('No bank ticked means all of them.', 'عدم تحديد بنك يعني جميعها.')}
         </p>
         <span className="x-field-label">{l('Book edition', 'إصدار الكتاب')}</span>
@@ -61,7 +61,7 @@ export function FocusStep({ picks, onPicks }: StepProps) {
     tagsIn(d, ids, levels).map((x) => ({ value: x.tag.id, label: x.tag.name, count: x.count }));
   return (
     <PageSection title={l('Focus', 'التركيز')}>
-      <div className="proto-form">
+      <div className="x-form">
         <span className="x-field-label">{l('Systems', 'الأجهزة')}</span>
         <Chips
           label={l('Systems', 'الأجهزة')}
@@ -76,9 +76,7 @@ export function FocusStep({ picks, onPicks }: StepProps) {
           selected={picks.topics}
           onChange={(topics) => onPicks({ ...picks, topics })}
         />
-        <p className="proto-hint">
-          {l('None picked means all of them.', 'عدم الاختيار يعني الكل.')}
-        </p>
+        <p className="x-hint">{l('None picked means all of them.', 'عدم الاختيار يعني الكل.')}</p>
       </div>
     </PageSection>
   );
@@ -99,7 +97,7 @@ export function KindStep({ picks, onPicks }: StepProps) {
   ];
   return (
     <PageSection title={l('Questions', 'الأسئلة')}>
-      <div className="proto-form">
+      <div className="x-form">
         <Segmented
           label={l('Questions', 'الأسئلة')}
           value={picks.kind}

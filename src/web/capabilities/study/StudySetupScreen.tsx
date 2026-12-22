@@ -1,5 +1,5 @@
 import { type FormEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import type { StudyKind } from '../../../contracts/study.js';
 import {
   Alert,
@@ -14,13 +14,12 @@ import {
   SelectField,
   TextField,
 } from '../../design-system/index.js';
-import { useAction } from '../../platform/forms/use-submit.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
-import { startExam, startStudy } from './api.js';
-import { ExamOptions, timingOf } from './ExamOptions.js';
+import { ExamOptions } from './ExamOptions.js';
 import { LibraryBanks } from './LibraryBanks.js';
 import { ScopeFields } from './ScopeFields.js';
 import { SharesFields } from './SharesFields.js';
+import { useStartSession } from './use-start-session.js';
 import { useStudySetup } from './use-study-setup.js';
 
 const KINDS: StudyKind[] = ['smart_mix', 'random', 'new', 'weak', 'wrong', 'due', 'flagged'];
@@ -89,26 +88,6 @@ function SetupFields({ setup }: { setup: Setup }) {
   );
 }
 
-/** Starts the chosen session and opens it: the Tutor screen, or the exam. */
-function useStart(setup: Setup) {
-  const navigate = useNavigate();
-  return useAction(async () => {
-    const scope = setup.scope;
-    if (scope === null) return;
-    if (setup.mode === 'exam') {
-      const exam = await startExam(
-        scope,
-        setup.kind,
-        setup.size,
-        timingOf(setup.timing, setup.amount),
-      );
-      return void navigate(`/exam/sessions/${exam.id}`);
-    }
-    const session = await startStudy(scope, setup.kind, setup.size, setup.shares);
-    void navigate(`/study/sessions/${session.id}`);
-  });
-}
-
 /** Tutor (answers as you go) or exam (answers at the end). */
 function ModeField({ setup }: { setup: Setup }) {
   const { t } = useI18n();
@@ -146,7 +125,7 @@ export function StudySetupScreen() {
   const { t } = useI18n();
   const [params] = useSearchParams();
   const setup = useStudySetup(params.get('bank'));
-  const start = useStart(setup);
+  const start = useStartSession(setup);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     void start.run();

@@ -240,7 +240,7 @@ export function LibraryIndex() {
         description={owner ? undefined : readOnly}
         actions={actions}
       />
-      <div className="proto-split proto-split--detail">
+      <div className="x-split x-split--detail">
         <BankList owner={owner} />
         <aside className="proto-side">
           <LibraryIndexLinks owner={owner} />

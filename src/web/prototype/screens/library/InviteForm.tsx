@@ -62,7 +62,7 @@ function InviteFields({
     onDraft({ ...draft, banks: on ? [...draft.banks, id] : draft.banks.filter((y) => y !== id) });
   const years = yearsIn(d, draft.banks).map((y) => ({ value: y, label: String(y) }));
   return (
-    <div className="proto-form">
+    <div className="x-form">
       <TextField
         label={l('Their e-mail', 'بريدهم')}
         type="email"
@@ -88,7 +88,7 @@ function InviteFields({
         selected={draft.years}
         onChange={(next) => onDraft({ ...draft, years: next })}
       />
-      <p className="proto-hint">{permissions(l)}</p>
+      <p className="x-hint">{permissions(l)}</p>
     </div>
   );
 }

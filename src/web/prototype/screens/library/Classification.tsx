@@ -91,11 +91,11 @@ export function Classification() {
         description={description}
         actions={create}
       />
-      <div className="proto-split proto-split--index">
+      <div className="x-split x-split--index">
         <TreePane current={current} onSelect={setCurrent} />
         <aside className="proto-side">
           {tag && <TagDetail key={tag.id} tag={tag} onGone={() => setCurrent(null)} />}
-          {!tag && <p className="proto-hint">{hint}</p>}
+          {!tag && <p className="x-hint">{hint}</p>}
         </aside>
       </div>
       <CreateTagDialog open={creating} onClose={() => setCreating(false)} />

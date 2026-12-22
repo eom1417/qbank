@@ -39,7 +39,7 @@ export function MixShares({ shares, onShares }: { shares: Shares; onShares(next:
           {problem}
         </p>
       )}
-      <p className="proto-hint">
+      <p className="x-hint">
         {l(
           'When a part has too few questions, the others fill its places.',
           'إذا قلّت أسئلة جزء، تملأ الأجزاء الأخرى مكانه.',

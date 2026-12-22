@@ -156,13 +156,13 @@ export function JobScreen({ params }: { params: URLSearchParams }) {
           {failureText(job, l)}
         </Callout>
       )}
-      <div className="proto-split proto-split--detail">
+      <div className="x-split x-split--detail">
         <PageSection title={l('Stages', 'المراحل')}>
           <Steps
             label={l('Import stages', 'مراحل الاستيراد')}
             steps={jobSteps(job, view, l, (c) => capabilityText(c as never, l).name)}
           />
-          <p className="proto-hint">{progressOf(job, view, l)}</p>
+          <p className="x-hint">{progressOf(job, view, l)}</p>
           <JobActions job={job} view={view} />
         </PageSection>
         {finished && <Summary job={job} view={view} />}

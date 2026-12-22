@@ -58,7 +58,7 @@ export function DataSettings() {
   const [deleting, setDeleting] = useState(false);
   return (
     <PageSection title={l('Data and privacy', 'البيانات والخصوصية')}>
-      <p className="proto-hint">
+      <p className="x-hint">
         {l(
           'Your data is backed up daily. Original book files are deleted 7 days after their import ends.',
           'تُنسخ بياناتك احتياطيًا يوميًا. تُحذف ملفات الكتب الأصلية بعد 7 أيام من انتهاء استيرادها.',

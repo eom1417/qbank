@@ -32,7 +32,7 @@ function Options({ draft, onChange }: FieldsProps) {
       answer: keyAfter(draft.answer, i),
     });
   return (
-    <fieldset className="proto-form">
+    <fieldset className="x-form">
       <legend className="x-field-label">{l('Options', 'الخيارات')}</legend>
       {draft.options.map((o, i) => (
         <div key={i} className="proto-pair">
@@ -70,7 +70,7 @@ export function EditorFields({ draft, onChange }: FieldsProps) {
     ...draft.options.map((_, i) => ({ value: letter(i), label: letter(i) })),
   ];
   return (
-    <div className="proto-form">
+    <div className="x-form">
       <TextArea
         label={l('Question text', 'نص السؤال')}
         value={draft.stem}

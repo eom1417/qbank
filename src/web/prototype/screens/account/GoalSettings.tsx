@@ -33,7 +33,7 @@ function WeeklyGoal() {
   };
   return (
     <PageSection title={l('Weekly goal', 'الهدف الأسبوعي')}>
-      <div className="proto-form">
+      <div className="x-form">
         <TextField
           type="number"
           label={l('Questions per week', 'أسئلة في الأسبوع')}
@@ -66,7 +66,7 @@ function Reminders() {
   };
   return (
     <PageSection title={l('Reminders', 'التذكيرات')}>
-      <div className="proto-form">
+      <div className="x-form">
         <TextField
           type="time"
           label={l('First reminder', 'التذكير الأول')}

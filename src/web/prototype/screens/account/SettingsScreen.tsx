@@ -68,7 +68,7 @@ export function SettingsScreen({ params }: { params: URLSearchParams }) {
         description={l('Changes save as you make them.', 'تُحفظ التغييرات فور إجرائها.')}
         actions={detailOnly && <BackToList />}
       />
-      <div className="proto-split proto-split--index">
+      <div className="x-split x-split--index">
         {!detailOnly && (
           <Tree
             label={l('Settings sections', 'أقسام الإعدادات')}

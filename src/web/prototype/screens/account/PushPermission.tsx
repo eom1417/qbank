@@ -10,9 +10,9 @@ import { dismissPrompt, setGoal } from '../../sim/account-actions.js';
 function Denied() {
   const l = useL();
   return (
-    <div className="proto-form">
+    <div className="x-form">
       <Badge tone="warning">{l('Notifications blocked', 'الإشعارات محظورة')}</Badge>
-      <p className="proto-hint">
+      <p className="x-hint">
         {l(
           'To get reminders, allow notifications for this site in your browser settings. On iPhone and iPad, add QBank to the Home Screen first, then allow notifications in Settings › Notifications › QBank.',
           'لتصلك التذكيرات، اسمح بالإشعارات لهذا الموقع من إعدادات المتصفح. على iPhone وiPad أضف QBank إلى الشاشة الرئيسية أولًا ثم اسمح بالإشعارات من الإعدادات › الإشعارات › QBank.',
@@ -46,8 +46,8 @@ export function PushPermission() {
       </div>
     );
   return (
-    <div className="proto-form">
-      <p className="proto-hint">
+    <div className="x-form">
+      <p className="x-hint">
         {l(
           'Reminders arrive as notifications at the times above. Your browser will ask for permission next.',
           'تصل التذكيرات كإشعارات في الأوقات أعلاه. سيطلب المتصفح الإذن بعد ذلك.',

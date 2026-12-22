@@ -24,7 +24,7 @@ function Ask({ provider, failed, onAsk }: { provider: string; failed: boolean; o
       <Button icon={Sparkles} onClick={onAsk}>
         {label}
       </Button>
-      <span className="proto-hint">{note}</span>
+      <span className="x-hint">{note}</span>
     </div>
   );
 }

@@ -47,7 +47,7 @@ function Pair({ a, b }: { a: HeldQuestion; b: HeldQuestion }) {
           <Diff text={b.stem} other={a.stem} />
         </div>
       </div>
-      <p className="proto-hint">
+      <p className="x-hint">
         {l(
           'The marked words differ. One asks for the exception, so they may both be right to keep.',
           'الكلمات المعلَّمة مختلفة. أحدهما يسأل عن الاستثناء، فقد يصح الإبقاء على الاثنين.',

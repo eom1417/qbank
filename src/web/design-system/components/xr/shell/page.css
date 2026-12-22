@@ -1,0 +1,94 @@
+/* Page layouts shared by every XR screen: a content column with a side rail, form stacks,
+   and quiet hints. Moved unchanged from the accepted prototype. */
+.x-form {
+  display: grid;
+  justify-items: start;
+  gap: var(--x-s-4);
+  padding-block: var(--x-s-4);
+}
+
+.x-hint {
+  color: var(--x-ink-3);
+  font-size: var(--x-t-label);
+}
+
+/* Two-pane pages: an index beside content, or a reading column beside a side panel */
+.x-split {
+  display: grid;
+  gap: var(--x-s-6);
+  max-inline-size: var(--x-w-page);
+  margin-inline: auto;
+}
+
+.x-split > * {
+  min-inline-size: 0;
+}
+
+:is([data-x-layout='desktop'], [data-x-layout='wide']) .x-split--index {
+  grid-template-columns: var(--x-w-nav) minmax(0, 1fr);
+}
+
+:is([data-x-layout='desktop'], [data-x-layout='wide']) .x-split--detail {
+  grid-template-columns: minmax(0, 1fr) var(--x-w-panel);
+}
+
+:is([data-x-layout='desktop'], [data-x-layout='wide']) .x-split--edit {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+}
+
+:is([data-x-layout='desktop'], [data-x-layout='wide']) .x-split:has(> .x-rail) {
+  grid-template-columns: minmax(0, 1fr) var(--x-w-nav);
+  align-items: start;
+}
+
+/* Builder summary: sticky beside the steps, a bar at the bottom on phones */
+.x-rail {
+  display: grid;
+  align-content: start;
+  gap: var(--x-s-3);
+  padding: var(--x-s-4);
+  border: var(--x-line) solid var(--x-line-subtle);
+  border-radius: var(--x-r-l);
+  background: var(--x-surface);
+}
+
+:is([data-x-layout='desktop'], [data-x-layout='wide']) .x-rail {
+  position: sticky;
+  inset-block-start: var(--x-s-4);
+}
+
+[data-x-layout='phone'] .x-rail {
+  position: sticky;
+  inset-block-end: calc(var(--x-h-tabbar) + env(safe-area-inset-bottom));
+  z-index: var(--x-layer-sticky);
+  border-radius: 0;
+  box-shadow: var(--x-shadow-pop);
+}
+
+.x-rail-count {
+  margin: 0;
+  font-size: var(--x-t-title-s);
+  font-weight: var(--x-w-strong);
+}
+
+.x-form > fieldset,
+.x-form .x-field {
+  inline-size: 100%;
+}
+
+.x-form > fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.x-split .x-section,
+.x-form > .x-section {
+  inline-size: 100%;
+  margin-inline: 0;
+}
+
+.x-form > .x-progress {
+  inline-size: 100%;
+}

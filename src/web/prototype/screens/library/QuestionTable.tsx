@@ -163,7 +163,7 @@ export function QuestionTable({ initial, bankId }: { initial: BrowseFilter; bank
   return (
     <>
       <BrowseFilters filter={filter} onFilter={setFilter} fixedBank={Boolean(bankId)} />
-      <p className="proto-hint x-tnum" role="status">
+      <p className="x-hint x-tnum" role="status">
         {l(`${enQuestions(rows.length)}`, `${arQuestions(rows.length)}`)}
       </p>
       {picked.length > 0 && <BulkBar ids={picked} onDone={() => setPicked([])} />}

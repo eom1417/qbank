@@ -33,7 +33,7 @@ function MyMarks({ id }: { id: string }) {
   };
   return (
     <PageSection title={l('My marks · private', 'علاماتي · خاصة')}>
-      <div className="proto-form">
+      <div className="x-form">
         <Switch
           label={l('Flagged', 'معلَّم')}
           checked={m.flag}
@@ -160,7 +160,7 @@ export function QuestionDetail({ params }: { params: URLSearchParams }) {
         }
         actions={actions}
       />
-      <div className="proto-split proto-split--detail">
+      <div className="x-split x-split--detail">
         <div className="proto-reading">
           <QuestionBody session={readOnlySession(contentOf(d, id))} onOpenMedia={() => undefined} />
         </div>

@@ -44,7 +44,7 @@ function Ask({ provider, failed, onAsk }: { provider: string; failed: boolean; o
           {l('No suggestion came back. Nothing changed.', 'لم يصل اقتراح. لم يتغير شيء.')}
         </InlineStatus>
       ) : (
-        <span className="proto-hint">
+        <span className="x-hint">
           {l('Sends this question to that provider only.', 'يُرسل هذا السؤال إلى ذلك المزوّد فقط.')}
         </span>
       )}
@@ -63,7 +63,7 @@ export function MissingAnswer({ onUse }: { onUse(answer: string): void }) {
   const provider = providerName(d.ai);
   if (!provider || !d.ai.capabilities['missing-answer'])
     return (
-      <p className="proto-hint">
+      <p className="x-hint">
         {l(
           'AI help for missing answers is off. Turn it on in Settings › AI if you want suggestions.',
           'مساعدة الذكاء الاصطناعي للإجابات المفقودة متوقفة. فعّلها من الإعدادات › الذكاء الاصطناعي إن أردت اقتراحات.',

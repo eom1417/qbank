@@ -18,17 +18,20 @@
   box-sizing: border-box;
 }
 
+/* The classic stylesheet sets type on body; in the new experience body takes the root's. */
 [data-x-root] body {
   margin: 0;
   min-height: 100dvh;
   background: var(--x-canvas);
+  color: inherit;
+  font: inherit;
 }
 
-[data-x-root] :where(h1, h2, h3, h4, p, ul, ol, figure, table, dl, dd) {
+:where([data-x-root]) :where(h1, h2, h3, h4, p, ul, ol, figure, table, dl, dd) {
   margin: 0;
 }
 
-[data-x-root] :where(button, input, textarea, select) {
+:where([data-x-root]) :where(button, input, textarea, select) {
   font: inherit;
   color: inherit;
   letter-spacing: inherit;

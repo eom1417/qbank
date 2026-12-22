@@ -27,7 +27,7 @@ function Consent({ round }: { round: Round }) {
   const l = useL();
   return (
     <PageSection title={l('What you share', 'ما تشاركه')}>
-      <div className="proto-form">
+      <div className="x-form">
         <Switch
           label={l('Share my flagged questions with the group', 'شارك أسئلتي المعلَّمة مع المجموعة')}
           hint={l(

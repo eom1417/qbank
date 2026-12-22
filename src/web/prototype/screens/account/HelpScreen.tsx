@@ -61,7 +61,7 @@ function Feedback() {
   const [sent, setSent] = useState(false);
   return (
     <PageSection title={l('Send feedback', 'أرسل ملاحظة')}>
-      <div className="proto-form">
+      <div className="x-form">
         <TextArea
           label={l('What happened, or what would help?', 'ماذا حدث، أو ما الذي سيساعد؟')}
           hint={l('Do not include patient details.', 'لا تضمّن بيانات مرضى.')}

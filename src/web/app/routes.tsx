@@ -27,6 +27,7 @@ import { InvitesScreen } from '../capabilities/study/InvitesScreen.js';
 import { RoundsScreen } from '../capabilities/study/RoundsScreen.js';
 import { StudyLink } from '../capabilities/study/StudyLink.js';
 import { StudySetupScreen } from '../capabilities/study/StudySetupScreen.js';
+import { StudyBuilder } from '../capabilities/study/xr/StudyBuilder.js';
 import { SummaryScreen } from '../capabilities/study/SummaryScreen.js';
 import { TutorScreen } from '../capabilities/study/TutorScreen.js';
 import { ReviewLink } from '../capabilities/review/ReviewLink.js';
@@ -108,7 +109,7 @@ export const router = createBrowserRouter([
         path: '/study',
         element: (
           <Private>
-            <StudySetupScreen />
+            <ByExperience classic={<StudySetupScreen />} next={<StudyBuilder />} />
           </Private>
         ),
       },

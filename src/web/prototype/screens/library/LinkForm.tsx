@@ -107,7 +107,7 @@ function LinkFields({ draft, set }: FieldProps) {
     { value: 'practice' as const, label: l('Practice', 'تدريب') },
   ];
   return (
-    <div className="proto-form">
+    <div className="x-form">
       <TextField
         label={l('Title they will see', 'العنوان الظاهر لهم')}
         value={draft.title}

@@ -40,7 +40,7 @@ function ProviderNote({ status }: { status: ProviderStatus }) {
   return (
     <p className="proto-actions">
       {statusBadge(status, l)}
-      <span className="proto-hint">{notes[status]}</span>
+      <span className="x-hint">{notes[status]}</span>
     </p>
   );
 }
@@ -66,7 +66,7 @@ export function AiSettings() {
           'الذكاء الاصطناعي اختياري. اختيار مزوّد لا يفعّل شيئًا؛ كل قدرة أدناه متوقفة حتى تفعّلها، وتذكر ما ترسله. المزوّدون هنا محاكاة ولا تُجرى استدعاءات حقيقية.',
         )}
       </Callout>
-      <div className="proto-form">
+      <div className="x-form">
         <SelectField
           label={l('Provider', 'المزوّد')}
           value={d.ai.provider ?? ''}

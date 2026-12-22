@@ -45,7 +45,7 @@ function AiPanel({ config, onConfig }: Props) {
       title={l('AI help · optional, all off', 'مساعدة الذكاء الاصطناعي · اختيارية، كلها متوقفة')}
     >
       <Callout icon={Sparkles}>{line}</Callout>
-      <div className="proto-form">
+      <div className="x-form">
         <CapabilitySwitches
           available={provider !== null}
           isOn={(c) => config.capabilities.includes(c)}
@@ -82,7 +82,7 @@ function SourceFields({ config, onConfig }: Props) {
   );
   return (
     <PageSection title={l('2 · Configure', '2 · الإعداد')}>
-      <div className="proto-form">
+      <div className="x-form">
         <SelectField
           label={l('Destination bank', 'البنك المستهدف')}
           value={config.bankId}

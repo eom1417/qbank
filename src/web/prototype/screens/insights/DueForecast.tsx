@@ -58,7 +58,7 @@ export function DueForecast({ answers }: { answers: readonly Answer[] }) {
       actions={action}
     >
       {total === 0 ? (
-        <p className="proto-hint">
+        <p className="x-hint">
           {l(
             'Nothing is due. Incorrect answers come back here for review.',
             'لا شيء مستحق. تعود الإجابات الخاطئة هنا للمراجعة.',

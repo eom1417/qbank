@@ -1,3 +1,5 @@
+import { xrStudyEn } from './catalog-xr-study-en.js';
+
 /** The new experience's shell (BE-15): its five destinations and the account menu. */
 export const xrEn = {
   'xr.nav.main': 'Main',
@@ -16,4 +18,5 @@ export const xrEn = {
   'xr.try': 'Try the new QBank',
   'xr.try.about':
     'The redesigned study screens, connected to your own questions. You can go back to the classic look at any time from the account menu.',
+  ...xrStudyEn,
 } as const;

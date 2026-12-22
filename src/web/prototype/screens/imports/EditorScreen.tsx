@@ -77,7 +77,7 @@ function Panes({ e, extracted }: { e: Editable; extracted: ReactNode }) {
   const [pane, setPane] = useState<Pane>('extracted');
   if (wide)
     return (
-      <div className="proto-split proto-split--edit">
+      <div className="x-split x-split--edit">
         <OriginalPage e={e} />
         <div>{extracted}</div>
       </div>
@@ -107,7 +107,7 @@ function Editor({ e }: { e: Editable }) {
     </>
   );
   const extracted = (
-    <div className="proto-form">
+    <div className="x-form">
       {e.kind === 'held' && (
         <EditorIssues draft={ed.draft} open={ed.open} onDraft={ed.onDraft} onResolve={ed.resolve} />
       )}

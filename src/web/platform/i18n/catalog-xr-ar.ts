@@ -1,4 +1,5 @@
 import type { xrEn } from './catalog-xr-en.js';
+import { xrStudyAr } from './catalog-xr-study-ar.js';
 
 export const xrAr: Record<keyof typeof xrEn, string> = {
   'xr.nav.main': 'الرئيسي',
@@ -17,4 +18,5 @@ export const xrAr: Record<keyof typeof xrEn, string> = {
   'xr.try': 'جرّب QBank الجديد',
   'xr.try.about':
     'شاشات الدراسة المعاد تصميمها، متصلة بأسئلتك. يمكنك العودة إلى الشكل الكلاسيكي في أي وقت من قائمة الحساب.',
+  ...xrStudyAr,
 };

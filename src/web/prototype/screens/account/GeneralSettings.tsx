@@ -21,7 +21,7 @@ export function AccountSettings() {
   const l = useL();
   return (
     <PageSection title={l('Account', 'الحساب')}>
-      <dl className="proto-form">
+      <dl className="x-form">
         <dt className="x-field-label">{l('Name', 'الاسم')}</dt>
         <dd>{l('Simulated learner', 'متعلم محاكى')}</dd>
         <dt className="x-field-label">{l('Email', 'البريد')}</dt>
@@ -44,7 +44,7 @@ export function AppearanceSettings() {
       <div className="x-reading">
         <SizeStepper prefs={settings.prefs} onChange={(prefs) => update({ prefs })} />
         <AppearanceFields prefs={settings.prefs} onChange={(prefs) => update({ prefs })} />
-        <p className="proto-hint">
+        <p className="x-hint">
           {l(
             'The same settings are in the study workspace under Reading.',
             'الإعدادات نفسها في مساحة الدراسة تحت القراءة.',
@@ -61,7 +61,7 @@ export function LanguageSettings() {
     <PageSection title={l('Language', 'اللغة')}>
       <div className="x-reading">
         <LanguageFields />
-        <p className="proto-hint">
+        <p className="x-hint">
           {l('Questions keep the language they were written in.', 'تبقى الأسئلة بلغتها الأصلية.')}
         </p>
       </div>
@@ -100,7 +100,7 @@ export function DeviceSettings() {
           'ثبّت QBank كتطبيق: على iPhone أو iPad افتحه في Safari، ثم اضغط مشاركة ثم «إضافة إلى الشاشة الرئيسية». على الحاسوب استخدم زر التثبيت في شريط العنوان.',
         )}
       </Callout>
-      <p className="proto-hint">
+      <p className="x-hint">
         {l(
           'Your progress is saved on the server, so any signed-in device continues where you left off.',
           'يُحفظ تقدمك على الخادم، فيكمل أي جهاز مسجل الدخول من حيث توقفت.',

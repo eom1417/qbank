@@ -83,7 +83,7 @@ export function TakeResult({ params }: { params: URLSearchParams }) {
         />
       </Stats>
       {link.reveal === 'answers' && <Answers lines={lines} />}
-      <p className="proto-hint">
+      <p className="x-hint">
         {l(
           'You can close this page. Nothing else is kept on this device.',
           'يمكنك إغلاق هذه الصفحة. لا يُحفظ شيء آخر على هذا الجهاز.',

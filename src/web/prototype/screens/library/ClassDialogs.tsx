@@ -45,7 +45,7 @@ export function CreateTagDialog({ open, onClose }: OpenProps) {
       onConfirm={save}
       onClose={onClose}
     >
-      <div className="proto-form">
+      <div className="x-form">
         <TextField label={l('Name', 'الاسم')} value={name} onChange={setName} />
         <SelectField
           label={l('Level', 'المستوى')}

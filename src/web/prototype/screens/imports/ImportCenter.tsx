@@ -71,7 +71,7 @@ function StartBar({ draft }: { draft: ReturnType<typeof useImportDraft> }) {
         {l(`Start import (${draft.ready.length})`, `ابدأ الاستيراد (${draft.ready.length})`)}
       </Button>
       {!draft.config.rights && (
-        <span className="proto-hint">
+        <span className="x-hint">
           {l('Confirm your right to use the material first.', 'أكّد حقك في استخدام المادة أولًا.')}
         </span>
       )}

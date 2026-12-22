@@ -156,7 +156,7 @@ function Held() {
         onChange={setReasons}
       />
       {notice && (
-        <p className="proto-hint" role="status">
+        <p className="x-hint" role="status">
           {notice}
         </p>
       )}

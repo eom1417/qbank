@@ -110,7 +110,7 @@ function Trend({ answers }: { answers: readonly Answer[] }) {
   const labels = { chart: l('Chart', 'رسم'), table: l('Table', 'جدول'), view: l('View', 'العرض') };
   if (points.length < 2)
     return (
-      <p className="proto-hint">
+      <p className="x-hint">
         {l(
           'A trend needs answers in at least two weeks.',
           'يحتاج الاتجاه إلى إجابات في أسبوعين على الأقل.',
@@ -176,7 +176,7 @@ function HistoryLink({ d }: { d: Db }) {
       title={l('Session history', 'سجل الجلسات')}
       actions={<a href="#/study?tab=history">{l('All sessions', 'كل الجلسات')}</a>}
     >
-      <p className="proto-hint">{l(`${n} finished sessions.`, `${n} جلسة منتهية.`)}</p>
+      <p className="x-hint">{l(`${n} finished sessions.`, `${n} جلسة منتهية.`)}</p>
     </PageSection>
   );
 }
