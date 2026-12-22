@@ -12,6 +12,7 @@ import {
   PageSection,
   Row,
   Rows,
+  RowsSection,
   type RowProps,
 } from '../../../design-system/components/xr/shell/AppShell.js';
 import { arQuestions, enQuestions } from '../../count-words.js';
@@ -158,17 +159,7 @@ function attentionItems(d: Db, now: number, l: L): Item[] {
 export function AttentionSection({ d }: { d: Db }) {
   const l = useL();
   const now = useJobClock(5000);
-  const items = attentionItems(d, now, l);
-  if (items.length === 0) return null;
-  return (
-    <PageSection title={l('Needs you', 'بانتظارك')}>
-      <Rows label={l('Needs you', 'بانتظارك')}>
-        {items.map(({ key, ...row }) => (
-          <Row key={key} {...row} />
-        ))}
-      </Rows>
-    </PageSection>
-  );
+  return <RowsSection title={l('Needs you', 'بانتظارك')} items={attentionItems(d, now, l)} />;
 }
 
 /** The last few results, each opening its review. */

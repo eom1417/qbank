@@ -5,6 +5,7 @@ import {
   PageSection,
   Row,
   Rows,
+  RowsSection,
   type RowProps,
 } from '../../../design-system/components/xr/shell/AppShell.js';
 import {
@@ -62,17 +63,7 @@ function attentionItems(data: HomeData, t: T): Item[] {
 /** Rounds to take, invitations waiting for an answer, and imports with held questions. */
 export function AttentionSection({ data }: { data: HomeData }) {
   const { t } = useI18n();
-  const items = attentionItems(data, t);
-  if (items.length === 0) return null;
-  return (
-    <PageSection title={t('xr.home.needs')}>
-      <Rows label={t('xr.home.needs')}>
-        {items.map(({ key, ...row }) => (
-          <Row key={key} {...row} />
-        ))}
-      </Rows>
-    </PageSection>
-  );
+  return <RowsSection title={t('xr.home.needs')} items={attentionItems(data, t)} />;
 }
 
 /** The last few finished sessions, each opening its summary. */

@@ -40,7 +40,12 @@ describe('who the operator is (DEC-40)', () => {
 
   it('names the operator to every visitor in /api/meta', async () => {
     const meta = (await createClient(app()).get('/api/meta')).json();
-    expect(meta).toEqual({ mode: 'accounts', operatorName: 'Test Operator', signIn: 'password' });
+    expect(meta).toEqual({
+      mode: 'accounts',
+      operatorName: 'Test Operator',
+      signIn: 'password',
+      newExperience: 'off',
+    });
   });
 });
 

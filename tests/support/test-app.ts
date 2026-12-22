@@ -90,7 +90,7 @@ export const LOCAL_META = {
   mode: 'local',
   operatorName: null,
   signIn: 'pairing',
-  newExperience: 'opt_in',
+  newExperience: 'off',
 } as const;
 
 /** What only a server has (M31, M32): its operator, Google sign-in and backup status. */
@@ -100,7 +100,7 @@ function serverParts(options: TestAppOptions) {
     : { email: OPERATOR_EMAIL, name: 'Test Operator' };
   return {
     operator: options.operator ?? operator,
-    newExperience: options.newExperience ?? ('opt_in' as const),
+    newExperience: options.newExperience ?? ('off' as const),
     google: options.google ?? null,
     backupStatusFile: options.backupStatusFile ?? null,
     heartbeatUrl: null,

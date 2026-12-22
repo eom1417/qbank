@@ -4,7 +4,7 @@
  * replaces a newer local change (so a removed highlight cannot come back). A failed write is
  * reported and the item returns to what the server holds.
  */
-export type HighlightColour = 'yellow' | 'green' | 'blue' | 'pink';
+type HighlightColour = 'yellow' | 'green' | 'blue' | 'pink';
 
 export interface SyncedHighlight {
   id: string;

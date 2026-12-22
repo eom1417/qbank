@@ -13,6 +13,11 @@ insights, settings, help, landing, sign-in, onboarding, operator console, invita
 full-page states. All data is synthetic; AI is
 simulated and off by default. Newly completed screens **await the owner's visual acceptance**; backend dependencies
 are BE-17…BE-27 in `09-architecture-and-api.md` §4.
+**Owner acceptance 2026-12-22:** 72/75; highlight removal 2/5 (slow, frustrating on a real device); production
+integration authorised on branch `xr/integration` (not merged). **Integrated so far, behind the opt-in switch (BE-15):**
+Tutor and Exam workspace, study setup and Home on the real API; highlight taps rebuilt (finger-sized hit area, work
+during an active selection, no repaint per render) with optimistic, ordered, recoverable saves. Library, insights,
+imports, settings, sharing, goals and results still show the classic screens inside the new shell.
 **Date:** 2026-12-21 · **Baseline:** `main` = `6d67c0d` (deployed: Docling engine plus the study tools that the
 owner has now rejected visually) · **Directive:** the owner's "Complete UI/UX Refoundation" (2026-12-21).
 

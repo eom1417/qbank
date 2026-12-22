@@ -138,3 +138,23 @@ export function Rows({ label, children }: { label: string; children: ReactNode }
     </ul>
   );
 }
+
+/** A titled section of rows, or nothing when it has none (Home's "Needs you"). */
+export function RowsSection({
+  title,
+  items,
+}: {
+  title: string;
+  items: (RowProps & { key: string })[];
+}) {
+  if (items.length === 0) return null;
+  return (
+    <PageSection title={title}>
+      <Rows label={title}>
+        {items.map(({ key, ...row }) => (
+          <Row key={key} {...row} />
+        ))}
+      </Rows>
+    </PageSection>
+  );
+}

@@ -25,6 +25,3 @@ export const mixTotal = (s: MixShares) => s.new + s.weak + s.due;
 
 export const rulesKey = (mode: 'tutor' | 'exam', timing: TimingKind): MessageKey =>
   mode === 'tutor' ? 'xr.build.rules.tutor' : `xr.build.rules.${timing}`;
-
-export const toggled = <T>(list: readonly T[], value: T) =>
-  list.includes(value) ? list.filter((v) => v !== value) : [...list, value];

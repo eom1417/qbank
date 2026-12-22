@@ -88,12 +88,20 @@ async function insertAccount(db: Db, account: NewAccount) {
       default_session_size: p.defaultSessionSize,
       explanation_mode: p.explanationMode,
       review_reminders: p.reviewReminders,
-      experience: p.experience,
-      reading_step: p.readingStep,
+      ...beyondDefaults(p),
       terms_accepted_at: account.termsAcceptedAt,
     })
     .execute();
 }
+
+/**
+ * The BE-2/BE-15 preferences only when they differ from the columns' defaults, so an account
+ * can be created on the schema before those columns (an older database during a rollback).
+ */
+const beyondDefaults = (p: Account['preferences']) => ({
+  ...(p.experience !== 'auto' ? { experience: p.experience } : {}),
+  ...(p.readingStep !== 3 ? { reading_step: p.readingStep } : {}),
+});
 
 /** The one account with this id, Google subject or e-mail (in any case). */
 async function findAccount(db: Db, key: 'id' | 'google_sub' | 'email', value: string) {

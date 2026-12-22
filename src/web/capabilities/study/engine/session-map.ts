@@ -6,7 +6,7 @@ import type { MapCell } from '../../../design-system/components/xr/study/model.j
 import { fetchSessionMap } from '../tools-api.js';
 
 /** Tutor: answered, the learner's flag, and right or wrong once sent. */
-export const tutorCells = (map: SessionMapResponse | null): MapCell[] =>
+const tutorCells = (map: SessionMapResponse | null): MapCell[] =>
   (map?.items ?? []).map((cell) => ({
     position: cell.position,
     answered: cell.answered,

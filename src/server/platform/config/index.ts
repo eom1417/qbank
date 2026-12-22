@@ -56,7 +56,7 @@ const Env = z.object({
   /** The name every user sees as running this server ("Run by …"). */
   QBANK_OPERATOR_NAME: z.preprocess(unsetIfBlank, z.string().trim().min(1).max(80).optional()),
   /** The new experience (BE-15): off, opt_in (accounts that choose it) or on (the cutover). */
-  QBANK_NEW_EXPERIENCE: z.enum(['off', 'opt_in', 'on']).default('opt_in'),
+  QBANK_NEW_EXPERIENCE: z.enum(['off', 'opt_in', 'on']).default('off'),
   /** 'true': an upload is imported only with the user's AI, by the pipeline (Q7, Z4). */
   QBANK_IMPORT_REQUIRES_AI: z.preprocess(unsetIfBlank, z.enum(['true', 'false']).optional()),
   /** The Python with the pinned Docling (document engine); unset keeps the page-reading lines. */

@@ -8,8 +8,8 @@ const app = useTestApp();
 const optIn = useTestApp({ newExperience: 'on' });
 
 describe('the experience switch (BE-15)', () => {
-  it('is opt-in unless the server says otherwise', async () => {
-    expect((await createClient(app()).get('/api/meta')).json().newExperience).toBe('opt_in');
+  it('is off unless the server says otherwise', async () => {
+    expect((await createClient(app()).get('/api/meta')).json().newExperience).toBe('off');
     expect((await createClient(optIn()).get('/api/meta')).json().newExperience).toBe('on');
   });
 

@@ -35,14 +35,19 @@ const highlightsOf = (db: Db, scope: HighlightScope) =>
     .orderBy('id')
     .execute();
 
+/** One highlight, only when it is this learner's on this question version. */
+const ownHighlight = (scope: HighlightScope, id: string) => ({
+  id,
+  owner_id: scope.ownerId,
+  question_id: scope.questionId,
+  version: scope.version,
+});
+
 /** Removes one of the learner's highlights on this question; false when there was none. */
 async function removeHighlight(db: Db, scope: HighlightScope, id: string) {
   const result = await db
     .deleteFrom('question_highlight')
-    .where('id', '=', id)
-    .where('owner_id', '=', scope.ownerId)
-    .where('question_id', '=', scope.questionId)
-    .where('version', '=', scope.version)
+    .where((eb) => eb.and(ownHighlight(scope, id)))
     .executeTakeFirst();
   return result.numDeletedRows > 0n;
 }
@@ -52,10 +57,7 @@ async function changeHighlight(db: Db, scope: HighlightScope, id: string, change
   const result = await db
     .updateTable('question_highlight')
     .set(Object.fromEntries(Object.entries(change).filter(([, v]) => v !== undefined)))
-    .where('id', '=', id)
-    .where('owner_id', '=', scope.ownerId)
-    .where('question_id', '=', scope.questionId)
-    .where('version', '=', scope.version)
+    .where((eb) => eb.and(ownHighlight(scope, id)))
     .executeTakeFirst();
   return result.numUpdatedRows > 0n;
 }
