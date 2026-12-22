@@ -11,9 +11,9 @@
 | ------ | --------------------- | ------ | ------ | ------------------------------ |
 | UI-01  | صفحة تعريف الخدمة     | M1.1   | done   | `tests/e2e/states.spec.ts`     |
 | UI-02  | التسجيل والدخول       | M0.2   | done   | `tests/e2e/account.spec.ts`    |
-| UI-03  | لوحة المكتبة الفارغة  | M1.5   | done   | `tests/e2e/library.spec.ts`    |
+| UI-03  | لوحة المكتبة الفارغة  | M1.5   | done   | `tests/e2e/acceptance.spec.ts` |
 | UI-04  | لوحة البنوك           | M1.5   | done   | `tests/e2e/library.spec.ts`    |
-| UI-05  | إنشاء بنك             | M1.5   | done   | `tests/e2e/library.spec.ts`    |
+| UI-05  | إنشاء بنك             | M1.5   | done   | `tests/e2e/acceptance.spec.ts` |
 | UI-06  | تفاصيل بنك            | M1.7   | done   | `tests/e2e/library.spec.ts`    |
 | UI-07  | تجهيز رفع             | M4.2   | done   | `tests/e2e/import.spec.ts`     |
 | UI-08  | تقدم الاستيراد        | M4.3   | done   | `tests/e2e/import.spec.ts`     |
@@ -66,7 +66,7 @@
 
 | المعرّف  | العنوان               | الخطوة | الحالة | الدليل                                       |
 | ------- | --------------------- | ------ | ------ | -------------------------------------------- |
-| UAT-001 | مكتبة جديدة           | M1.5   | done   | `tests/e2e/library.spec.ts`                  |
+| UAT-001 | مكتبة جديدة           | M1.5   | done   | `tests/e2e/acceptance.spec.ts`               |
 | UAT-002 | استقلال حسابين        | M0.3   | done   | `tests/integration/library.test.ts`          |
 | UAT-003 | أسماء بنوك مكررة      | M0.3   | done   | `tests/integration/library.test.ts`          |
 | UAT-004 | أرشفة بنك             | M1.3   | done   | `tests/integration/bank-editing.test.ts`     |

@@ -3,29 +3,12 @@ import { createBank, sampleBank, signedUp } from './support-api.js';
 import { setChecked, t } from './support-text.js';
 import { dialogOf, pickFromMenu, rowOf } from './support.js';
 
-// Journey 2: the library: a bank made, sorted, renamed, archived and brought back, its own
+// Journey 2: the library: a bank sorted, renamed, archived and brought back, its own
 // chapters and topics, its export, and its deletion once the owner has seen what goes
 // (UI-04, UI-26, UI-27, FR-03-007, JY-16).
 
 const bankLinks = (page: Page) =>
   page.getByRole('table', { name: t('xr.lib.banks') }).getByRole('link');
-
-test('a first bank is created from the empty library and opened (JY-02)', async ({ page }) => {
-  await signedUp(page, 'library');
-  await page.goto('/library');
-  await expect(page.getByText(t('xr.lib.empty'), { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: t('xr.lib.newBank') }).click();
-  const dialog = dialogOf(page, t('xr.lib.newBank'));
-  const create = dialog.getByRole('button', { name: t('xr.lib.createBank') });
-  await expect(create).toBeDisabled();
-  await dialog.getByLabel(t('xr.lib.name')).fill('بنك القلب');
-  await create.click();
-  await page.getByRole('link', { name: 'بنك القلب' }).click();
-  await expect(page).toHaveURL(/\/library\/[\w-]+$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'بنك القلب' })).toBeVisible();
-  // Nothing to study yet: the server would refuse an empty session.
-  await expect(page.getByRole('button', { name: t('xr.bank.study') })).toBeDisabled();
-});
 
 test('sorts the library by name and by size, and finds questions by their words (FR-03-007)', async ({
   page,
