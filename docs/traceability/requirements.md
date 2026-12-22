@@ -33,7 +33,7 @@
 | FR-03-007 | فرز يمكن فهمه                 | مقترح  | M1.5   | done    | `tests/e2e/library.spec.ts`                      |
 | FR-03-008 | أرشفة بنوك                    | مقترح  | M1.3   | done    | `tests/integration/bank-editing.test.ts`         |
 | FR-03-009 | نقل أسئلة مختارة              | مقترح  | M8.6   | done    | `tests/integration/duplicates.test.ts`           |
-| FR-03-010 | مكتبة فارغة مفيدة             | مقترح  | M1.5   | done    | `tests/e2e/library.spec.ts`                      |
+| FR-03-010 | مكتبة فارغة مفيدة             | مقترح  | M1.5   | done    | `tests/e2e/acceptance.spec.ts`                   |
 | FR-04-001 | PDF نصي وممسوح                | سابق   | M4.1   | done    | `tests/integration/imports.test.ts`              |
 | FR-04-002 | رفع متعدد                     | مقترح  | M4.2   | done    | `tests/e2e/import.spec.ts`                       |
 | FR-04-003 | اختيار الوجهة                 | مقترح  | M4.2   | done    | `tests/e2e/import.spec.ts`                       |
