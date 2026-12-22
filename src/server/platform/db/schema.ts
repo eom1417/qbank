@@ -234,6 +234,8 @@ interface QuestionTable {
   deferred_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
   /** Newer medical information, kept apart from the book's answer (FR-24-002, DEC-16). */
   update_note: ColumnType<string | null, string | null | undefined, string | null>;
+  /** D8: the year it was set in an exam, apart from the book's edition year; null when unknown. */
+  exam_year: ColumnType<number | null, number | null | undefined, number | null>;
   /** The owner changed its text (M7): a re-import never overwrites it (FR-10-006). */
   owner_edited_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
   /** A re-import's different reading of an edited question, for the owner to compare. */

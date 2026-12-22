@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import type { EditQuestionRequest, QuestionResponse } from '../../../contracts/questions.js';
 
-type Changes = Pick<EditQuestionRequest, 'chapterId' | 'topicId' | 'tagIds' | 'difficulty'>;
+type Changes = Pick<
+  EditQuestionRequest,
+  'chapterId' | 'topicId' | 'tagIds' | 'difficulty' | 'examYear'
+>;
 
 /** Where the question belongs and how hard the owner says it is, as the editor holds them. */
 export interface Place {
@@ -10,6 +13,8 @@ export interface Place {
   tagIds: string[];
   /** The owner's own level ('1'…'5'), or '' when none is set. */
   difficulty: string;
+  /** D8: the year of the exam the question appeared in, apart from the book's edition year. */
+  examYear: string;
 }
 
 const sameSet = (a: readonly string[], b: readonly string[]) =>
@@ -21,7 +26,15 @@ export const placeOf = (question: QuestionResponse): Place => ({
   topicId: question.topicId ?? '',
   tagIds: question.tags.map((tag) => tag.id),
   difficulty: question.difficulty.kind === 'manual' ? String(question.difficulty.value) : '',
+  examYear: question.examYear === null ? '' : String(question.examYear),
 });
+
+/** The exam year when the owner changed it; empty clears it. */
+function examYearChange(typed: string, saved: string): Pick<EditQuestionRequest, 'examYear'> {
+  const year = typed.trim();
+  if (year === saved) return {};
+  return { examYear: year ? Number(year) : null };
+}
 
 /**
  * Where the question belongs and how hard it is (FR-03-003, FR-11-003…005). Only what the owner
@@ -36,6 +49,7 @@ export function placeChanges(question: QuestionResponse, place: Place): Changes 
     ...(place.difficulty !== saved.difficulty
       ? { difficulty: place.difficulty ? Number(place.difficulty) : null }
       : {}),
+    ...examYearChange(place.examYear, saved.examYear),
   };
 }
 
@@ -61,8 +75,7 @@ export function useClassification(question: QuestionResponse) {
     setTopicId: (topicId: string) => setPlace((p) => ({ ...p, topicId })),
     toggleTag: (id: string) => setPlace((p) => withTag(p, id)),
     setDifficulty: (difficulty: string) => setPlace((p) => ({ ...p, difficulty })),
+    setExamYear: (examYear: string) => setPlace((p) => ({ ...p, examYear })),
     changes: () => placeChanges(question, place),
   };
 }
-
-export type Classification = ReturnType<typeof useClassification>;

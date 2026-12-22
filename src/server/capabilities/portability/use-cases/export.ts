@@ -52,6 +52,7 @@ function toExportQuestion(row: Rows[number], extras: Extras): ExportQuestion {
     fileAnswer: row.file_answer,
     aiNote: row.ai_note,
     difficulty: difficultyOf(row),
+    examYear: row.exam_year,
     chapterId: row.chapter_id,
     topicId: row.topic_id,
     status: row.status === 'archived' ? 'excluded' : row.status,

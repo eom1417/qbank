@@ -1,36 +1,37 @@
 import type { BrowseQuery, BrowseResponse } from '../../../../contracts/browse.js';
-import { notFound } from '../../../platform/errors/index.js';
 import type { Actor } from '../../identity/index.js';
-import type { QuestionStatus } from '../../questions/index.js';
 import { lastResultOf, sortedFor } from '../domain/browse-order.js';
 import { stateOf } from '../domain/mastery.js';
+import { readableStatuses } from '../domain/standing.js';
 import type { StudyDeps } from './deps.js';
+import { studyScopeOf } from './library-scope.js';
 import { BY_HISTORY } from './search.js';
-
-const STATUSES: Record<BrowseQuery['status'], readonly QuestionStatus[]> = {
-  any: ['detected', 'needs_review', 'eligible', 'excluded'],
-  ready: ['eligible'],
-  held: ['detected', 'needs_review'],
-  excluded: ['excluded'],
-};
 
 /** The browser's history choices on the search's own definitions (FR-17-006). */
 const HISTORY_KEY = { incorrect: 'wrong', never: 'unanswered', due: 'due' } as const;
 
-/** Only the account's own banks are browsed; any other is the neutral not-found. */
-async function ownAll(deps: StudyDeps, actor: Actor, bankIds: readonly string[]) {
-  const own = await Promise.all(bankIds.map((id) => deps.ownsBank(actor.accountId, id)));
-  if (!own.every(Boolean)) throw notFound();
+/**
+ * Whose questions the browser reads and which statuses it may show (M43, DEC-51): all of the
+ * account's own; of a library shared with it, only the studiable ones of the books its
+ * invitation opens (`studyScopeOf`), never held or excluded ones. Anything else is not-found.
+ */
+async function readable(deps: StudyDeps, actor: Actor, request: BrowseQuery) {
+  const { library, scope } = await studyScopeOf(deps, actor, request.scope);
+  const statuses = readableStatuses(request.status, library === actor.accountId);
+  return { library, scope: statuses.length > 0 ? scope : null, statuses };
 }
 
+type Readable = Awaited<ReturnType<typeof readable>> & { scope: BrowseQuery['scope'] };
+
 /** The matches with the learner's state, narrowed by history, in the chosen order. */
-async function ranked(deps: StudyDeps, actor: Actor, request: BrowseQuery) {
-  const keys = await deps.questions.browseKeys(actor.accountId, {
-    ...request.scope,
-    statuses: STATUSES[request.status],
+async function ranked(deps: StudyDeps, actor: Actor, request: BrowseQuery, at: Readable) {
+  const keys = await deps.questions.browseKeys(at.library, {
+    ...at.scope,
+    statuses: at.statuses,
     text: request.q,
     noted: request.noted,
     markOwnerId: actor.accountId,
+    noteOwnerId: actor.accountId,
   });
   const history = await deps.sessions.attemptHistory(actor.accountId);
   const now = deps.clock.now();
@@ -41,24 +42,22 @@ async function ranked(deps: StudyDeps, actor: Actor, request: BrowseQuery) {
 }
 
 /**
- * The question browser (S-07, FR-17-001, FR-17-006): the account's questions matching every
- * filter, counted in full by the server, one bounded page at a time. Reading, never an attempt.
+ * The question browser (S-07, FR-17-001, FR-17-006): the account's questions, or those of a
+ * library shared with it read-only (M43), matching every filter, counted in full by the server,
+ * one bounded page at a time, with the reader's own marks and notes. Never an attempt.
  */
 export async function browse(
   deps: StudyDeps,
   actor: Actor,
   request: BrowseQuery,
 ): Promise<BrowseResponse> {
-  await ownAll(deps, actor, request.scope.bankIds);
-  const rows = await ranked(deps, actor, request);
+  const at = await readable(deps, actor, request);
+  if (at.scope === null) return { total: 0, results: [] };
+  const rows = await ranked(deps, actor, request, { ...at, scope: at.scope });
   const page = rows.slice(request.offset, request.offset + request.limit);
+  const ids = page.map((row) => row.id);
   const details = new Map(
-    (
-      await deps.questions.browseDetails(
-        actor.accountId,
-        page.map((row) => row.id),
-      )
-    ).map((d) => [d.id, d]),
+    (await deps.questions.browseDetails(at.library, ids, actor.accountId)).map((d) => [d.id, d]),
   );
   return {
     total: rows.length,

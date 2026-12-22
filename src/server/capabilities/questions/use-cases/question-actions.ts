@@ -77,6 +77,7 @@ function toQuestionResponse(
     tags,
     difficulty: { kind: row.difficulty_kind, value: row.difficulty },
     updateNote: row.update_note,
+    examYear: row.exam_year,
     fileAnswer: row.file_answer,
     aiNote: row.ai_note,
     aiChanges: row.ai_changes,

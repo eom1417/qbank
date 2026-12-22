@@ -18,7 +18,12 @@ import type { StudyDeps } from './deps.js';
 import { libraryOf, stillInvited, studyBooks, studyScopeOf } from './library-scope.js';
 
 /** The scope's eligible questions, from its library, and the learner's own record, read once. */
-async function poolAndHistory(deps: StudyDeps, actor: Actor, scope: StudyScope, kind: StudyKind) {
+export async function poolAndHistory(
+  deps: StudyDeps,
+  actor: Actor,
+  scope: StudyScope,
+  kind: StudyKind,
+) {
   const { library, scope: open } = await studyScopeOf(deps, actor, scope);
   const pool = open
     ? await deps.questions.studyPool(library, {
@@ -54,13 +59,6 @@ export async function preview(deps: StudyDeps, actor: Actor, scope: StudyScope, 
   const groups = await groupsFor(deps, actor, scope);
   const counts = { new: groups.new.length, weak: groups.weak.length, due: groups.due.length };
   return { available: counts.new + counts.weak + counts.due, groups: counts };
-}
-
-/** The tags the scope's questions have, with counts, and how many have none (M42). */
-export async function facets(deps: StudyDeps, actor: Actor, scope: StudyScope) {
-  const { library, scope: open } = await studyScopeOf(deps, actor, scope);
-  if (!open) return { tags: [], untagged: 0 };
-  return deps.questions.facetsOf(library, { ...open, markOwnerId: actor.accountId });
 }
 
 /** The books of the scope's banks, from whichever library they are (M43). */

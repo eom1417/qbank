@@ -1,13 +1,11 @@
 import type { BankResponse } from '../../../../contracts/library.js';
 import type { BrowseFilter, Mark } from '../../../capabilities/library/xr/browse-model.js';
 import { FocusFields } from '../../../capabilities/study/xr/BuilderFocus.js';
-import { BookChips } from '../../../capabilities/study/xr/BuilderSource.js';
+import { BookChips, DroppedNote } from '../../../capabilities/study/xr/BuilderSource.js';
 import type { Choices } from '../../../capabilities/study/xr/builder-model.js';
-import { Checkbox } from '../../../design-system/components/xr/core/Choice.js';
 import { Chips } from '../../../design-system/components/xr/core/Chips.js';
 import { SearchField } from '../../../design-system/components/xr/core/Fields.js';
 import { SelectField } from '../../../design-system/components/xr/core/Inputs.js';
-import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 
 type T = ReturnType<typeof useI18n>['t'];
@@ -20,6 +18,8 @@ interface Props {
   banks: readonly BankResponse[];
   /** Hide the bank picker when the browser is scoped to one bank. */
   fixedBank: boolean;
+  /** A library shared with the reader (M43): only ready questions, so no status to pick. */
+  shared?: boolean | undefined;
 }
 
 function optionsFor(t: T, banks: readonly BankResponse[]) {
@@ -43,7 +43,7 @@ function optionsFor(t: T, banks: readonly BankResponse[]) {
   };
 }
 
-function Selects({ filter, onFilter, banks, fixedBank }: Props) {
+function Selects({ filter, onFilter, banks, fixedBank, shared }: Props) {
   const { t } = useI18n();
   const set = (patch: Partial<BrowseFilter>) => onFilter({ ...filter, ...patch });
   const options = optionsFor(t, banks);
@@ -57,12 +57,14 @@ function Selects({ filter, onFilter, banks, fixedBank }: Props) {
           onChange={(bankId) => set({ bankId })}
         />
       )}
-      <SelectField
-        label={t('xr.qb.status')}
-        value={filter.status}
-        options={options.statuses}
-        onChange={(status) => set({ status })}
-      />
+      {!shared && (
+        <SelectField
+          label={t('xr.qb.status')}
+          value={filter.status}
+          options={options.statuses}
+          onChange={(status) => set({ status })}
+        />
+      )}
       <SelectField
         label={t('xr.qb.history')}
         value={filter.history}
@@ -76,19 +78,6 @@ function Selects({ filter, onFilter, banks, fixedBank }: Props) {
         onChange={(sort) => set({ sort })}
       />
     </div>
-  );
-}
-
-/** "Only unclassified" from a link stays visible even when the scope's count says none. */
-function UntaggedKept({ choices }: { choices: Choices }) {
-  const { t } = useI18n();
-  if (!choices.untaggedOnly || choices.tags.untagged > 0) return null;
-  return (
-    <Checkbox
-      label={fill(t('xr.build.untagged'), { n: 0 })}
-      checked
-      onChange={choices.setUntaggedOnly}
-    />
   );
 }
 
@@ -117,7 +106,7 @@ export function BrowseFilters(props: Props) {
       />
       <BookChips choices={props.choices} />
       <FocusFields choices={props.choices} />
-      <UntaggedKept choices={props.choices} />
+      <DroppedNote choices={props.choices} />
     </div>
   );
 }

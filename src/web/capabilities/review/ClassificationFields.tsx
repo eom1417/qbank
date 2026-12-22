@@ -1,6 +1,13 @@
 import { useCallback } from 'react';
 import type { QuestionResponse } from '../../../contracts/questions.js';
-import { Checkbox, MutedText, SelectField, Stack, Subtitle } from '../../design-system/index.js';
+import {
+  Checkbox,
+  MutedText,
+  SelectField,
+  Stack,
+  Subtitle,
+  TextField,
+} from '../../design-system/index.js';
 import { useQuery } from '../../platform/api/use-query.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
 import { fetchTags, fetchTaxonomy } from '../library/taxonomy-api.js';
@@ -36,6 +43,20 @@ function DifficultyField({
         </MutedText>
       )}
     </Stack>
+  );
+}
+
+/** D8: the year the question was set in an exam, apart from its book's edition year. */
+export function ExamYearField({ state }: { state: Classification }) {
+  const { t } = useI18n();
+  return (
+    <TextField
+      label={t('xr.g3.examYear')}
+      inputMode="numeric"
+      maxLength={4}
+      value={state.examYear}
+      onChange={(event) => state.setExamYear(event.target.value)}
+    />
   );
 }
 

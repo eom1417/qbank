@@ -80,6 +80,23 @@ export function candidatesFor(
   return oncePerText(pool.filter((q) => fitsKind(kind, stateIn(history, q.id, now))));
 }
 
+/**
+ * Every question of the pool a session of this kind could ask, copies included (FLT-01): what
+ * the filters may offer and count "up to". A Smart Mix takes any question of one of its groups.
+ */
+export function fittingIds(
+  kind: StudyKind,
+  pool: readonly PoolQuestion[],
+  history: History,
+  now: Date,
+): Set<string> {
+  const fits = (q: PoolQuestion) => {
+    const state = stateIn(history, q.id, now);
+    return kind === 'smart_mix' ? groupOf(state) !== null : fitsKind(kind, state);
+  };
+  return new Set(pool.filter(fits).map((q) => q.id));
+}
+
 /** The pool sorted into the three Smart Mix groups, each text once. */
 export function mixGroups(pool: readonly PoolQuestion[], history: History, now: Date) {
   const groups: Record<MixGroup, PoolQuestion[]> = { new: [], weak: [], due: [] };

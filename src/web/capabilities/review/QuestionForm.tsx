@@ -7,7 +7,7 @@ import { editQuestion } from './api.js';
 import { useEditorState } from './editor-state.js';
 import { AnswerImpact } from './AnswerImpact.js';
 import { OptionRows } from './OptionRows.js';
-import { ClassificationFields } from './ClassificationFields.js';
+import { ClassificationFields, ExamYearField } from './ClassificationFields.js';
 import { useClassification } from './classification-state.js';
 
 interface Props {
@@ -56,6 +56,7 @@ export function QuestionForm({ question, onSaved }: Props) {
           />
         </Stack>
         <ClassificationFields question={question} state={place} />
+        <ExamYearField state={place} />
         <Button type="submit" busy={save.busy}>
           {t('editor.save')}
         </Button>

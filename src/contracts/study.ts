@@ -6,10 +6,19 @@ import { QuestionOption, SavedStudyNote } from './questions.js';
 
 const Ids = z.array(z.uuid()).max(200);
 
+/** Most banks one scope covers: a whole library (the browser's bound too). */
+export const SCOPE_BANKS_MAX = 200;
+
+const Year = z.number().int().min(1900).max(2100);
+
 /** Where a session draws from (FR-12-001, FR-03-006); lists left out mean "all of them". */
 export const StudyScope = z
   .object({
-    bankIds: z.array(z.uuid()).min(1).max(20),
+    bankIds: z.array(z.uuid()).min(1).max(SCOPE_BANKS_MAX),
+    /** D8: the books' edition years, any of them; null stands for books of no known year. */
+    editionYears: z.array(Year.nullable()).max(50).optional(),
+    /** D8: the year the question was set in an exam, any of them (only questions that have one). */
+    examYears: z.array(Year).max(50).optional(),
     chapterIds: Ids.optional(),
     topicIds: Ids.optional(),
     sourceIds: Ids.optional(),
@@ -61,31 +70,6 @@ export const PreviewResponse = z
   .object({ available: z.number().int(), groups: MixCounts.optional() })
   .strict();
 export type PreviewResponse = z.infer<typeof PreviewResponse>;
-
-/**
- * What the chosen banks and sources hold to filter by (M42): each tag's number of studiable
- * questions there, and how many have no tag; tags elsewhere are not offered.
- */
-export const FacetsRequest = z.object({ scope: StudyScope }).strict();
-export const FacetsResponse = z
-  .object({
-    tags: z.array(
-      z
-        .object({
-          id: z.uuid(),
-          name: z.string(),
-          questions: z.number().int(),
-          /** M50: system, main category or subtopic; null outside the hierarchy (a topic). */
-          kind: z.enum(['system', 'category', 'subtopic']).nullable(),
-          /** M50: the tags it sits under (a subtopic may sit under several categories). */
-          parentIds: z.array(z.uuid()),
-        })
-        .strict(),
-    ),
-    untagged: z.number().int(),
-  })
-  .strict();
-export type FacetsResponse = z.infer<typeof FacetsResponse>;
 
 /** Where a studied question comes from (M42): the book, its year, the page and the number. */
 export const Provenance = z
