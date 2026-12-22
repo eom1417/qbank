@@ -63,7 +63,7 @@
     "@node-rs/argon2": "2.2.2",
     "fastify": "5.12.8",
     "fflate": "0.8.3",
-    "kysely": "0.29.8",
+    "kysely": "0.29.10",
     "lucide-react": "1.94.0",
     "pg": "8.23.1",
     "react": "19.3.1",
