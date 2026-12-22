@@ -161,7 +161,6 @@
 }
 
 /* Long segmented choices scroll inside narrow forms instead of widening the page */
-.x-form .x-seg,
 .proto-filter-row .x-seg {
   max-inline-size: 100%;
   overflow-x: auto;

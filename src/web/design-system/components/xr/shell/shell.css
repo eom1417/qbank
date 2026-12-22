@@ -128,7 +128,9 @@
 }
 .x-page-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--x-s-2);
+  max-inline-size: 100%;
 }
 .x-section {
   max-inline-size: var(--x-w-page);
