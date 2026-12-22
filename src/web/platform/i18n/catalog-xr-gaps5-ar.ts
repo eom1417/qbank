@@ -133,4 +133,7 @@ export const xrGaps5Ar: Record<keyof typeof xrGaps5En, string> = {
   'xr.g5.job.usage': '{calls} استدعاء · الرموز {input} داخلة، {output} خارجة',
   'xr.g5.job.pictures': 'الصور المحفوظة ({n})',
   'xr.g5.job.picture': '{alt} · صفحة {page}',
+  'xr.imp.held.approve': 'اعتمد الآمن منها',
+  'xr.imp.held.approved': 'اعتُمد {n}. ما زال {kept} يحتاجك.',
+  'xr.imp.held.showDeferred': 'أظهر الأسئلة المؤجلة ({n})',
 };
