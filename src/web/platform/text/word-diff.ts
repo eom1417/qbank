@@ -1,4 +1,8 @@
-import type { DiffSegment } from '../../design-system/index.js';
+/** One run of a text comparison: kept, removed (before only) or added (after only). */
+export interface DiffSegment {
+  kind: 'same' | 'removed' | 'added';
+  text: string;
+}
 
 const MAX_WORDS = 2000;
 

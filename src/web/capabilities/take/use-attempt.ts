@@ -6,7 +6,7 @@ import type {
 } from '../../../contracts/take.js';
 import { errorMessageKey } from '../../platform/api/messages.js';
 import type { MessageKey } from '../../platform/i18n/i18n.js';
-import type { SaveStatus } from '../exam-ui/SaveState.js';
+import type { SaveStatus } from '../exam-ui/save-status.js';
 import { useOpenAhead } from '../exam-ui/use-open-ahead.js';
 import { attemptApi, type AttemptApi } from './api.js';
 import { saveChoice } from './take-flow.js';

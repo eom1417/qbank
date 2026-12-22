@@ -1,5 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-import { AR, newLearner, signUp } from './support.js';
+import { newLearner } from './support-api.js';
+import { t } from './support-text.js';
+import { accountMenu, askForReset, setNewPassword, signInInUi, signUpInUi } from './support.js';
+
+// Journey 1: an account is created and signed in to through the screens; the first-run welcome
+// makes the first bank and fills it with the sample book (M28.1), no file and no AI.
 
 async function resetLinkFor(page: Page, email: string): Promise<string> {
   const outbox = await (await page.request.get('/api/dev/outbox')).json();
@@ -7,46 +12,51 @@ async function resetLinkFor(page: Page, email: string): Promise<string> {
   return /(\/reset-password#token=[\w-]+)/.exec(mail.text)?.[1] ?? '';
 }
 
-test('forgotten password: e-mailed link sets a new password that works', async ({ page }) => {
-  const learner = newLearner('reset');
-  await signUp(page, learner, AR);
-  await page.getByRole('button', { name: 'تسجيل الخروج' }).click();
+test('sign-up, the welcome makes a first bank with the sample book, sign-out and sign-in (M28.1)', async ({
+  page,
+}) => {
+  const learner = newLearner('signup');
+  await signUpInUi(page, learner);
+  await expect(page.getByText(t('xr.welcome.step', { n: 1 }))).toBeVisible();
+  await page.getByLabel(t('xr.welcome.bankName')).fill('بنك القلب');
+  await page.getByRole('button', { name: t('xr.welcome.continue') }).click();
+  await expect(page.getByText(t('xr.welcome.step', { n: 2 }))).toBeVisible();
+  await page.getByRole('button', { name: t('xr.welcome.sample') }).click();
+  await expect(page.getByText(t('xr.welcome.step', { n: 3 }))).toBeVisible();
+  await page.getByRole('button', { name: t('xr.welcome.home') }).click();
+  await expect(page).toHaveURL('/');
+  await page.getByRole('link', { name: t('xr.nav.library') }).click();
+  // The sample book is read in the background; the library counts what is there on each visit.
+  const row = page.getByRole('row').filter({ hasText: 'بنك القلب' });
+  await expect(async () => {
+    await page.reload();
+    await expect(row.getByRole('cell', { name: '10', exact: true })).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 60_000 });
 
-  await page.goto('/forgot-password');
-  await page.getByLabel('البريد الإلكتروني').fill(learner.email);
-  await page.getByRole('button', { name: 'إرسال رابط إعادة التعيين' }).click();
-  await expect(page.getByText('إن كان لهذا البريد حساب')).toBeVisible();
-
-  await page.goto(await resetLinkFor(page, learner.email));
-  await page.getByLabel('كلمة المرور الجديدة').fill('the new password 1');
-  await page.getByRole('button', { name: 'حفظ كلمة المرور الجديدة' }).click();
-  await expect(page.getByText('تغيّرت كلمة المرور')).toBeVisible();
-
-  await page.goto('/sign-in');
-  await page.getByLabel('البريد الإلكتروني').fill(learner.email);
-  await page.getByLabel('كلمة المرور').fill('the new password 1');
-  await page.getByRole('button', { name: 'دخول' }).click();
-  await expect(page.getByRole('heading', { name: 'مكتبتك فارغة' })).toBeVisible();
+  await accountMenu(page, t('xr.signOut'));
+  await page.goto('/library');
+  await expect(page).toHaveURL('/sign-in');
+  await signInInUi(page, learner.email, learner.password);
+  await page.getByRole('link', { name: t('xr.nav.library') }).click();
+  await expect(page.getByRole('link', { name: 'بنك القلب' })).toBeVisible();
 });
 
-test('language and theme chosen in settings follow the account to another browser', async ({
-  page,
-  browser,
-}) => {
-  const learner = newLearner('prefs');
-  await signUp(page, learner, AR);
-  await page.getByRole('link', { name: 'الإعدادات' }).click();
-  await page.getByLabel('لغة الواجهة').selectOption('en');
-  await page.getByLabel('المظهر', { exact: true }).selectOption('dark');
-  await page.getByRole('button', { name: 'حفظ' }).nth(1).click();
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+test('sign-in refuses a wrong password and keeps the visitor out', async ({ page }) => {
+  const learner = newLearner('wrong-pass');
+  await signUpInUi(page, learner);
+  await page.context().clearCookies();
+  await page.goto('/sign-in');
+  await page.getByLabel(t('xr.auth.email')).fill(learner.email);
+  await page.getByLabel(t('xr.auth.password')).fill('not the password at all');
+  await page.getByRole('button', { name: t('xr.auth.signIn'), exact: true }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page).toHaveURL('/sign-in');
+});
 
-  const other = await (await browser.newContext({ locale: 'ar-SA' })).newPage();
-  await other.goto('/sign-in');
-  await other.getByLabel('البريد الإلكتروني').fill(learner.email);
-  await other.getByLabel('كلمة المرور').fill(learner.password);
-  await other.getByRole('button', { name: 'دخول' }).click();
-  await expect(other.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(other.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(other.getByRole('heading', { name: 'Your library is empty' })).toBeVisible();
+test('forgotten password: the e-mailed link sets a new password that works', async ({ page }) => {
+  const learner = newLearner('reset');
+  await signUpInUi(page, learner);
+  await askForReset(page, learner.email);
+
+  await setNewPassword(page, await resetLinkFor(page, learner.email), learner.email);
 });

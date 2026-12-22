@@ -51,6 +51,7 @@ const fromRow = (row: AccountRow): Account => ({
     defaultSessionSize: row.default_session_size,
     explanationMode: row.explanation_mode,
     reviewReminders: row.review_reminders,
+    readingStep: row.reading_step,
   },
   operatorConfirmed: row.operator_confirmed_at !== null,
   googleLinked: row.google_sub !== null,
@@ -66,6 +67,7 @@ const toChanges = (changes: UpdateAccountRequest): Updateable<Database['account'
   default_session_size: changes.defaultSessionSize,
   explanation_mode: changes.explanationMode,
   review_reminders: changes.reviewReminders,
+  reading_step: changes.readingStep,
 });
 
 async function insertAccount(db: Db, account: NewAccount) {
@@ -84,10 +86,19 @@ async function insertAccount(db: Db, account: NewAccount) {
       default_session_size: p.defaultSessionSize,
       explanation_mode: p.explanationMode,
       review_reminders: p.reviewReminders,
+      ...beyondDefaults(p),
       terms_accepted_at: account.termsAcceptedAt,
     })
     .execute();
 }
+
+/**
+ * The BE-2 preference only when it differs from the column's default, so an account can be
+ * created on the schema before that column (an older database during a rollback).
+ */
+const beyondDefaults = (p: Account['preferences']) => ({
+  ...(p.readingStep !== 3 ? { reading_step: p.readingStep } : {}),
+});
 
 /** The one account with this id, Google subject or e-mail (in any case). */
 async function findAccount(db: Db, key: 'id' | 'google_sub' | 'email', value: string) {

@@ -1,3 +1,5 @@
+import type { MessageKey } from '../../platform/i18n/i18n.js';
+
 /** Where feedback goes on a local install: the project's GitHub issues (a fork changes this). */
 const NEW_ISSUE = 'https://github.com/eom1417/qbank/issues/new';
 export const KINDS = ['problem', 'reading', 'idea'] as const;
@@ -25,3 +27,7 @@ export function feedbackMessage(kindLabel: string, tried: string, happened: stri
   if (happened.trim()) parts.push(happened.trim());
   return parts.join('\n\n');
 }
+
+/** The rate limit has its own words for feedback; the generic one speaks of wrong codes. */
+export const feedbackSendError = (key: MessageKey): MessageKey =>
+  key === 'error.too_many_attempts' ? 'feedback.toOperator.tooMany' : key;

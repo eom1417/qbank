@@ -35,6 +35,7 @@ function toItem(row: ReviewItemRow): ReviewItem {
     provenance: row.answer_provenance,
     deferred: row.deferred_at !== null,
     openReports,
+    version: row.version,
   };
 }
 

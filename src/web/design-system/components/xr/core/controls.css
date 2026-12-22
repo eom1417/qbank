@@ -1,0 +1,206 @@
+.x-icon--s {
+  width: var(--x-icon-s);
+  height: var(--x-icon-s);
+}
+
+/* Segmented control */
+.x-seg {
+  display: inline-flex;
+  gap: var(--x-s-half);
+  padding: var(--x-s-half);
+  border-radius: var(--x-r);
+  background: var(--x-sunken);
+}
+.x-seg--stretch {
+  display: flex;
+}
+.x-seg--stretch .x-seg-item {
+  flex: 1;
+}
+.x-seg-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--x-s-2);
+  min-height: calc(var(--x-h-control) - var(--x-s-1));
+  padding-inline: var(--x-s-3);
+  border: 0;
+  border-radius: calc(var(--x-r) - var(--x-s-half));
+  background: transparent;
+  color: var(--x-ink-2);
+  font-size: var(--x-t-label);
+  font-weight: var(--x-w-medium);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.x-seg--compact .x-seg-item {
+  min-height: calc(var(--x-h-compact) - var(--x-s-1));
+  padding-inline: var(--x-s-2);
+  font-size: var(--x-t-caption);
+}
+.x-seg-item:hover {
+  color: var(--x-ink);
+}
+.x-seg-item[aria-checked='true'] {
+  background: var(--x-surface);
+  color: var(--x-ink);
+  box-shadow: 0 0 0 var(--x-line) var(--x-line-subtle);
+}
+.x-seg-count {
+  color: var(--x-ink-3);
+  font-weight: var(--x-w-regular);
+}
+
+/* Badge */
+.x-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--x-s-1);
+  min-height: var(--x-s-6);
+  padding-inline: var(--x-s-2);
+  border-radius: var(--x-r-s);
+  background: var(--x-sunken);
+  color: var(--x-ink-2);
+  font-size: var(--x-t-caption);
+  font-weight: var(--x-w-medium);
+  line-height: var(--x-lh-tight);
+  white-space: nowrap;
+}
+.x-badge--accent {
+  background: var(--x-accent-soft);
+  color: var(--x-accent-ink);
+}
+.x-badge--success {
+  background: var(--x-correct-soft);
+  color: var(--x-correct);
+}
+.x-badge--warning {
+  background: var(--x-warning-soft);
+  color: var(--x-warning);
+}
+.x-badge--danger {
+  background: var(--x-danger-soft);
+  color: var(--x-danger);
+}
+.x-badge--flag {
+  background: var(--x-flag-soft);
+  color: var(--x-flag);
+}
+.x-badge--fav {
+  background: var(--x-fav-soft);
+  color: var(--x-fav);
+}
+.x-badge--mark {
+  background: var(--x-mark-soft);
+  color: var(--x-mark);
+}
+
+/* Progress */
+.x-progress {
+  position: relative;
+  overflow: hidden;
+  block-size: var(--x-progress-l);
+  border-radius: var(--x-r-pill);
+  background: var(--x-sunken);
+}
+.x-progress--thin {
+  block-size: var(--x-progress);
+  border-radius: 0;
+  background: transparent;
+}
+.x-progress-fill {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--x-accent);
+  transition: inline-size var(--x-panel) var(--x-ease);
+}
+.x-progress-stripe {
+  position: absolute;
+  inset-block: 0;
+  inline-size: 35%;
+  border-radius: inherit;
+  background: var(--x-accent);
+  animation: x-stripe var(--x-stripe) var(--x-ease) infinite;
+}
+@keyframes x-stripe {
+  from {
+    inset-inline-start: -35%;
+  }
+  to {
+    inset-inline-start: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .x-progress-stripe {
+    inset-inline-start: 0;
+    inline-size: 100%;
+    opacity: 0.35;
+    animation: none;
+  }
+}
+
+/* Inline status */
+.x-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--x-s-1);
+  color: var(--x-ink-3);
+  font-size: var(--x-t-caption);
+}
+.x-status--danger {
+  color: var(--x-danger);
+}
+
+/* Callout */
+.x-callout {
+  display: flex;
+  gap: var(--x-s-3);
+  padding: var(--x-s-3) var(--x-s-4);
+  border-radius: var(--x-r);
+  background: var(--x-sunken);
+  color: var(--x-ink-2);
+  font-size: var(--x-t-label);
+}
+.x-callout > .x-icon {
+  color: var(--x-info);
+}
+.x-callout--warning {
+  background: var(--x-warning-soft);
+}
+.x-callout--warning > .x-icon {
+  color: var(--x-warning);
+}
+
+/* Text area and fields */
+.x-field {
+  display: grid;
+  gap: var(--x-s-1);
+}
+.x-field-label {
+  color: var(--x-ink-2);
+  font-size: var(--x-t-label);
+  font-weight: var(--x-w-medium);
+}
+.x-input {
+  inline-size: 100%;
+  min-height: var(--x-h-control);
+  padding: var(--x-s-2) var(--x-s-3);
+  border: var(--x-line) solid var(--x-line-default);
+  border-radius: var(--x-r);
+  background: var(--x-surface);
+  color: var(--x-ink);
+  font-size: var(--x-t-body);
+  line-height: var(--x-lh-ui);
+}
+.x-input:hover {
+  border-color: var(--x-line-strong);
+}
+.x-input:focus-visible {
+  border-color: var(--x-focus);
+  outline-offset: 0;
+}
+textarea.x-input {
+  resize: vertical;
+  min-height: calc(var(--x-h-control) * 4);
+}

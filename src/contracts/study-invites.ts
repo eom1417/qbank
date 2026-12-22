@@ -1,5 +1,8 @@
 import { z } from 'zod';
 import { Email } from './identity.js';
+import { SCOPE_BANKS_MAX } from './study.js';
+
+const EditionYears = z.array(z.number().int().min(1900).max(2100)).max(50);
 
 /**
  * M43 (DEC-51): an owner invites one registered person by e-mail to study chosen banks, read
@@ -9,6 +12,8 @@ export const CreateInviteRequest = z.object({
   email: Email,
   bankIds: z.array(z.uuid()).min(1).max(20),
   days: z.number().int().min(1).max(365).default(30),
+  /** BE-23: only the books of these edition years; empty means every book of the banks. */
+  years: EditionYears.default([]),
 });
 export type CreateInviteRequest = z.infer<typeof CreateInviteRequest>;
 
@@ -29,6 +34,7 @@ export const SentInvite = z.object({
   email: z.string(),
   banks: z.array(InvitedBank),
   status: InviteStatus,
+  years: EditionYears,
   createdAt: z.iso.datetime(),
   expiresAt: z.iso.datetime(),
 });
@@ -51,10 +57,17 @@ export const InviteListResponse = z.object({
 export type InviteListResponse = z.infer<typeof InviteListResponse>;
 
 /** The books of a scope's banks one may study from, with their years (M42, M43). */
-export const BooksRequest = z.object({ bankIds: z.array(z.uuid()).min(1).max(20) }).strict();
+export const BooksRequest = z
+  .object({ bankIds: z.array(z.uuid()).min(1).max(SCOPE_BANKS_MAX) })
+  .strict();
 export const BooksResponse = z.object({
   books: z.array(
-    z.object({ id: z.uuid(), fileName: z.string(), editionYear: z.number().int().nullable() }),
+    z.object({
+      id: z.uuid(),
+      bankId: z.uuid(),
+      fileName: z.string(),
+      editionYear: z.number().int().nullable(),
+    }),
   ),
 });
 export type BooksResponse = z.infer<typeof BooksResponse>;

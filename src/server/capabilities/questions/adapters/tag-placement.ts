@@ -19,6 +19,21 @@ export async function metadataTagIds(db: Db, ownerId: string) {
   return tags.filter((tag) => isMetadataTag(tag.name)).map((tag) => tag.id);
 }
 
+/** Each question's own classifications, exam, year and source tags aside (M42). */
+export async function medicalTagsOf(db: Db, ownerId: string, ids: readonly string[]) {
+  const metadata = new Set(await metadataTagIds(db, ownerId));
+  const rows = await db
+    .selectFrom('question_tag')
+    .select(['question_id', 'tag_id'])
+    .where('question_id', 'in', [...ids])
+    .execute();
+  const tags = new Map<string, string[]>();
+  for (const row of rows)
+    if (!metadata.has(row.tag_id))
+      tags.set(row.question_id, [...(tags.get(row.question_id) ?? []), row.tag_id]);
+  return tags;
+}
+
 /**
  * The owner's tags with their stored level and parents (M51). Nothing is inferred from a name:
  * a tag with no level recorded stays ungrouped until the owner or their AI places it.
@@ -87,4 +102,44 @@ export async function bankClassification(db: Db, ownerId: string, bankId: string
     return [{ name: tag.name, kind: tag.kind, parents }];
   });
   return known.slice(0, MOST_KNOWN);
+}
+
+/** One question's system or main category (M51), for results by classification (S-19). */
+export interface QuestionClass {
+  questionId: string;
+  tagId: string;
+  name: string;
+  kind: 'system' | 'category';
+}
+
+/** Which of the owner's questions: those in these banks, or these questions themselves. */
+export type ClassScope = { bankIds: readonly string[] } | { questionIds: readonly string[] };
+
+/** The systems and main categories the owner's questions in these banks (or these) carry. */
+export async function classesOf(
+  db: Db,
+  ownerId: string,
+  scope: ClassScope,
+): Promise<QuestionClass[]> {
+  const [column, ids] =
+    'bankIds' in scope
+      ? (['q.bank_id', scope.bankIds] as const)
+      : (['q.id', scope.questionIds] as const);
+  if (ids.length === 0) return [];
+  const rows = await db
+    .selectFrom('question_tag as qt')
+    .innerJoin('tag as t', 't.id', 'qt.tag_id')
+    .innerJoin('question as q', 'q.id', 'qt.question_id')
+    .select(['qt.question_id', 't.id', 't.name', 't.kind'])
+    .where('t.owner_id', '=', ownerId)
+    .where('q.owner_id', '=', ownerId)
+    .where(column, 'in', [...ids])
+    .where('t.kind', 'in', ['system', 'category'])
+    .execute();
+  return rows.map((row) => ({
+    questionId: row.question_id,
+    tagId: row.id,
+    name: row.name,
+    kind: row.kind === 'system' ? 'system' : 'category',
+  }));
 }

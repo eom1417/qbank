@@ -6,11 +6,10 @@ import {
   FlagRequest,
   SubmitRequest,
   PositionRequest,
-  FacetsRequest,
-  type FacetsResponse,
   PreviewRequest,
   StartSessionRequest,
 } from '../../../../contracts/study.js';
+import { FacetsRequest, type FacetsResponse } from '../../../../contracts/study-facets.js';
 import { parseInput } from '../../../platform/http/validate.js';
 import type { RequireActor } from '../../identity/index.js';
 import { explainWithAi } from '../use-cases/ai-explanation.js';
@@ -18,6 +17,7 @@ import { dueToday, questionMastery, topicPriorities } from '../use-cases/plan.js
 import { registerAnalyticsRoutes } from './analytics-routes.js';
 import { registerInviteRoutes } from './invite-routes.js';
 import { registerRoundRoutes } from './round-routes.js';
+import { registerItemNoteRoutes } from './item-note-routes.js';
 import { registerStudyToolRoutes } from './study-tools-routes.js';
 import {
   answerImpact,
@@ -28,12 +28,13 @@ import {
   submitExam,
 } from '../use-cases/exam.js';
 import type { StudyDeps } from '../use-cases/deps.js';
-import { answerItem, getItem, retryWrong, summary } from '../use-cases/items.js';
+import { answerItem, getItem, retryWrong } from '../use-cases/items.js';
+import { facets } from '../use-cases/facets.js';
+import { summary } from '../use-cases/summary.js';
 import {
   activeSessions,
   finishSession,
   getSession,
-  facets,
   preview,
   setPosition,
   startSession,
@@ -54,8 +55,8 @@ function registerSessionRoutes(app: FastifyInstance, deps: StudyDeps, requireAct
     return preview(deps, await requireActor(request), scope, kind);
   });
   app.post('/api/study/facets', async (request): Promise<FacetsResponse> => {
-    const { scope } = parseInput(FacetsRequest, request.body);
-    return facets(deps, await requireActor(request), scope);
+    const { scope, ...asked } = parseInput(FacetsRequest, request.body);
+    return facets(deps, await requireActor(request), scope, asked);
   });
   app.post('/api/study/sessions', async (request, reply) => {
     const actor = await requireActor(request);
@@ -189,4 +190,5 @@ export function registerStudyRoutes(
   registerInviteRoutes(app, deps, requireActor);
   registerRoundRoutes(app, deps, requireActor);
   registerStudyToolRoutes(app, deps, requireActor);
+  registerItemNoteRoutes(app, deps, requireActor);
 }

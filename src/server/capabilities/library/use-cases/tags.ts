@@ -18,6 +18,9 @@ const badParents = () => new AppError('validation_failed', { parentIds: 'invalid
 
 export const listTags = (deps: LibraryDeps, actor: Actor) => deps.tags.list(actor.accountId);
 
+/** Each classification's number of questions and the unclassified ones (S-09). */
+export const tagCounts = (deps: LibraryDeps, actor: Actor) => deps.tags.counts(actor.accountId);
+
 /** Parents must be the owner's own classifications, never the tag itself or below it. */
 async function checkParents(
   deps: LibraryDeps,

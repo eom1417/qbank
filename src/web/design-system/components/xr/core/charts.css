@@ -1,0 +1,153 @@
+.x-chart-frame {
+  display: grid;
+  justify-items: start;
+  gap: var(--x-s-4);
+}
+.x-chart-frame > :not(.x-seg) {
+  justify-self: stretch;
+}
+.x-chart {
+  margin: 0;
+  padding-inline-start: var(--x-s-10);
+}
+.x-chart-plot {
+  position: relative;
+  block-size: var(--x-chart-h);
+  margin-block: var(--x-s-2);
+  /* Room for the first and last hit areas, which centre on the plot's edges. */
+  margin-inline: calc(var(--x-h-touch) / 2);
+}
+/* Recessive grid: hairlines and small ticks, never competing with the data. */
+.x-chart-grid {
+  position: absolute;
+  inset-inline: 0;
+  border-block-start: var(--x-line) solid var(--x-line-subtle);
+}
+.x-chart-tick {
+  position: absolute;
+  inset-inline-end: calc(100% + var(--x-s-2));
+  translate: 0 -50%;
+  color: var(--x-ink-3);
+  font-size: var(--x-t-caption);
+}
+.x-chart-svg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+[dir='rtl'] .x-chart-svg {
+  transform: scaleX(-1);
+}
+.x-chart-line {
+  fill: none;
+  stroke: var(--x-accent);
+  stroke-width: var(--x-line-2);
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.x-chart-points {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Hit areas are wider than the marks; focusable so the keyboard can read every point. */
+.x-chart-hit {
+  position: absolute;
+  inset-block: 0;
+  inline-size: var(--x-h-touch);
+  translate: -50% 0;
+  outline-offset: 0;
+}
+[dir='rtl'] .x-chart-hit {
+  translate: 50% 0;
+}
+.x-chart-dot {
+  position: absolute;
+  inset-inline-start: 50%;
+  inline-size: var(--x-chart-mark);
+  block-size: var(--x-chart-mark);
+  border: var(--x-line-2) solid var(--x-surface);
+  border-radius: var(--x-r-pill);
+  background: var(--x-accent);
+  translate: -50% -50%;
+  box-sizing: content-box;
+}
+[dir='rtl'] .x-chart-dot {
+  translate: 50% -50%;
+}
+.x-chart-hit[data-active] {
+  background: var(--x-hover);
+}
+.x-chart-tip {
+  position: absolute;
+  inset-block-start: calc(var(--x-s-8) * -1);
+  z-index: var(--x-layer-popover);
+  translate: -50% 0;
+  padding: var(--x-s-1) var(--x-s-2);
+  border-radius: var(--x-r);
+  background: var(--x-ink);
+  color: var(--x-canvas);
+  font-size: var(--x-t-caption);
+  white-space: nowrap;
+  pointer-events: none;
+}
+[dir='rtl'] .x-chart-tip {
+  translate: 50% 0;
+}
+.x-chart-axis {
+  display: flex;
+  justify-content: space-between;
+  color: var(--x-ink-3);
+  font-size: var(--x-t-caption);
+}
+
+/* Bar list */
+.x-bars {
+  display: grid;
+  gap: var(--x-s-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.x-bars-row {
+  display: grid;
+  grid-template-columns: minmax(0, var(--x-w-label)) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--x-s-3);
+  padding: var(--x-s-1) var(--x-s-2);
+  border-radius: var(--x-r);
+  font-size: var(--x-t-label);
+}
+.x-bars-row:hover {
+  background: var(--x-hover);
+}
+.x-bars-label {
+  overflow: hidden;
+  color: var(--x-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.x-bars-track {
+  block-size: var(--x-chart-bar);
+  border-radius: var(--x-r-pill);
+  background: var(--x-sunken);
+}
+.x-bars-fill {
+  display: block;
+  block-size: 100%;
+  border-radius: var(--x-r-pill);
+  background: var(--x-accent);
+}
+.x-bars-text {
+  color: var(--x-ink-2);
+  white-space: nowrap;
+}
+[data-x-layout='phone'] .x-bars-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+[data-x-layout='phone'] .x-bars-track {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}

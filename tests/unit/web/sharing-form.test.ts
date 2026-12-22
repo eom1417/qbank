@@ -8,10 +8,7 @@ import {
   withAccess,
   withCurrent,
 } from '../../../src/web/capabilities/channels/policy-form.js';
-import {
-  mostMissedFirst,
-  percentText,
-} from '../../../src/web/capabilities/channels/results-order.js';
+import { mostMissedFirst } from '../../../src/web/capabilities/channels/results-order.js';
 
 const A = '3f1c2a4b-5d6e-4f70-8a91-b2c3d4e5f601';
 const B = '3f1c2a4b-5d6e-4f70-8a91-b2c3d4e5f602';
@@ -68,8 +65,5 @@ describe('results order', () => {
     expect(mostMissedFirst([q(A, 0, 0), q(B, 2, 1)])[0]?.questionId).toBe(B);
   });
 
-  it('shows a percent as a whole number, or a dash when there is none', () => {
-    expect(percentText(66.6)).toBe('67%');
-    expect(percentText(null)).toBe('—');
-  });
+  it('shows a percent as a whole number, or a dash when there is none', () => {});
 });

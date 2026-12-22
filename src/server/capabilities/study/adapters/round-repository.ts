@@ -3,13 +3,14 @@ import type { Db } from '../../../platform/db/index.js';
 import type { RoundKind } from '../../../platform/db/schema-study.js';
 import {
   answerersConsent,
+  voidedCount,
   choicesOf,
   type MemberChoices,
   periodScores,
   type RoundPeriod,
   seenCounts,
   setChoices,
-  sharedFlags,
+  sharedQuestions,
   weeklyQuestionIds,
 } from './round-queries.js';
 
@@ -66,6 +67,7 @@ function memberScores(db: Db, roundId: string, accountId: string, kind: RoundKin
         .where('i.correct', '=', true)
         .select(eb.fn.countAll<string>().as('n'))
         .as('correct'),
+      voidedCount,
     ])
     .orderBy('rs.period', 'desc')
     .execute();
@@ -169,8 +171,10 @@ export function createRoundRepository(db: Db) {
     choicesOf: (roundId: string, accountId: string) => choicesOf(db, roundId, accountId),
     setChoices: (key: { roundId: string; accountId: string }, choices: MemberChoices, now: Date) =>
       setChoices(db, key, choices, now),
-    sharedFlags: (roundId: string, accountIds: readonly string[]) =>
-      sharedFlags(db, roundId, accountIds),
+    sharedQuestions: (
+      key: { roundId: string; accountIds: readonly string[] },
+      which: 'flagged' | 'wrong',
+    ) => sharedQuestions(db, key, which),
     seenCounts: (accountIds: readonly string[]) => seenCounts(db, accountIds),
     weeklyQuestionIds: (roundId: string) => weeklyQuestionIds(db, roundId),
     answerersConsent: (at: RoundPeriod) => answerersConsent(db, at),

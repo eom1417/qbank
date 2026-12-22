@@ -4,6 +4,7 @@ import {
   MergeTagRequest,
   TagQuestionsRequest,
   UpdateTagRequest,
+  type TagCountsResponse,
   type TagListResponse,
 } from '../../../../contracts/library.js';
 import { parseInput } from '../../../platform/http/validate.js';
@@ -15,6 +16,7 @@ import {
   deleteTag,
   listTags,
   mergeTag,
+  tagCounts,
   updateTag,
 } from '../use-cases/tags.js';
 
@@ -30,6 +32,10 @@ export function registerTagRoutes(
     const actor = await requireActor(request);
     return { tags: await listTags(deps, actor) };
   });
+
+  app.get('/api/tags/counts', async (request): Promise<TagCountsResponse> =>
+    tagCounts(deps, await requireActor(request)),
+  );
 
   app.post('/api/tags', async (request, reply) => {
     const actor = await requireActor(request);

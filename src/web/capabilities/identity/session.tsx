@@ -9,7 +9,6 @@ import {
   type SignUpRequest,
   type UpdateAccountRequest,
 } from '../../../contracts/identity.js';
-import { useTheme } from '../../design-system/index.js';
 import { ApiError, apiRequest } from '../../platform/api/client.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
 import { forgetPushHere, keepPushOnlyFor } from '../reminders/browser-push.js';
@@ -88,17 +87,16 @@ async function loadAccount(): Promise<SessionState> {
   }
 }
 
-/** The account's saved language, theme and skin win over this browser's local choice. */
+/**
+ * The account's saved language wins over this browser's local choice. Appearance, light or dark
+ * and reading size are applied by the new experience's root from the same preferences.
+ */
 function useApplySavedPreferences(state: SessionState) {
   const { setLocale } = useI18n();
-  const { setTheme, setSkin } = useTheme();
-  const preferences = state.status === 'signed-in' ? state.account.preferences : null;
+  const locale = state.status === 'signed-in' ? state.account.preferences.locale : null;
   useEffect(() => {
-    if (!preferences) return;
-    setLocale(preferences.locale);
-    setTheme(preferences.theme);
-    setSkin(preferences.skin);
-  }, [preferences, setLocale, setTheme, setSkin]);
+    if (locale) setLocale(locale);
+  }, [locale, setLocale]);
 }
 
 /** Reminders another account turned on in this browser stop here once someone else signs in. */

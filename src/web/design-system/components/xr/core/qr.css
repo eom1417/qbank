@@ -1,0 +1,14 @@
+/* A QR code stays dark on light in every theme (the media tokens do not change with it). */
+.x-qr {
+  display: block;
+  inline-size: min(100%, calc(var(--x-s-16) * 3));
+  block-size: auto;
+  border-radius: var(--x-r);
+  color: var(--x-media-canvas);
+}
+.x-qr-light {
+  fill: var(--x-media-ink);
+}
+.x-qr-dark {
+  fill: currentColor;
+}

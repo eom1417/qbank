@@ -186,6 +186,19 @@ const recentlyEnded = (db: Db, ownerId: string, since: Date) =>
     .limit(20)
     .execute();
 
+/** The owner's latest import jobs, newest first; restored books are not imports (BE-22). */
+const latestJobIds = (db: Db, ownerId: string, limit: number) =>
+  db
+    .selectFrom('import_job')
+    .innerJoin('source', 'source.id', 'import_job.source_id')
+    .select('import_job.id')
+    .where('import_job.owner_id', '=', ownerId)
+    .where('source.sha256', 'not like', 'restored:%')
+    .orderBy('import_job.created_at', 'desc')
+    .orderBy('import_job.id', 'desc')
+    .limit(limit)
+    .execute();
+
 /** Every source row of a bank, imported or restored (M13). */
 const sourcesOfBank = (db: Db, ownerId: string, bankId: string) =>
   db
@@ -272,6 +285,7 @@ export function createImportRepository(db: Db) {
     countPages: (jobId: string) => countPages(db, jobId),
     sourcesOfBank: (ownerId: string, bankId: string) => sourcesOfBank(db, ownerId, bankId),
     recentlyEnded: (ownerId: string, since: Date) => recentlyEnded(db, ownerId, since),
+    latestJobIds: (ownerId: string, limit: number) => latestJobIds(db, ownerId, limit),
     pageOfSource: (ownerId: string, sourceId: string, page: number) =>
       pageOfSource(db, ownerId, sourceId, page),
   };

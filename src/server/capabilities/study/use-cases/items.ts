@@ -1,4 +1,4 @@
-import type { ItemResponse, SummaryResponse } from '../../../../contracts/study.js';
+import type { ItemResponse } from '../../../../contracts/study.js';
 import { AppError, notFound } from '../../../platform/errors/index.js';
 import type { Actor } from '../../identity/index.js';
 import type { ItemRow, SessionRow } from '../adapters/session-repository.js';
@@ -23,6 +23,7 @@ async function itemAt(deps: StudyDeps, actor: Actor, sessionId: string, position
 }
 
 function changeableNow(deps: StudyDeps, session: SessionRow, item: ItemRow) {
+  if (item.voided_at !== null) return false;
   if (session.mode === 'tutor') return item.answered_at === null;
   return canChange(session, item, session.position, deps.clock.now());
 }
@@ -52,6 +53,19 @@ async function solutionOf(deps: StudyDeps, actor: Actor, item: ItemRow, snapshot
 const provenanceShown = (session: SessionRow, snapshot: Snapshot, shown: boolean) =>
   session.mode === 'tutor' || shown ? (snapshot.provenance ?? null) : null;
 
+/** The question as its solver sees it before any reveal: text, options and placed pictures. */
+export function questionPartsOf(snapshot: Snapshot, audience: 'owner' | 'shared') {
+  const pictures = picturesBeforeReveal(snapshot, audience);
+  return {
+    stem: snapshot.stem,
+    options: snapshot.options,
+    multiSelect: snapshot.multiSelect,
+    pictureIds: pictures.pictureIds,
+    optionPictureIds: pictures.optionPictureIds,
+    case: pictures.case && { text: pictures.case.text, pictures: pictures.case.pictureIds },
+  };
+}
+
 /** One question of the session as it was snapshotted, with only what may be seen now. */
 async function toItem(
   deps: StudyDeps,
@@ -63,19 +77,13 @@ async function toItem(
   const [mark] = item.question_id
     ? await deps.questions.marksOf(actor.accountId, [item.question_id])
     : [];
-  const pictures = picturesBeforeReveal(snapshot, audienceOf(session));
   const shown = solutionShown(session, item);
 
   return {
     position: item.position,
     total,
     questionId: item.question_id,
-    stem: snapshot.stem,
-    options: snapshot.options,
-    multiSelect: snapshot.multiSelect,
-    pictureIds: pictures.pictureIds,
-    optionPictureIds: pictures.optionPictureIds,
-    case: pictures.case && { text: pictures.case.text, pictures: pictures.case.pictureIds },
+    ...questionPartsOf(snapshot, audienceOf(session)),
     flagged: mark?.flagged ?? false,
     favorite: mark?.favorite ?? false,
     solution: shown ? await solutionOf(deps, actor, item, snapshot) : null,
@@ -85,10 +93,11 @@ async function toItem(
     examFlag: item.flagged,
     changeable: changeableNow(deps, session, item),
     eliminated: item.eliminated,
+    voided: item.voided_at !== null,
   };
 }
 
-export { changeableNow, itemAt, toItem };
+export { changeableNow, itemAt, provenanceShown, toItem };
 
 export async function getItem(deps: StudyDeps, actor: Actor, sessionId: string, position: number) {
   return toItem(deps, actor, await itemAt(deps, actor, sessionId, position));
@@ -106,6 +115,7 @@ export async function answerItem(
 ) {
   const { session, item, total } = await itemAt(deps, actor, ref.sessionId, ref.position);
   if (session.mode !== 'tutor') throw new AppError('validation_failed', { mode: 'invalid_value' });
+  if (item.voided_at !== null) throw new AppError('question_locked');
   const snapshot = item.snapshot as Snapshot;
   const letters = new Set(snapshot.options.map((o) => o.letter));
   if (!answer.chosen.every((letter) => letters.has(letter)))
@@ -125,39 +135,6 @@ export async function answerItem(
     (i) => i.position === item.position,
   );
   return toItem(deps, actor, { session, item: saved ?? item, total });
-}
-
-/** The end of the session (FR-12-010, UI-15): counts with what each is out of, and the wrong ones. */
-export async function summary(
-  deps: StudyDeps,
-  actor: Actor,
-  sessionId: string,
-): Promise<SummaryResponse> {
-  const session = await ownedSession(deps, actor, sessionId);
-  const items = await deps.sessions.itemsOf(actor.accountId, session.id);
-  const answered = items.filter((i) => i.answered_at !== null);
-  const correct = answered.filter((i) => i.correct === true).length;
-  const chapters = new Map<string | null, { answered: number; correct: number }>();
-  for (const item of answered) {
-    const chapterId = (item.snapshot as Snapshot).chapterId;
-    const counts = chapters.get(chapterId) ?? { answered: 0, correct: 0 };
-    chapters.set(chapterId, {
-      answered: counts.answered + 1,
-      correct: counts.correct + (item.correct ? 1 : 0),
-    });
-  }
-  return {
-    total: items.length,
-    answered: answered.length,
-    correct,
-    wrong: answered.length - correct,
-    skipped: items.length - answered.length,
-    seconds: answered.reduce((sum, i) => sum + (i.seconds ?? 0), 0),
-    byChapter: [...chapters].map(([chapterId, counts]) => ({ chapterId, ...counts })),
-    wrongItems: answered
-      .filter((i) => i.correct === false)
-      .map((i) => ({ position: i.position, excerpt: (i.snapshot as Snapshot).stem.slice(0, 160) })),
-  };
 }
 
 /**

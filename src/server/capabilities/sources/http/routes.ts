@@ -4,6 +4,7 @@ import {
   RecheckRequest,
   RetryImportRequest,
   StartImportFields,
+  type ImportListResponse,
   type ImportResponse,
   type MediaListResponse,
   type SourceListResponse,
@@ -19,6 +20,7 @@ import {
   deleteOriginal,
   getImport,
   listImportMedia,
+  listImports,
   listSources,
   mediaFile,
   recentImports,
@@ -82,6 +84,9 @@ export function registerImportRoutes(
     return reply.status(201).send(await getImport(deps, actor, jobId));
   });
 
+  app.get('/api/imports', async (request): Promise<ImportListResponse> =>
+    listImports(deps, await requireActor(request)),
+  );
   app.get('/api/imports/recent', async (request) =>
     recentImports(deps, await requireActor(request)),
   );

@@ -1,0 +1,37 @@
+.x-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--x-s-2);
+}
+.x-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--x-s-2);
+  min-block-size: var(--x-h-compact);
+  padding-inline: var(--x-s-3);
+  border: var(--x-line) solid var(--x-line-default);
+  border-radius: var(--x-r-pill);
+  background: var(--x-surface);
+  color: var(--x-ink);
+  font: inherit;
+  font-size: var(--x-t-label);
+  cursor: pointer;
+}
+.x-chip:hover {
+  border-color: var(--x-line-strong);
+}
+.x-chip[aria-pressed='true'] {
+  border-color: var(--x-accent);
+  background: var(--x-accent-soft);
+  color: var(--x-accent-ink);
+  font-weight: var(--x-w-medium);
+}
+.x-chip-count {
+  color: var(--x-ink-3);
+  font-size: var(--x-t-caption);
+}
+@media (pointer: coarse) {
+  .x-chip {
+    min-block-size: var(--x-h-touch);
+  }
+}

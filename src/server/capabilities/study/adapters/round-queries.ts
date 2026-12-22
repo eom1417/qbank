@@ -42,16 +42,28 @@ export async function setChoices(
     .execute();
 }
 
-/** Questions the given members flagged in their own sessions, if they share them; never who. */
-export async function sharedFlags(db: Db, roundId: string, accountIds: readonly string[]) {
-  if (accountIds.length === 0) return [];
+/**
+ * Questions the given members gave the round by sharing (DEC-67): those they flagged in their
+ * own sessions or, for the weekly exam, answered wrongly there; only from members who chose to
+ * share, never who.
+ */
+export async function sharedQuestions(
+  db: Db,
+  key: { roundId: string; accountIds: readonly string[] },
+  which: 'flagged' | 'wrong',
+) {
+  if (key.accountIds.length === 0) return [];
   const rows = await db
     .selectFrom('study_round_member as m')
     .innerJoin('study_item as i', 'i.owner_id', 'm.account_id')
-    .where('m.round_id', '=', roundId)
+    .where('m.round_id', '=', key.roundId)
     .where('m.share_flags', '=', true)
-    .where('m.account_id', 'in', accountIds)
-    .where('i.flagged', '=', true)
+    .where('m.account_id', 'in', key.accountIds)
+    .where((eb) =>
+      which === 'flagged'
+        ? eb('i.flagged', '=', true)
+        : eb.and([eb('i.answered_at', 'is not', null), eb('i.correct', '=', false)]),
+    )
     .where('i.question_id', 'is not', null)
     .select('i.question_id')
     .distinct()
@@ -111,6 +123,12 @@ export async function answerersConsent(db: Db, at: RoundPeriod) {
   return rows.map((r) => r.compare);
 }
 
+/** How many of the session's items were voided (D4): they are out of its total. */
+export const voidedCount =
+  sql<string>`(select count(*) from study_item v where v.session_id = s.id and v.voided_at is not null)`.as(
+    'voided',
+  );
+
 /** Each member's session of the period: finished or not, size, right answers, and consent. */
 export const periodScores = (db: Db, at: RoundPeriod) =>
   roundSessionsAt(db, at)
@@ -123,5 +141,6 @@ export const periodScores = (db: Db, at: RoundPeriod) =>
       sql<string>`(select count(*) from study_item i where i.session_id = s.id and i.correct)`.as(
         'correct',
       ),
+      voidedCount,
     ])
     .execute();

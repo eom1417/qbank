@@ -12,7 +12,7 @@ export interface Speaker {
   date(iso: string): string;
 }
 
-export type PolicyLineId = 'what' | 'who' | 'when' | 'reveal' | 'records';
+type PolicyLineId = 'what' | 'who' | 'when' | 'reveal' | 'records';
 export interface PolicyLine {
   id: PolicyLineId;
   text: string;

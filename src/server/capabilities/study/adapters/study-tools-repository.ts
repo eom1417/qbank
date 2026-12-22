@@ -13,14 +13,21 @@ export interface NewHighlight extends HighlightScope {
   field: string;
   start: number;
   end: number;
+  color: string;
 }
+
+export type HighlightChange = {
+  start?: number | undefined;
+  end?: number | undefined;
+  color?: string | undefined;
+};
 
 type ItemKey = { ownerId: string; sessionId: string; position: number };
 
 const highlightsOf = (db: Db, scope: HighlightScope) =>
   db
     .selectFrom('question_highlight')
-    .select(['id', 'field', 'start', 'end'])
+    .select(['id', 'field', 'start', 'end', 'color'])
     .where('owner_id', '=', scope.ownerId)
     .where('question_id', '=', scope.questionId)
     .where('version', '=', scope.version)
@@ -28,16 +35,31 @@ const highlightsOf = (db: Db, scope: HighlightScope) =>
     .orderBy('id')
     .execute();
 
+/** One highlight, only when it is this learner's on this question version. */
+const ownHighlight = (scope: HighlightScope, id: string) => ({
+  id,
+  owner_id: scope.ownerId,
+  question_id: scope.questionId,
+  version: scope.version,
+});
+
 /** Removes one of the learner's highlights on this question; false when there was none. */
 async function removeHighlight(db: Db, scope: HighlightScope, id: string) {
   const result = await db
     .deleteFrom('question_highlight')
-    .where('id', '=', id)
-    .where('owner_id', '=', scope.ownerId)
-    .where('question_id', '=', scope.questionId)
-    .where('version', '=', scope.version)
+    .where((eb) => eb.and(ownHighlight(scope, id)))
     .executeTakeFirst();
   return result.numDeletedRows > 0n;
+}
+
+/** Changes one of the learner's highlights on this question; false when there was none. */
+async function changeHighlight(db: Db, scope: HighlightScope, id: string, change: HighlightChange) {
+  const result = await db
+    .updateTable('question_highlight')
+    .set(Object.fromEntries(Object.entries(change).filter(([, v]) => v !== undefined)))
+    .where((eb) => eb.and(ownHighlight(scope, id)))
+    .executeTakeFirst();
+  return result.numUpdatedRows > 0n;
 }
 
 /**
@@ -66,9 +88,13 @@ export function createStudyToolsRepository(db: Db) {
           field: h.field,
           start: h.start,
           end: h.end,
+          color: h.color,
         })
+        .onConflict((c) => c.column('id').doNothing())
         .execute();
     },
+    changeHighlight: (scope: HighlightScope, id: string, change: HighlightChange) =>
+      changeHighlight(db, scope, id, change),
     removeHighlight: (scope: HighlightScope, id: string) => removeHighlight(db, scope, id),
     setEliminated: (key: ItemKey, letters: string[], chosen: string[] | null) =>
       setEliminated(db, key, letters, chosen),

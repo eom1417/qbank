@@ -28,6 +28,11 @@ describe('import share (M51)', () => {
     expect(importShare(job({ stage: 'matching', steps })).percent).toBeNull();
   });
 
+  it('stays under 100 while a full step still runs (DF-28)', () => {
+    const steps = [step('running', 12, 12)];
+    expect(importShare(job({ stage: 'verifying', steps })).percent).toBe(99);
+  });
+
   it('is whole once the import ended, whatever its outcome', () => {
     expect(importShare(job({ stage: 'needs_review' })).percent).toBe(100);
     expect(importShare(job({ stage: 'failed' })).percent).toBe(100);

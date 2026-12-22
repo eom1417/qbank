@@ -1,14 +1,24 @@
 import { z } from 'zod';
+import { ClassBreakdown } from './analytics.js';
 import { CaseView, OptionPictures } from './pictures.js';
 import { AiTarget } from './providers.js';
 import { QuestionOption, SavedStudyNote } from './questions.js';
 
 const Ids = z.array(z.uuid()).max(200);
 
+/** Most banks one scope covers: a whole library (the browser's bound too). */
+export const SCOPE_BANKS_MAX = 200;
+
+const Year = z.number().int().min(1900).max(2100);
+
 /** Where a session draws from (FR-12-001, FR-03-006); lists left out mean "all of them". */
 export const StudyScope = z
   .object({
-    bankIds: z.array(z.uuid()).min(1).max(20),
+    bankIds: z.array(z.uuid()).min(1).max(SCOPE_BANKS_MAX),
+    /** D8: the books' edition years, any of them; null stands for books of no known year. */
+    editionYears: z.array(Year.nullable()).max(50).optional(),
+    /** D8: the year the question was set in an exam, any of them (only questions that have one). */
+    examYears: z.array(Year).max(50).optional(),
     chapterIds: Ids.optional(),
     topicIds: Ids.optional(),
     sourceIds: Ids.optional(),
@@ -28,6 +38,8 @@ export const StudyScope = z
     untaggedOnly: z.boolean().optional(),
     flaggedOnly: z.boolean().optional(),
     favoritesOnly: z.boolean().optional(),
+    /** Exactly these questions of the banks (BE-14): "Study selected", "Study this question". */
+    questionIds: Ids.optional(),
   })
   .strict();
 export type StudyScope = z.infer<typeof StudyScope>;
@@ -59,33 +71,8 @@ export const PreviewResponse = z
   .strict();
 export type PreviewResponse = z.infer<typeof PreviewResponse>;
 
-/**
- * What the chosen banks and sources hold to filter by (M42): each tag's number of studiable
- * questions there, and how many have no tag; tags elsewhere are not offered.
- */
-export const FacetsRequest = z.object({ scope: StudyScope }).strict();
-export const FacetsResponse = z
-  .object({
-    tags: z.array(
-      z
-        .object({
-          id: z.uuid(),
-          name: z.string(),
-          questions: z.number().int(),
-          /** M50: system, main category or subtopic; null outside the hierarchy (a topic). */
-          kind: z.enum(['system', 'category', 'subtopic']).nullable(),
-          /** M50: the tags it sits under (a subtopic may sit under several categories). */
-          parentIds: z.array(z.uuid()),
-        })
-        .strict(),
-    ),
-    untagged: z.number().int(),
-  })
-  .strict();
-export type FacetsResponse = z.infer<typeof FacetsResponse>;
-
 /** Where a studied question comes from (M42): the book, its year, the page and the number. */
-export const Provenance = z
+const Provenance = z
   .object({
     source: z.string(),
     year: z.number().int().nullable(),
@@ -93,7 +80,7 @@ export const Provenance = z
     number: z.number().int(),
   })
   .strict();
-export type Provenance = z.infer<typeof Provenance>;
+type Provenance = z.infer<typeof Provenance>;
 
 /**
  * An exam's timing, shown with its rules before starting (FR-13-002…005): none, a total time,
@@ -135,6 +122,8 @@ export const SessionResponse = z
     id: z.uuid(),
     mode: z.enum(['tutor', 'exam']),
     kind: z.enum(['random', 'new', 'wrong', 'due', 'flagged', 'retry', 'weak', 'smart_mix']),
+    /** The present names of the banks it is over, for its title; none for a retry session. */
+    bankNames: z.array(z.string()),
     /** A Smart Mix session's real composition, never the requested shares (FR-14-002). */
     mix: z
       .object({ new: z.number().int(), weak: z.number().int(), due: z.number().int() })
@@ -197,6 +186,8 @@ export const ItemResponse = z
     changeable: z.boolean(),
     /** Options the learner struck out on this item, by letter (STU-05). */
     eliminated: z.array(z.string()),
+    /** D4: the question was withdrawn while the session was unfinished; it does not count. */
+    voided: z.boolean().optional(),
   })
   .strict();
 export type ItemResponse = z.infer<typeof ItemResponse>;
@@ -214,6 +205,26 @@ export const AnswerRequest = z
 export const PositionRequest = z.object({ position: z.number().int().min(0) }).strict();
 
 /** The end of a session (FR-12-010, UI-15): every rate says what it is out of. */
+/**
+ * One question of the result (S-14): the learner's own answer always; its outcome once the
+ * session may show it (an open exam shows none), the key and printed number only where the
+ * solution may be seen (FR-13-006, FR-12-003).
+ */
+export const SummaryItem = z
+  .object({
+    position: z.number().int(),
+    outcome: z.enum(['correct', 'incorrect', 'unanswered']).nullable(),
+    chosen: z.array(z.string()),
+    answers: z.array(z.string()).nullable(),
+    printed: z.number().int().nullable(),
+    flagged: z.boolean(),
+    seconds: z.number().int().nullable(),
+    /** D4: withdrawn while unfinished; left out of the total and the skipped count. */
+    voided: z.boolean().optional(),
+  })
+  .strict();
+export type SummaryItem = z.infer<typeof SummaryItem>;
+
 export const SummaryResponse = z
   .object({
     total: z.number().int(),
@@ -232,6 +243,9 @@ export const SummaryResponse = z
         .strict(),
     ),
     wrongItems: z.array(z.object({ position: z.number().int(), excerpt: z.string() }).strict()),
+    items: z.array(SummaryItem),
+    /** This session by system and category, as Insights groups; none while an exam is open. */
+    ...ClassBreakdown.shape,
   })
   .strict();
 export type SummaryResponse = z.infer<typeof SummaryResponse>;

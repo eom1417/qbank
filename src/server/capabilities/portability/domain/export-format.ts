@@ -47,6 +47,8 @@ const ExportQuestion = z
       .strict()
       .nullable()
       .default(null),
+    /** D8: the exam year, apart from the book's edition year; absent in older files. */
+    examYear: z.number().int().min(1900).max(2100).nullable().default(null),
     chapterId: Id.nullable(),
     topicId: Id.nullable(),
     status: z.enum(['detected', 'needs_review', 'eligible', 'excluded']),

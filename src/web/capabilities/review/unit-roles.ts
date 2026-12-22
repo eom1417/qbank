@@ -1,7 +1,8 @@
 import type { MessageKey } from '../../platform/i18n/i18n.js';
 
 // M34 P6 (Q26): how the review editor draws and names a unit's role. Colours are the design
-// system's semantic tokens; a picture is drawn dashed, another question's unit dotted.
+// system's semantic tokens (the new experience's, with the classic ones as fallback); a picture
+// is drawn dashed, another question's unit dotted.
 
 export type RoleGroup = 'stem' | 'option' | 'explanation' | 'case' | 'filler' | 'dropped' | 'other';
 
@@ -16,13 +17,13 @@ export const ROLE_GROUPS: readonly RoleGroup[] = [
 ];
 
 const COLOURS: Readonly<Record<RoleGroup, string>> = {
-  stem: 'var(--color-accent)',
-  option: 'var(--color-success)',
-  explanation: 'var(--color-warning)',
-  case: 'var(--color-focus)',
-  filler: 'var(--color-border-strong)',
-  dropped: 'var(--color-danger)',
-  other: 'var(--color-text-muted)',
+  stem: 'var(--x-accent, var(--color-accent))',
+  option: 'var(--x-correct, var(--color-success))',
+  explanation: 'var(--x-flag, var(--color-warning))',
+  case: 'var(--x-info, var(--color-focus))',
+  filler: 'var(--x-line-strong, var(--color-border-strong))',
+  dropped: 'var(--x-danger, var(--color-danger))',
+  other: 'var(--x-ink-2, var(--color-text-muted))',
 };
 
 /** The colour group of a role (a picture's role is coloured like the part it is placed in). */

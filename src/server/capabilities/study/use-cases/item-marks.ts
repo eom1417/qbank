@@ -8,7 +8,7 @@ type ItemRef = { sessionId: string; position: number };
 type ReportKind = 'ambiguous' | 'image_missing' | 'wrong_key' | 'other';
 
 /** The item's question, reached through a session the actor may still open (owner or learner). */
-async function questionOf(deps: StudyDeps, actor: Actor, ref: ItemRef) {
+export async function questionOf(deps: StudyDeps, actor: Actor, ref: ItemRef) {
   const { session, item } = await itemAt(deps, actor, ref.sessionId, ref.position);
   if (!item.question_id) throw notFound();
   return { session, questionId: item.question_id };

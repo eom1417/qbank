@@ -1,0 +1,56 @@
+.x-steps {
+  display: grid;
+  gap: var(--x-s-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--x-t-label);
+}
+.x-steps--compact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--x-s-1) var(--x-s-4);
+}
+.x-step {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--x-s-2);
+  padding-block: var(--x-s-1);
+  color: var(--x-ink-3);
+}
+.x-steps--compact .x-step {
+  display: inline-flex;
+}
+.x-step-detail {
+  grid-column: 2;
+  color: var(--x-ink-3);
+  font-size: var(--x-t-caption);
+}
+.x-step[data-state='done'] {
+  color: var(--x-ink-2);
+}
+.x-step[data-state='done'] .x-step-icon {
+  color: var(--x-correct);
+}
+.x-step[data-state='now'] {
+  color: var(--x-accent-ink);
+  font-weight: var(--x-w-strong);
+}
+.x-step[data-state='now'] .x-step-icon {
+  animation: x-spin var(--x-spin) linear infinite;
+}
+.x-step[data-state='failed'] {
+  color: var(--x-danger);
+  font-weight: var(--x-w-medium);
+}
+@keyframes x-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .x-step[data-state='now'] .x-step-icon {
+    animation: none;
+  }
+}

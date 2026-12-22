@@ -25,3 +25,16 @@ export async function invitedLearner(
   const { id: inviteId, code } = sent.json() as { id: string; code: string };
   return { owner, bankId, ids, learner, inviteId, code };
 }
+
+/** A new registered learner who accepted the owner's invitation to these banks (and years). */
+export async function acceptedLearner(
+  app: Parameters<typeof registeredBrowser>[0],
+  owner: Browser,
+  invite: { bankIds: string[]; years?: number[] },
+) {
+  const { browser: learner, payload } = await registeredBrowser(app);
+  const sent = await owner.post('/api/study/invites', { email: payload.email, ...invite });
+  const { id, code } = sent.json() as { id: string; code: string };
+  await acceptInvite(learner, id, code);
+  return { learner, inviteId: id };
+}

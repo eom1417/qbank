@@ -6,6 +6,8 @@ import {
   RoundChoices,
   RoundListResponse,
   type RoundKind,
+  WeeklyExamCompareResponse,
+  WeeklyExamHistoryResponse,
   WeeklyReviewResponse,
 } from '../../../contracts/study-rounds.js';
 import { apiRequest } from '../../platform/api/client.js';
@@ -45,3 +47,10 @@ export const updateRoundChoices = (id: string, choices: Partial<RoundChoices>) =
 
 export const fetchMonthlyCompare = (id: string) =>
   apiRequest('GET', `/api/study/rounds/${id}/monthly/compare`, MonthlyCompareResponse);
+
+/** The member's own weekly exams, and this week's comparison when shared (DEC-67). */
+export const fetchWeeklyExamHistory = (id: string) =>
+  apiRequest('GET', `/api/study/rounds/${id}/weekly-exam`, WeeklyExamHistoryResponse);
+
+export const fetchWeeklyExamCompare = (id: string) =>
+  apiRequest('GET', `/api/study/rounds/${id}/weekly-exam/compare`, WeeklyExamCompareResponse);

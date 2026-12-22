@@ -1,0 +1,72 @@
+/* Search box */
+.x-search {
+  position: relative;
+  display: block;
+}
+.x-search-icon {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: var(--x-s-3);
+  color: var(--x-ink-3);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.x-search-input {
+  padding-inline-start: calc(var(--x-s-3) * 2 + var(--x-icon));
+}
+
+/* File drop zone */
+.x-drop {
+  display: grid;
+  justify-items: center;
+  gap: var(--x-s-2);
+  padding: var(--x-s-8) var(--x-s-6);
+  border: var(--x-line-2) dashed var(--x-line-default);
+  border-radius: var(--x-r-l);
+  background: var(--x-surface);
+  text-align: center;
+  transition:
+    border-color var(--x-quick) var(--x-ease),
+    background var(--x-quick) var(--x-ease);
+}
+.x-drop--over {
+  border-color: var(--x-accent);
+  background: var(--x-accent-soft);
+}
+.x-drop-icon {
+  inline-size: var(--x-icon-l);
+  block-size: var(--x-icon-l);
+  color: var(--x-ink-3);
+}
+.x-drop-title {
+  margin: 0;
+  font-weight: var(--x-w-strong);
+}
+.x-drop-hint {
+  margin: 0 0 var(--x-s-2);
+  color: var(--x-ink-3);
+  font-size: var(--x-t-label);
+}
+
+/* Labelled fields */
+.x-field {
+  display: grid;
+  gap: var(--x-s-1);
+  inline-size: 100%;
+  max-inline-size: var(--x-w-form);
+}
+.x-field-hint {
+  color: var(--x-ink-3);
+  font-size: var(--x-t-label);
+}
+.x-field-error {
+  color: var(--x-danger);
+  font-size: var(--x-t-label);
+  font-weight: var(--x-w-medium);
+}
+.x-input[aria-invalid='true'] {
+  border-color: var(--x-danger);
+}
+.x-select {
+  appearance: auto;
+}

@@ -1,0 +1,134 @@
+/* Reading typography for source content: question, case, options and explanation. */
+.x-content {
+  font-size: var(--x-read);
+  line-height: var(--x-read-lh);
+  color: var(--x-ink);
+  overflow-wrap: break-word;
+  hyphens: manual;
+}
+.x-content > * + * {
+  margin-block-start: var(--x-para);
+}
+.x-content--inline > * + * {
+  margin-block-start: calc(var(--x-para) * 0.6);
+}
+.x-content strong {
+  font-weight: var(--x-w-strong);
+}
+.x-content :where(sup, sub) {
+  font-size: var(--x-sup);
+  line-height: 0;
+}
+.x-h {
+  font-size: calc(var(--x-read) * 0.94);
+  font-weight: var(--x-w-strong);
+  line-height: var(--x-lh-tight);
+  margin-block-start: calc(var(--x-para) * 1.6);
+}
+.x-list {
+  padding-inline-start: var(--x-list-indent);
+}
+.x-list li + li {
+  margin-block-start: calc(var(--x-para) * 0.4);
+}
+
+/* Medical tables: real cells, numbers aligned, own horizontal scroll when wider than text. */
+.x-table-wrap {
+  margin-block: calc(var(--x-para) * 1.2);
+}
+.x-table-caption {
+  margin-block-end: var(--x-s-2);
+  color: var(--x-ink-2);
+  font-size: var(--x-t-label);
+  font-weight: var(--x-w-strong);
+}
+.x-table-scroll {
+  overflow-x: auto;
+  border: var(--x-line) solid var(--x-line-subtle);
+  border-radius: var(--x-r);
+  background:
+    linear-gradient(to right, var(--x-surface), var(--x-surface)) local,
+    linear-gradient(to left, var(--x-surface), var(--x-surface)) local right,
+    linear-gradient(to right, var(--x-press), transparent) scroll,
+    linear-gradient(to left, var(--x-press), transparent) scroll right;
+  background-repeat: no-repeat;
+  background-size:
+    var(--x-s-6) 100%,
+    var(--x-s-6) 100%,
+    var(--x-s-3) 100%,
+    var(--x-s-3) 100%;
+  background-color: var(--x-surface);
+}
+.x-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--x-read-table);
+  line-height: var(--x-lh-ui);
+  font-variant-numeric: tabular-nums;
+}
+.x-table th,
+.x-table td {
+  padding: var(--x-s-2) var(--x-s-3);
+  text-align: start;
+  vertical-align: top;
+}
+.x-table th {
+  background: var(--x-sunken);
+  color: var(--x-ink-2);
+  font-size: var(--x-t-label);
+  font-weight: var(--x-w-strong);
+  white-space: nowrap;
+}
+.x-table td {
+  border-block-start: var(--x-line) solid var(--x-line-subtle);
+}
+.x-table .x-num {
+  text-align: end;
+  white-space: nowrap;
+}
+
+/* Figures */
+.x-figure {
+  margin-block: calc(var(--x-para) * 1.2);
+}
+.x-figure-open {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  padding: 0;
+  border: var(--x-line) solid var(--x-line-subtle);
+  border-radius: var(--x-r);
+  background: var(--x-sunken);
+  cursor: zoom-in;
+  overflow: hidden;
+}
+.x-figure-img {
+  display: block;
+  inline-size: 100%;
+  max-block-size: var(--x-figure-max);
+  object-fit: contain;
+}
+.x-figure-zoom {
+  position: absolute;
+  inset-block-end: var(--x-s-2);
+  inset-inline-end: var(--x-s-2);
+  display: grid;
+  place-items: center;
+  inline-size: var(--x-h-compact);
+  block-size: var(--x-h-compact);
+  border-radius: var(--x-r);
+  background: var(--x-overlay);
+  color: var(--x-ink-2);
+  box-shadow: var(--x-shadow-pop);
+  opacity: 0.92;
+}
+.x-figure-caption {
+  margin-block-start: var(--x-s-2);
+  color: var(--x-ink-2);
+  font-size: var(--x-t-label);
+  line-height: var(--x-lh-ui);
+}
+.x-figure-label {
+  color: var(--x-ink);
+  font-weight: var(--x-w-strong);
+}

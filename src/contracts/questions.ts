@@ -112,6 +112,8 @@ export const QuestionResponse = z
       .strict(),
     /** Newer information, kept apart from the book's answer (FR-24-002). */
     updateNote: z.string().nullable(),
+    /** D8: the year it was set in an exam, apart from its book's edition year; null when unknown. */
+    examYear: z.number().int().nullable(),
     /** The file's own answer, when the AI triage overturned it (DEC-16). */
     fileAnswer: z.string().nullable(),
     /** The triage's deciding reason (DEC-33). */
@@ -151,6 +153,28 @@ export type QuestionResponse = z.infer<typeof QuestionResponse>;
 const OptionLetter = z.string().regex(/^[A-J]$/);
 
 /**
+ * Review reasons the owner settles by checking the question against its page (BE-18). Reasons
+ * about what the answer is are settled only by choosing the answer or approving.
+ */
+export const PageCheckedReason = z.enum([
+  'media_not_kept',
+  'media_uncertain',
+  'media_low_quality',
+  'picture_unreadable',
+  'picture_place_unsure',
+  'numbering_gap',
+  'unread_question_text',
+  'detection_doubt',
+  'single_signal',
+  'garbled_text',
+  'ocr_page',
+  'ai_read',
+  'unreadable_page',
+  'restored',
+]);
+export type PageCheckedReason = z.infer<typeof PageCheckedReason>;
+
+/**
  * The owner's edit of a question (FR-09-003, UI-11). Only the fields sent change. The version
  * the editor started from must still be current, so two tabs never overwrite each other.
  */
@@ -173,10 +197,14 @@ export const EditQuestionRequest = z
     chapterId: z.uuid().nullable().optional(),
     topicId: z.uuid().nullable().optional(),
     tagIds: z.array(z.uuid()).max(50).optional(),
+    /** D8: the exam year, apart from the book's edition year; null clears it. */
+    examYear: z.number().int().min(1900).max(2100).nullable().optional(),
     /** 1 (easy) to 5 (hard), set by the owner; null clears it (FR-11-005). */
     difficulty: z.number().int().min(1).max(5).nullable().optional(),
     /** The change applies the user's AI fix suggestion (FR-01-009: the history says so). */
     fromAiSuggestion: z.boolean().optional(),
+    /** Reasons the owner checked against the page and settles in this version (BE-18). */
+    resolveReasons: z.array(PageCheckedReason).max(20).optional(),
   })
   .strict();
 export type EditQuestionRequest = z.infer<typeof EditQuestionRequest>;

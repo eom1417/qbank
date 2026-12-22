@@ -1,0 +1,129 @@
+/* Session bar */
+.x-bar {
+  position: relative;
+  z-index: var(--x-layer-sticky);
+  background: var(--x-surface);
+  border-block-end: var(--x-line) solid var(--x-line-subtle);
+  padding-block-start: env(safe-area-inset-top);
+}
+.x-bar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--x-s-2);
+  min-block-size: var(--x-h-bar);
+  padding-inline: var(--x-s-2) var(--x-s-3);
+}
+.x-bar-start,
+.x-bar-end,
+.x-bar-group,
+.x-bar-where {
+  display: flex;
+  align-items: center;
+  gap: var(--x-s-1);
+  min-inline-size: 0;
+}
+.x-bar-where {
+  gap: var(--x-s-3);
+  padding-inline-start: var(--x-s-1);
+}
+.x-bar-pos {
+  color: var(--x-ink);
+  font-size: var(--x-t-label);
+  font-weight: var(--x-w-medium);
+  white-space: nowrap;
+}
+.x-bar-pos-long {
+  display: var(--x-pos-long);
+}
+.x-bar-pos-short {
+  display: var(--x-pos-short);
+}
+.x-bar-sep {
+  inline-size: var(--x-line);
+  block-size: var(--x-s-6);
+  margin-inline: var(--x-s-1);
+  background: var(--x-line-subtle);
+}
+[data-x-layout='phone'] .x-bar-sep {
+  display: none;
+}
+.x-bar-save {
+  color: var(--x-ink-3);
+  font-size: var(--x-t-caption);
+  white-space: nowrap;
+}
+.x-bar-progress {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: calc(var(--x-line) * -1);
+  block-size: var(--x-progress);
+}
+.x-bar-progress > span {
+  display: block;
+  block-size: 100%;
+  background: var(--x-accent);
+  transition: inline-size var(--x-panel) var(--x-ease);
+}
+.x-has-note::before {
+  content: '';
+  position: absolute;
+  inset-block-end: var(--x-s-2);
+  inset-inline-end: var(--x-s-2);
+  inline-size: var(--x-dot);
+  block-size: var(--x-dot);
+  border-radius: var(--x-r-pill);
+  background: var(--x-accent);
+}
+
+/* Timer */
+.x-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--x-s-1);
+  min-block-size: var(--x-h-compact);
+  padding-inline: var(--x-s-2);
+  border-radius: var(--x-r);
+  color: var(--x-ink-2);
+  font-size: var(--x-t-label);
+  font-weight: var(--x-w-medium);
+}
+.x-timer[data-low] {
+  background: var(--x-warning-soft);
+  color: var(--x-warning);
+}
+
+/* Action bar */
+.x-action {
+  z-index: var(--x-layer-sticky);
+  border-block-start: var(--x-line) solid var(--x-line-subtle);
+  background: var(--x-surface);
+  padding-block-end: env(safe-area-inset-bottom);
+}
+.x-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--x-s-3);
+  inline-size: min(100%, calc(var(--x-measure) + var(--x-s-16)));
+  min-block-size: var(--x-h-actionbar);
+  margin-inline: auto;
+  padding-inline: var(--x-page-pad);
+}
+.x-action-primary {
+  min-inline-size: calc(var(--x-h-study) * 4);
+}
+[data-x-layout='phone'] .x-action-primary {
+  flex: 1;
+}
+[data-x-layout='phone'] .x-action-side {
+  min-inline-size: var(--x-h-study);
+  padding-inline: 0;
+}
+/* Kept in the layout (no jump) but hidden when it would repeat the primary Next. */
+.x-action-side--echo {
+  visibility: hidden;
+}
+[dir='rtl'] .x-dir-icon > .x-icon:first-child {
+  transform: scaleX(-1);
+}

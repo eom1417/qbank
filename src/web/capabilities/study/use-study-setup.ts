@@ -7,18 +7,21 @@ import type {
 } from '../../../contracts/study.js';
 
 import { previewStudy } from './api.js';
-import { branchesOf, useScopeChoices } from './use-scope-choices.js';
-import type { TimingKind } from './ExamOptions.js';
+import { NO_BANK_PICKS, studiedBanks, toggleBank } from './bank-picks.js';
+import { useStudyBanks } from './use-study-libraries.js';
+import { useScopeChoices, type ScopeOptions } from './use-scope-choices.js';
+import type { TimingKind } from './exam-timing.js';
 import { useSession } from '../identity/session.js';
 
 /** Smart Mix's announced default (FR-14-001, DEC-10 assumed). */
-export const DEFAULT_SHARES: MixShares = { new: 50, weak: 30, due: 20 };
+const DEFAULT_SHARES: MixShares = { new: 50, weak: 30, due: 20 };
 
 /** The live count of questions ready in a choice, and Smart Mix's groups (FR-03-006). */
-function usePreview(scope: StudyScope | null, kind: StudyKind) {
+function usePreview(scope: StudyScope | null, kind: StudyKind, waiting: boolean) {
   const [groups, setGroups] = useState<PreviewResponse['groups'] | null>(null);
   const [available, setAvailable] = useState<number | null>(null);
   useEffect(() => {
+    if (waiting) return;
     let active = true;
     if (scope === null) setAvailable(0);
     else if (scope.bankIds.length > 0)
@@ -33,37 +36,33 @@ function usePreview(scope: StudyScope | null, kind: StudyKind) {
     return () => {
       active = false;
     };
-  }, [scope, kind]);
+  }, [scope, kind, waiting]);
   return { available: scope === null || scope.bankIds.length > 0 ? available : null, groups };
 }
 
-/** The scope from the chosen banks, books, years, systems, categories, topics, favourites. */
-function useStudyScope(bankIds: readonly string[], favoritesOnly: boolean) {
-  const choices = useScopeChoices(bankIds);
-  const { place, systemTagIds, tagIds, untaggedOnly, categoryIds, subtopicIds } = choices;
-  const categories = useMemo(
-    () => branchesOf(categoryIds, subtopicIds),
-    [categoryIds, subtopicIds],
+/**
+ * The scope from the chosen banks and the server-owned picks (FLT-01): books, edition and exam
+ * years, systems, categories, topics, favourites; the facets follow the session kind (DF-23).
+ */
+export function useStudyScope(bankIds: readonly string[], options: ScopeOptions = {}) {
+  const choices = useScopeChoices(bankIds, options);
+  return { choices, scope: choices.scope };
+}
+
+/** The banks to choose from, the ticked ones, and the ones studied (all when none is ticked). */
+function useBankChoice(initialBank: string | null) {
+  const { banks, loading } = useStudyBanks();
+  const [picks, setPicks] = useState(() =>
+    initialBank ? { ticked: [initialBank], removed: [] } : NO_BANK_PICKS,
   );
-  // No place: the chosen years match no chosen book, so nothing is studied (never all books).
-  const scope = useMemo<StudyScope | null>(
-    () =>
-      place && {
-        ...place,
-        ...(systemTagIds.length > 0 ? { systemTagIds } : {}),
-        ...(tagIds.length > 0 ? { tagIds } : {}),
-        ...(categories.length > 0 ? { categories } : {}),
-        ...(untaggedOnly ? { untaggedOnly } : {}),
-        ...(favoritesOnly ? { favoritesOnly } : {}),
-      },
-    [place, systemTagIds, tagIds, categories, untaggedOnly, favoritesOnly],
-  );
-  return { choices, scope };
+  const studied = useMemo(() => studiedBanks(banks, picks.ticked), [banks, picks.ticked]);
+  const toggle = (id: string) => setPicks((now) => toggleBank(banks, now, id));
+  return { banks, loading, ticked: picks.ticked, removed: picks.removed, studied, toggle };
 }
 
 /** The setup's choices and the live count of questions ready in them (FR-03-006, UI-13). */
 export function useStudySetup(initialBank: string | null) {
-  const [bankIds, setBankIds] = useState<string[]>(initialBank ? [initialBank] : []);
+  const bankChoice = useBankChoice(initialBank);
   const [kind, setKind] = useState<StudyKind>('random');
   // The owner's default session size (Settings → study preferences, FR-02-005, UI-25).
   const { state: session } = useSession();
@@ -72,17 +71,13 @@ export function useStudySetup(initialBank: string | null) {
   const [size, setSize] = useState(preferred);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [mode, setMode] = useState<'tutor' | 'exam'>('tutor');
-  const [timing, setTiming] = useState<TimingKind>('none');
+  const [timing, setTiming] = useState<TimingKind>('total');
   const [amount, setAmount] = useState(30);
   const [shares, setShares] = useState<MixShares>(DEFAULT_SHARES);
-  const { choices, scope } = useStudyScope(bankIds, favoritesOnly);
-  const { available, groups } = usePreview(scope, kind);
-  const toggleBank = (id: string) =>
-    setBankIds((all) => (all.includes(id) ? all.filter((b) => b !== id) : [...all, id]));
+  const { choices, scope } = useStudyScope(bankChoice.studied, { kind, favoritesOnly });
+  const { available, groups } = usePreview(scope, kind, bankChoice.loading);
   return {
-    bankIds,
-    toggleBank,
-    clearBanks: () => setBankIds([]),
+    bankChoice,
     kind,
     setKind,
     size,

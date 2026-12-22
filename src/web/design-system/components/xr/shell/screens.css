@@ -1,0 +1,286 @@
+/* Screen-level layouts shared by the XR screens: toolbars, notes, import stages, cards, forms.
+   Moved unchanged from the accepted prototype (tokens only). */
+/* Screen layout helpers */
+.x-actions,
+.x-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--x-s-3);
+  padding-block: var(--x-s-4);
+}
+.x-toolbar {
+  max-inline-size: var(--x-w-page);
+  margin: 0 auto var(--x-s-6);
+  padding-block: 0;
+}
+.x-toolbar .x-search {
+  flex: 1;
+  min-inline-size: var(--x-w-popover);
+}
+.x-note {
+  display: flex;
+  align-items: center;
+  gap: var(--x-s-2);
+  max-inline-size: var(--x-w-page);
+  margin: var(--x-s-4) auto 0;
+  color: var(--x-ink-3);
+  font-size: var(--x-t-label);
+}
+/* Import stage timeline */
+.x-stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--x-s-2) var(--x-s-6);
+  margin: var(--x-s-6) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--x-t-label);
+}
+.x-stage {
+  display: flex;
+  align-items: center;
+  gap: var(--x-s-2);
+  color: var(--x-ink-3);
+}
+.x-stage[data-state='done'] {
+  color: var(--x-ink-2);
+}
+.x-stage[data-state='now'] {
+  color: var(--x-accent-ink);
+  font-weight: var(--x-w-strong);
+}
+.x-stage-dot {
+  inline-size: var(--x-dot);
+  block-size: var(--x-dot);
+  border-radius: var(--x-r-pill);
+  background: currentColor;
+}
+/* Screen-level layout for the completed prototype screens. Tokens only. */
+.x-callout-line {
+  max-inline-size: var(--x-w-page);
+  margin: 0 auto var(--x-s-4);
+}
+.x-toolbar--plain {
+  margin: 0;
+  padding-block: var(--x-s-2);
+}
+.x-screen-reading {
+  max-inline-size: var(--x-measure);
+}
+.x-side {
+  display: grid;
+  align-content: start;
+  gap: var(--x-s-4);
+}
+
+[data-x-layout='phone'] .x-bulk {
+  inset-block-end: calc(var(--x-h-tabbar) + env(safe-area-inset-bottom));
+}
+
+/* Filters, bulk actions and table cells */
+.x-filters {
+  display: grid;
+  gap: var(--x-s-3);
+  padding-block: var(--x-s-2);
+}
+.x-filter-row,
+.x-bulk,
+.x-cell-actions,
+.x-chiplist,
+.x-marks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--x-s-2);
+}
+.x-filter-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--x-w-stat), 1fr));
+  gap: var(--x-s-3);
+  align-items: end;
+}
+.x-filter-row > .x-seg {
+  justify-self: start;
+}
+.x-bulk {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: var(--x-layer-sticky);
+  padding: var(--x-s-3);
+  border: var(--x-line) solid var(--x-line-default);
+  border-radius: var(--x-r-l);
+  background: var(--x-raised);
+  box-shadow: var(--x-shadow-pop);
+}
+.x-cell-title {
+  display: block;
+  font-weight: var(--x-w-medium);
+}
+.x-excerpt {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--x-ink-2);
+}
+
+/* Sharing: one-time codes and link policies */
+.x-code {
+  margin: 0;
+  padding: var(--x-s-3);
+  overflow-wrap: anywhere;
+  border-radius: var(--x-r);
+  background: var(--x-sunken);
+  font-size: var(--x-t-body);
+  font-weight: var(--x-w-strong);
+  letter-spacing: var(--x-letter);
+}
+.x-policy {
+  display: grid;
+  gap: var(--x-s-1);
+  margin: 0;
+  padding-inline-start: var(--x-list-indent);
+}
+
+/* Question editor */
+.x-screen-page {
+  margin: 0;
+}
+.x-screen-page img {
+  display: block;
+  inline-size: 100%;
+  border: var(--x-line) solid var(--x-line-subtle);
+  border-radius: var(--x-r);
+  background: var(--x-media-canvas);
+}
+.x-pair {
+  display: flex;
+  align-items: end;
+  gap: var(--x-s-2);
+  inline-size: 100%;
+}
+.x-pair > :first-child {
+  flex: 1;
+}
+.x-issues {
+  display: grid;
+  gap: var(--x-s-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.x-issue {
+  display: grid;
+  justify-items: start;
+  gap: var(--x-s-2);
+  padding: var(--x-s-3);
+  border: var(--x-line) solid var(--x-line-subtle);
+  border-radius: var(--x-r);
+  background: var(--x-surface);
+}
+.x-issue p {
+  margin: 0;
+}
+.x-diff {
+  margin: 0;
+  line-height: var(--x-read-lh);
+}
+.x-diff-word[data-kind='added'] {
+  background: var(--x-correct-soft);
+  text-decoration: underline;
+}
+.x-diff-word[data-kind='removed'] {
+  background: var(--x-incorrect-soft);
+  text-decoration: line-through;
+}
+
+/* Whole-page states (not found, offline, signed out…) */
+.x-state {
+  display: grid;
+  place-items: center;
+  min-block-size: 100dvh;
+  padding: var(--x-page-pad);
+}
+
+/* Share-link pages: no account, no app shell */
+.x-take {
+  display: grid;
+  justify-items: start;
+  gap: var(--x-s-4);
+  max-inline-size: var(--x-w-form);
+  margin-inline: auto;
+  padding: var(--x-page-pad);
+}
+
+/* Long segmented choices scroll inside narrow forms instead of widening the page */
+.x-filter-row .x-seg {
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+
+/* Blocks placed straight on a page share the page column and keep a gap to the next one */
+.x-shell-main > :is(.x-callout, .x-stats, .x-filters, .x-filter-row, .x-actions) {
+  max-inline-size: var(--x-w-page);
+  margin: 0 auto var(--x-s-6);
+}
+.x-shell-main > :is(.x-hint, .x-bulk, .x-table-wrap) {
+  max-inline-size: var(--x-w-page);
+  margin-inline: auto;
+}
+.x-screen-progress {
+  display: grid;
+  gap: var(--x-s-1);
+  min-inline-size: var(--x-thumb);
+}
+
+/* Duplicate pairs: equal columns, one under the other on phones */
+.x-compare {
+  display: grid;
+  gap: var(--x-s-6);
+  padding-block: var(--x-s-4);
+}
+:not([data-x-layout='phone']) > body .x-compare {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.x-diff mark {
+  background: var(--x-warning-soft);
+  color: var(--x-ink);
+}
+.x-diff mark[data-strong] {
+  font-weight: var(--x-w-strong);
+  text-decoration: underline;
+}
+
+/* Public pages: one editorial column, and a narrow form for signing in */
+.x-landing,
+.x-auth {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: var(--x-s-4);
+  max-inline-size: var(--x-measure);
+  margin-inline: auto;
+  padding: var(--x-s-8) var(--x-page-pad);
+}
+.x-auth {
+  max-inline-size: var(--x-w-dialog-s);
+}
+.x-auth > .x-form,
+.x-auth > .x-reading {
+  inline-size: 100%;
+}
+.x-headline {
+  margin: 0;
+  font-size: var(--x-t-display);
+  font-weight: var(--x-w-strong);
+  line-height: var(--x-lh-tight);
+}
+.x-sample {
+  inline-size: 100%;
+  padding: var(--x-s-4);
+  border: var(--x-line) solid var(--x-line-subtle);
+  border-radius: var(--x-r-l);
+  background: var(--x-surface);
+  box-sizing: border-box;
+}

@@ -1,7 +1,7 @@
 import type { SharePolicy } from '../../../contracts/sharing.js';
 
 /** The value `null` takes in a select, where every value is text. */
-export const NONE = 'none';
+const NONE = 'none';
 
 /** A select's text back to its number, or null for "none". */
 export const numberOrNull = (value: string): number | null =>
@@ -50,4 +50,18 @@ export function withAccess(
   const askId = policy.audience.access === 'key' ? false : policy.audience.askId;
   const audience = access === 'code' ? { access, code, askId } : { access, askId };
   return { ...policy, audience };
+}
+
+/** A numeric rule's choices for a select (the current value kept), and its selected text. */
+export function numberChoices(
+  options: readonly (number | null)[],
+  value: number | null,
+  noneLabel: string,
+  format: (n: number) => string = String,
+) {
+  const choices = withCurrent(options, value).map((n) => ({
+    value: n === null ? NONE : String(n),
+    label: n === null ? noneLabel : format(n),
+  }));
+  return { choices, selected: value === null ? NONE : String(value) };
 }

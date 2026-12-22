@@ -21,11 +21,14 @@ export type Decision = 'approve' | 'defer' | 'exclude' | 'restore';
 export const fetchQueue = (bankId: string) =>
   apiRequest('GET', `/api/banks/${bankId}/review`, ReviewQueueResponse);
 
-export const approveSafe = (bankId: string) =>
-  apiRequest('POST', `/api/banks/${bankId}/review/approve-safe`, BulkApproveResponse, {});
-
 export const decide = (id: string, decision: Decision) =>
   apiRequest('POST', `/api/questions/${id}/${decision}`, QuestionResponse, {});
+
+/** Safe bulk approval (FR-09-006): the server takes only the complete, trusted ones of these. */
+export const approveSafe = (bankId: string, questionIds: string[]) =>
+  apiRequest('POST', `/api/banks/${bankId}/review/approve-safe`, BulkApproveResponse, {
+    questionIds,
+  });
 
 /** The bank's topic cards (DEC-34). */
 export const fetchTopicCards = (bankId: string) =>
@@ -63,3 +66,7 @@ export const resolveReport = (reportId: string) =>
 
 export const suggestFix = (id: string, target: AiTarget) =>
   apiRequest('POST', `/api/questions/${id}/fix-suggestion`, FixSuggestionResponse, target);
+
+/** The owner accepts the AI's suggested answer; it keeps its AI badge (DEC-03). */
+export const acceptAiAnswer = (id: string) =>
+  apiRequest('POST', `/api/questions/${id}/accept-ai-answer`, QuestionResponse, {});
