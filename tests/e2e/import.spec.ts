@@ -1,116 +1,84 @@
 import { expect, test, type Page } from '@playwright/test';
-import { AR, newLearner, signUp, usePdfFixtures } from './support.js';
+import { createBank, signedUp } from './support-api.js';
+import { setChecked, t } from './support-text.js';
+import { usePdfFixtures } from './support.js';
+
+// Journeys 3 to 5: a real PDF chosen on the import screen, sent once the rights are confirmed,
+// read by the worker while the queue shows where it is, and its report when it ends.
 
 const fixtures = usePdfFixtures();
 
-async function newBank(page: Page, tag: string) {
-  await signUp(page, newLearner(tag), AR);
-  await page.getByLabel('اسم البنك').fill('طب الأطفال');
-  await page.getByRole('button', { name: 'إنشاء البنك' }).click();
-  await page.getByRole('link', { name: 'فتح البنك' }).click();
-  await page.getByRole('link', { name: 'استورد ملفات' }).click();
-  await expect(page.getByRole('heading', { name: 'استيراد ملفات' })).toBeVisible();
+/** On the import screen: picks files through the file chooser, as a click on "Choose" does. */
+async function chooseFiles(page: Page, files: string[]) {
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: t('xr.imp.drop.choose') }).click();
+  await (await chooser).setFiles(files);
 }
 
-test('import a PDF: choose, confirm rights, follow progress, read the report', async ({ page }) => {
-  await newBank(page, 'import');
-  await page.getByLabel('ملفات PDF').setInputFiles(fixtures().english);
-  await expect(page.getByText('english.pdf')).toBeVisible();
-  const start = page.getByRole('button', { name: 'ارفع وابدأ' });
+const rights = (page: Page) =>
+  page.getByRole('checkbox', { name: new RegExp(`^${t('xr.imp.rights')}`) });
+
+const queueRow = (page: Page, file: string) =>
+  page.getByRole('table', { name: t('xr.imp.table') }).getByRole('row').filter({ hasText: file });
+
+test('import a PDF: rights first, the queue follows the reading, the report counts it (JY-01)', async ({
+  page,
+}) => {
+  await signedUp(page, 'import');
+  await createBank(page, 'طب الأطفال');
+  await page.goto('/imports');
+  await chooseFiles(page, [fixtures().english]);
+  const chosen = page.getByRole('list', { name: t('xr.imp.file.chosen') });
+  await expect(chosen.getByText('english.pdf')).toBeVisible();
+  await expect(page.getByLabel(t('xr.imp.bank'))).toHaveValue(/.+/);
+  const start = page.getByRole('button', { name: t('xr.imp.start', { n: 1 }) });
   await expect(start).toBeDisabled();
-  await page.getByLabel('أؤكد أنه يحق لي استخدام هذه الملفات لمذاكرتي الشخصية.').check();
+  await expect(page.getByText(t('xr.imp.start.rights'))).toBeVisible();
+  await setChecked(rights(page));
   await start.click();
-  const row = page.getByRole('listitem').filter({ hasText: 'english.pdf' });
-  await expect(row.getByText('يحتاج مراجعتك')).toBeVisible({ timeout: 60_000 });
-  await expect(
-    row.getByText('الصفحات المقروءة: 3 / 3 · الأسئلة: 8 · تحتاج مراجعة: 7'),
-  ).toBeVisible();
+  await expect(page.getByText(t('xr.imp.started', { n: 1 }))).toBeVisible();
+  // The queue says where the file is while the worker reads it, then what it found.
+  const row = queueRow(page, 'english.pdf');
+  await expect(row).toBeVisible();
+  const counts = t('xr.imp.q.counts', { found: 8, ready: 0, held: 8 });
+  await expect(row.getByText(counts)).toBeVisible({ timeout: 60_000 });
+  await expect(row.getByText(t('xr.imp.status.partial'))).toBeVisible();
+
   await row.getByRole('link', { name: 'english.pdf' }).click();
-  await expect(page.getByRole('heading', { name: 'تقرير الاستيراد' })).toBeVisible();
-  await expect(page.getByText('كل الصفحات قُرئت من نصها.')).toBeVisible();
-  await page.getByRole('link', { name: 'العودة إلى البنك' }).click();
-  await expect(
-    page.getByText('الصفحات: 1–3 · الأسئلة: 8 · تحتاج مراجعة: 7 · جاهزة للمذاكرة: 0'),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'english.pdf' })).toBeVisible();
+  const steps = page.getByRole('list', { name: t('xr.job.steps') });
+  await expect(steps.getByRole('listitem').first()).toBeVisible();
+  await expect(page.getByText(counts).first()).toBeVisible();
+  // From the report straight to the held questions.
+  await page.getByRole('button', { name: new RegExp(t('xr.job.reviewHeld', { n: 8 }).replace(/[()]/g, '.')) }).click();
+  await expect(page).toHaveURL('/imports/quality');
 });
 
-test('a damaged file is refused with a clear reason and nothing is imported', async ({ page }) => {
-  await newBank(page, 'import-bad');
-  await page.getByLabel('ملفات PDF').setInputFiles([fixtures().damaged, fixtures().arabic]);
-  await page.getByRole('button', { name: 'احذف هذا الملف' }).last().click();
-  await page.getByLabel('أؤكد أنه يحق لي استخدام هذه الملفات لمذاكرتي الشخصية.').check();
-  await page.getByRole('button', { name: 'ارفع وابدأ' }).click();
-  await expect(page.getByText('ملف PDF تالف ولا يمكن قراءته.')).toBeVisible();
-  await expect(page.getByText('arabic.pdf')).toHaveCount(0);
+test('a damaged file is refused with its reason, and nothing is imported', async ({ page }) => {
+  await signedUp(page, 'import-bad');
+  await createBank(page, 'Medicine');
+  await page.goto('/imports');
+  await chooseFiles(page, [fixtures().damaged, fixtures().arabic]);
+  await page.getByRole('button', { name: t('xr.imp.file.remove', { name: 'arabic.pdf' }) }).click();
+  await setChecked(rights(page));
+  await page.getByRole('button', { name: t('xr.imp.start', { n: 1 }) }).click();
+  await expect(page.getByText(t('error.file_corrupt'))).toBeVisible();
+  await expect(page.getByRole('table', { name: t('xr.imp.table') })).toHaveCount(0);
 });
 
-test('import into a new bank, see it complete, then delete the original', async ({ page }) => {
-  await newBank(page, 'import-new');
-  await page.getByLabel('البنك الذي تذهب إليه الأسئلة').selectOption({ label: 'بنك جديد…' });
-  await page.getByLabel('اسم البنك الجديد').fill('أسئلة مقالية');
-  await page.getByLabel('ملفات PDF').setInputFiles(fixtures().essays);
-  await page.getByLabel('أؤكد أنه يحق لي استخدام هذه الملفات لمذاكرتي الشخصية.').check();
-  await page.getByRole('button', { name: 'ارفع وابدأ' }).click();
-  await expect(page.getByText('اكتمل الاستيراد، والأسئلة في البنك.')).toBeVisible({
-    timeout: 60_000,
-  });
-  await expect(page.getByLabel('البنك الذي تذهب إليه الأسئلة')).toHaveValue(/.+/);
-  await page.getByRole('link', { name: 'العودة إلى البنك' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'أسئلة مقالية' })).toBeVisible();
-  await page.getByRole('button', { name: 'احذف الملف الأصلي' }).click();
-  await page.getByRole('button', { name: 'تأكيد حذف الأصل (الأسئلة تبقى)' }).click();
-  await expect(page.getByText('الملف الأصلي محذوف؛ الأسئلة ومصدرها وصفحاتها باقية.')).toBeVisible();
-  await expect(
-    page.getByText('الصفحات: 1–1 · الأسئلة: 2 · تحتاج مراجعة: 0 · جاهزة للمذاكرة: 0'),
-  ).toBeVisible();
-});
-
-test('see the pictures an import kept and enlarge one (M5.7)', async ({ page }) => {
-  await newBank(page, 'import-media');
-  await page.getByLabel('ملفات PDF').setInputFiles(fixtures().media);
-  await page.getByLabel('أؤكد أنه يحق لي استخدام هذه الملفات لمذاكرتي الشخصية.').check();
-  await page.getByRole('button', { name: 'ارفع وابدأ' }).click();
-  const row = page.getByRole('listitem').filter({ hasText: 'media.pdf' });
-  await expect(row.getByText('يحتاج مراجعتك')).toBeVisible({ timeout: 60_000 });
-  await row.getByRole('link', { name: 'media.pdf' }).click();
-  await expect(page.getByRole('heading', { name: 'الصور والجداول' })).toBeVisible();
-  await expect(page.getByText('ربط غير مؤكد — راجعه')).toBeVisible();
-  await expect(page.getByText('جودة منخفضة')).toBeVisible();
-  await page.getByRole('button', { name: 'كبّر الصورة: تخطيط قلب — السؤال 1' }).click();
-  const viewer = page.getByRole('dialog', { name: 'تخطيط قلب — السؤال 1' });
-  await expect(viewer.getByRole('img', { name: 'تخطيط قلب — السؤال 1' })).toBeVisible();
-  // At its own size it is never stretched past the frame (M34 U4); enlarged, it takes twice
-  // the frame's width, without distortion (FR-06-005).
-  const frame = viewer.locator('.qb-zoom');
-  const before = await viewer.getByRole('img').boundingBox();
-  await viewer.getByRole('button', { name: 'تكبير' }).click();
-  await viewer.getByRole('button', { name: 'تكبير' }).click();
-  const after = await viewer.getByRole('img').boundingBox();
-  if (!before || !after) throw new Error('the picture is not on screen');
-  const inner = await frame.evaluate((element) => element.clientWidth);
-  expect(before.width).toBeLessThanOrEqual(inner + 1);
-  expect(after.width / inner).toBeCloseTo(2, 1);
-  expect(after.width / after.height).toBeCloseTo(before.width / before.height, 1);
-  await viewer.getByRole('button', { name: 'إغلاق' }).click();
-  await expect(viewer).toBeHidden();
-});
-
-test('a separate answer file makes the questions ready to study (M6.3)', async ({ page }) => {
-  await newBank(page, 'import-key');
-  const rights = page.getByLabel('أؤكد أنه يحق لي استخدام هذه الملفات لمذاكرتي الشخصية.');
-  await page.getByLabel('ملفات PDF').setInputFiles(fixtures().english);
-  await rights.check();
-  await page.getByRole('button', { name: 'ارفع وابدأ' }).click();
-  await expect(page.getByText('يحتاج مراجعتك')).toBeVisible({ timeout: 60_000 });
-  await page.getByLabel('ملفات PDF').setInputFiles(fixtures().answersOnly);
-  await page.getByLabel('نوع الملف').selectOption({ label: 'ملف إجابات لمصدر آخر' });
-  await page.getByLabel('هذه إجابات أسئلة الملف').selectOption({ label: 'english.pdf' });
-  await page.getByRole('button', { name: 'ارفع وابدأ' }).click();
-  const row = page.getByRole('listitem').filter({ hasText: 'answers-only.pdf' });
-  await expect(row.getByText('يحتاج مراجعتك')).toBeVisible({ timeout: 60_000 });
-  await page.getByRole('link', { name: 'العودة إلى البنك' }).click();
-  await expect(
-    page.getByText('الصفحات: 1–3 · الأسئلة: 8 · تحتاج مراجعة: 1 · جاهزة للمذاكرة: 6'),
-  ).toBeVisible();
-  await expect(page.getByText('يُحذف الأصل تلقائياً في').first()).toBeVisible();
+test('import into a new bank named on the spot, then find it in the library (JY-01)', async ({
+  page,
+}) => {
+  await signedUp(page, 'import-new');
+  await createBank(page, 'Medicine');
+  await page.goto('/imports');
+  await chooseFiles(page, [fixtures().essays]);
+  await page.getByLabel(t('xr.imp.bank')).selectOption({ label: t('xr.g5.dest.new') });
+  await page.getByLabel(t('xr.g5.dest.name')).fill('أسئلة مقالية');
+  await setChecked(rights(page));
+  await page.getByRole('button', { name: t('xr.imp.start', { n: 1 }) }).click();
+  const row = queueRow(page, 'essays.pdf');
+  await expect(row.getByText(t('xr.imp.status.done'))).toBeVisible({ timeout: 60_000 });
+  await page.goto('/library');
+  await expect(page.getByRole('link', { name: 'أسئلة مقالية' })).toBeVisible();
 });

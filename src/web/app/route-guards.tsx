@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { Navigate } from 'react-router';
+import { useRef, type ReactNode } from 'react';
+import { Navigate, useLocation } from 'react-router';
 import { Landing } from '../capabilities/about/xr/Landing.js';
 import { XrPair } from '../capabilities/identity/xr/XrPair.js';
 import { useSession } from '../capabilities/identity/session.js';
@@ -32,12 +32,19 @@ export function Private({ children }: { children: ReactNode }) {
   return <Navigate to={mode === 'local' ? '/' : '/sign-in'} replace />;
 }
 
-/** Sign-in/up screens: none in local mode; a signed-in account goes straight to its home. */
+/**
+ * Sign-in/up screens: none in local mode; a signed-in account goes straight to its home. An
+ * account just created on the sign-up form goes on to its first-time setup instead.
+ */
 export function Public({ children }: { children: ReactNode }) {
   const { state, mode } = useSession();
+  const { pathname } = useLocation();
+  const formShown = useRef(false);
   if (state.status === 'loading' || state.status === 'unreachable') return waiting(state.status);
   const away = state.status === 'signed-in' || mode === 'local';
-  return away ? <Navigate to="/" replace /> : children;
+  if (!away) formShown.current = true;
+  const created = formShown.current && pathname === '/sign-up';
+  return away ? <Navigate to={created ? '/welcome' : '/'} replace /> : children;
 }
 
 /**

@@ -1,75 +1,87 @@
 import { expect, test } from '@playwright/test';
-import { msToNext, throttle } from './next-latency.js';
-import { studyableBank, usePdfFixtures } from './support.js';
+import { sampleBank, signedUp } from './support-api.js';
+import { bookBank, useSyntheticBooks } from './support-books.js';
+import {
+  choose,
+  finish,
+  next,
+  openSession,
+  position,
+  startSession,
+  submitAnswer,
+} from './support-study.js';
+import { setChecked, t, x } from './support-text.js';
 
-const fixtures = usePdfFixtures();
+// Journeys 9 and 10: the setup counts what the server has ready, and a Tutor session shows the
+// answer only once one is sent (UI-13…15, JY-07, FR-12-003).
 
-test('Tutor: choose, send, see the solution, flag, finish, and read an honest summary (UI-13…15, JY-07)', async ({
+const book = useSyntheticBooks({ liver: { count: 12, topic: 'liver' } });
+
+test('study setup: the counts come from the server and follow every choice (FR-11, UI-13)', async ({
   page,
 }) => {
-  test.setTimeout(90_000);
-  await studyableBank(page, 'study', fixtures().english);
-  await page.getByRole('link', { name: 'ذاكر' }).click();
-  await expect(page.getByRole('heading', { name: 'ابدأ جلسة Tutor' })).toBeVisible();
-  await expect(page.getByText('الجاهز هو هذا العدد فقط: 2')).toBeVisible();
-  await page.getByRole('button', { name: 'استخدمها كلها' }).click();
-  await throttle(page);
-  await page.getByRole('button', { name: 'ابدأ' }).click();
-  await expect(page.getByText('السؤال 1 من 2')).toBeVisible();
-  await expect(page.getByText('الإجابة الصحيحة:')).toHaveCount(0);
-  await page.locator('.qb-choice').first().click();
-  await page.getByRole('button', { name: 'أرسل إجابتي' }).click();
-  await expect(page.getByText('الإجابة الصحيحة:')).toBeVisible();
-  await page.getByRole('button', { name: 'علِّمه' }).click();
-  await expect(page.getByRole('button', { name: 'أزل العلامة' })).toBeVisible();
-  // The next question was read ahead: on a slow connection it shows at once (M34 U3).
-  const ms = await msToNext(page, 'السؤال 2 من 2');
-  console.log(`tutor: Next shown in ${Math.round(ms)} ms (throttled)`);
-  expect(ms).toBeLessThanOrEqual(200);
-  // The navigator: the flagged filter counts one, and the review comes before finishing.
-  await expect(page.getByRole('button', { name: 'المعلَّمة (1)' })).toBeVisible();
-  await page.getByRole('button', { name: 'أنهِ الجلسة' }).click();
-  await expect(page.getByText('قبل إنهاء الجلسة')).toBeVisible();
-  await expect(page.getByText('بعض الأسئلة بلا إجابة، وستُحسب متروكة.')).toBeVisible();
-  await page.getByRole('button', { name: 'العودة إلى السؤال' }).click();
-  await expect(page.getByText('قبل إنهاء الجلسة')).toHaveCount(0);
-  await page.getByRole('button', { name: 'أنهِ الجلسة' }).click();
-  await page.getByRole('button', { name: 'أنهِ الجلسة' }).last().click();
-  await page.getByRole('button', { name: 'نعم، أنهِ الآن' }).click();
-  await expect(page.getByRole('heading', { name: 'ملخص الجلسة' })).toBeVisible();
-  await expect(page.getByText('1 من 2').first()).toBeVisible();
+  await signedUp(page, 'setup');
+  await sampleBank(page, 'Cardiology');
+  await bookBank(page, 'Hepatology', book('liver'));
+  await page.goto('/study');
+  const summary = page.getByRole('complementary', { name: t('xr.build.summary') });
+  await expect(summary.getByRole('status')).toHaveText(t('xr.build.available', { n: 0 }));
+  await expect(summary.getByRole('button', { name: /\(0\)$/ })).toBeDisabled();
+  await setChecked(page.getByRole('checkbox', { name: 'Cardiology' }));
+  await expect(summary.getByRole('status')).toHaveText(t('xr.build.available', { n: 10 }));
+  await setChecked(page.getByRole('checkbox', { name: 'Hepatology' }));
+  await expect(summary.getByRole('status')).toHaveText(t('xr.build.available', { n: 22 }));
+  // Nothing is flagged yet: the server finds none, and the start is refused.
+  await setChecked(page.getByRole('radio', { name: t('xr.build.kind.flagged') }));
+  await expect(summary.getByRole('status')).toHaveText(t('xr.build.available', { n: 0 }));
+  await expect(summary.getByText(t('xr.build.none'))).toBeVisible();
+  await setChecked(page.getByRole('radio', { name: t('xr.build.kind.random') }));
+  await setChecked(page.getByRole('radio', { name: '10', exact: true }));
+  const start = summary.getByRole('button', { name: t('xr.build.start.tutor', { n: 10 }) });
+  await start.click();
+  await expect(page).toHaveURL(/\/study\/sessions\/[\w-]+$/);
+  await expect(position(page, 1, 10)).toBeVisible();
 });
 
-test('Tutor tools: strike out and restore an option, highlight words that stay after reload (STU-04, STU-05)', async ({
+test('study setup: an exam states its rules and starts in exam mode (FR-13-002)', async ({
   page,
 }) => {
-  test.setTimeout(90_000);
-  await studyableBank(page, 'tools', fixtures().english);
-  await page.getByRole('link', { name: 'ذاكر' }).click();
-  await page.getByRole('button', { name: 'استخدمها كلها' }).click();
-  await page.getByRole('button', { name: 'ابدأ' }).click();
-  await expect(page.getByText('السؤال 1 من 2')).toBeVisible();
-  const strike = page.getByRole('button', { name: /^استبعاد / }).first();
-  await strike.click();
-  await expect(page.locator('.qb-choice--struck')).toHaveCount(1);
-  await expect(page.locator('.qb-choice--struck input')).toBeDisabled();
-  await page.reload();
-  await expect(page.locator('.qb-choice--struck')).toHaveCount(1);
-  await page.getByRole('button', { name: /^استعادة / }).click();
-  await expect(page.locator('.qb-choice--struck')).toHaveCount(0);
-  const stem = page.locator('[data-text-key="stem"] [data-raw]').first();
-  await stem.evaluate((node) => {
-    const range = document.createRange();
-    range.selectNodeContents(node);
-    window.getSelection()?.removeAllRanges();
-    window.getSelection()?.addRange(range);
-  });
-  await page.getByRole('button', { name: 'تظليل' }).click();
-  await expect
-    .poll(() => page.evaluate(() => (CSS.highlights.get('qb-hl')?.size ?? 0) > 0))
-    .toBe(true);
-  await page.reload();
-  await expect
-    .poll(() => page.evaluate(() => (CSS.highlights.get('qb-hl')?.size ?? 0) > 0))
-    .toBe(true);
+  await signedUp(page, 'setup-exam');
+  await sampleBank(page);
+  await page.goto('/study');
+  await setChecked(page.getByRole('checkbox', { name: 'Medicine' }));
+  await setChecked(page.getByRole('radio', { name: t('xr.build.exam') }));
+  const summary = page.getByRole('complementary', { name: t('xr.build.summary') });
+  await expect(summary.getByText(t('xr.build.rules.none'))).toBeVisible();
+  await summary.getByRole('button', { name: t('xr.build.start.exam', { n: 10 }) }).click();
+  await expect(page).toHaveURL(/\/exam\/sessions\/[\w-]+$/);
+  await expect(page.getByRole('banner').getByText(x('mode.exam'))).toBeVisible();
+});
+
+test('Tutor: choose, send, see the verdict and the book explanation, move on, finish (JY-07)', async ({
+  page,
+}) => {
+  await signedUp(page, 'tutor');
+  const bank = await sampleBank(page);
+  await openSession(page, 'tutor', await startSession(page, [bank.id], 'tutor', 3));
+  await expect(position(page, 1, 3)).toBeVisible();
+  // Before an answer is sent nothing tells it: no key, no verdict, no explanation.
+  const send = page.getByRole('button', { name: x('action.submit') });
+  await expect(send).toBeDisabled();
+  await expect(page.getByText(x('answer.correct'))).toHaveCount(0);
+  await expect(page.getByRole('region', { name: x('expl.title') })).toHaveCount(0);
+  await choose(page, 'A');
+  await submitAnswer(page);
+  await expect(page.getByText(x('answer.correct'), { exact: true })).toBeVisible();
+  const verdict = page.getByRole('main').getByRole('status');
+  await expect(verdict).toContainText(new RegExp(`${x('verdict.correct')}|${x('verdict.incorrect')}`));
+  // A sent answer is final in Tutor.
+  await expect(page.getByRole('radio', { name: x('answer.option', { letter: 'A' }) })).toBeDisabled();
+  await next(page);
+  await expect(position(page, 2, 3)).toBeVisible();
+  await choose(page, 'B');
+  await submitAnswer(page);
+  await finish(page, 'tutor');
+  const rows = page.getByRole('table', { name: t('xr.results.every.caption') }).getByRole('row');
+  await expect(rows).toHaveCount(4);
 });

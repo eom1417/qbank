@@ -60,12 +60,18 @@ function AccountMenu() {
   );
 }
 
-/** Pages without the navigation: a running study session (its own bar has the way out) and the first-time setup. */
+/**
+ * Pages without the navigation: a running study session (its own bar has the way out), the
+ * first-time setup, and the sign-in and sign-up forms (kept mounted while they sign the account
+ * in, so the form, not a fresh guard, decides where a new account goes next).
+ */
 function useFullScreen(): boolean {
   const tutor = useMatch('/study/sessions/:id');
   const exam = useMatch('/exam/sessions/:id');
   const welcome = useMatch('/welcome');
-  return Boolean(tutor ?? exam ?? welcome);
+  const signIn = useMatch('/sign-in');
+  const signUp = useMatch('/sign-up');
+  return Boolean(tutor ?? exam ?? welcome ?? signIn ?? signUp);
 }
 
 /**
