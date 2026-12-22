@@ -214,6 +214,24 @@ export const AnswerRequest = z
 export const PositionRequest = z.object({ position: z.number().int().min(0) }).strict();
 
 /** The end of a session (FR-12-010, UI-15): every rate says what it is out of. */
+/**
+ * One question of the result (S-14): the learner's own answer always; its outcome once the
+ * session may show it (an open exam shows none), the key and printed number only where the
+ * solution may be seen (FR-13-006, FR-12-003).
+ */
+export const SummaryItem = z
+  .object({
+    position: z.number().int(),
+    outcome: z.enum(['correct', 'incorrect', 'unanswered']).nullable(),
+    chosen: z.array(z.string()),
+    answers: z.array(z.string()).nullable(),
+    printed: z.number().int().nullable(),
+    flagged: z.boolean(),
+    seconds: z.number().int().nullable(),
+  })
+  .strict();
+export type SummaryItem = z.infer<typeof SummaryItem>;
+
 export const SummaryResponse = z
   .object({
     total: z.number().int(),
@@ -232,6 +250,7 @@ export const SummaryResponse = z
         .strict(),
     ),
     wrongItems: z.array(z.object({ position: z.number().int(), excerpt: z.string() }).strict()),
+    items: z.array(SummaryItem),
   })
   .strict();
 export type SummaryResponse = z.infer<typeof SummaryResponse>;
