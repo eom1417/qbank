@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { signedUp } from './support-api.js';
+import { signedUp, WEB_URL } from './support-api.js';
 import { confirmOperator } from './support-db.js';
 import { t } from './support-text.js';
 import { accountMenu, rowOf, askForReset, setNewPassword, signInInUi } from './support.js';
@@ -18,7 +18,11 @@ async function operatorPage(browser: Browser): Promise<Page> {
   const { password, email } = OPERATOR;
   const account = { email, password, displayName: 'أبو سالم', locale: 'ar', acceptTerms: true };
   // Refused when the account is already there from an earlier run.
-  await page.request.post('/api/auth/sign-up', { data: account });
+  const made = await page.request.post('/api/auth/sign-up', {
+    headers: { origin: WEB_URL },
+    data: account,
+  });
+  expect([201, 409]).toContain(made.status());
   await page.context().clearCookies();
   await confirmOperator(email);
   await signInInUi(page, email, password);
