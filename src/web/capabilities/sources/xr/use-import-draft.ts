@@ -151,7 +151,12 @@ export function useImportDraft(onStarted: () => void) {
   const files = useFiles();
   const choice = useAiChoice(config);
   const send = (f: Picked) => sendOne(f, bankId, config, choice);
-  const { start, started } = useStart(files, send, choice.consentFirst, onStarted);
+  // As in the accepted design, the next draft starts over (rights and AI again), same bank.
+  const restart = () => {
+    setConfig({ ...START, bankId: config.bankId });
+    onStarted();
+  };
+  const { start, started } = useStart(files, send, choice.consentFirst, restart);
   const ready = files.files.filter((f) => !f.problem);
   const allowed = allowedToStart(config, bankId, choice);
   return {
