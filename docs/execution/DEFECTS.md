@@ -1,7 +1,8 @@
 # Defect register
 
 Owner of this file: every confirmed or suspected defect, its cause, fixing task and regression test.
-Ids are stable. Status: CONFIRMED (reproduced or read in code) · SUSPECTED (needs evidence task).
+Ids are stable. Status: CONFIRMED (reproduced or read in code) · SUSPECTED (needs evidence task) ·
+FIXED / PARTLY FIXED (on the named branch, with its regression test).
 Earlier round labels (RC-n) are kept in brackets for traceability with the forensic reports.
 
 | Id | Defect | Evidence | Status | Severity | Root cause / investigation | Fix task | Regression test |
@@ -21,7 +22,7 @@ Earlier round labels (RC-n) are kept in brackets for traceability with the foren
 | DF-13 | Release claimed zero wrongly-ready while scorer listed 7 ready-not-faithful (`run4-baseline.json` 13:34 vs release 4db740d 15:16, 2026-12-18) | `.data/acceptance/m51/run4-baseline.json` | CONFIRMED | critical (process) | Fidelity result not a release gate | WP03-T03, WP03-T04 | planted fail blocks merge |
 | DF-14 | Map lesson `D0.map` has no approved model; map is always local and advisory | `domain/pipeline/approved-models.ts` | CONFIRMED | medium | Design | WP07, WP10-T02 | WP10 tests |
 | DF-15 | Dead or uninvoked AI paths: `linkKeys`, D1.2 never invoked during import, codex entries empty | Round 2 inventory | CONFIRMED | low | Leftovers | WP09-T05, WP10-T01 | knip clean |
-| DF-16 | No voiding of a corrupted item inside unfinished sessions (D4) | no void field in `study_item` | CONFIRMED (missing) | high | Never built | WP04-T01 | integration test |
+| DF-16 | No voiding of a corrupted item inside unfinished sessions (D4) | no void field in `study_item` | PARTLY FIXED on `xr/gaps-rounds`: unanswered items voided (`study_item.voided_at`), refused, out of the total; answered-then-voided scoring awaits REQUIREMENTS §6.5; no caller until WP04-T03 | high | Never built | WP04-T01 | `tests/integration/study-voided.test.ts` |
 | DF-17 | Option label joined into text (`${o.label} ${o.text}`); stem in one `<p>` without paragraphs | `exam-ui/choices.ts:32`, `study/ExamScreen.tsx:25`, `QuestionCard.tsx:72-84` | CONFIRMED | medium | Rendering | WP13-T01 | SC tests |
 | DF-18 | Flag, favourite, report are bottom text links, not header controls | `study/MarksBar.tsx` | CONFIRMED | medium | Not ported from design lab | WP13-T02 | SC tests |
 | DF-19 | Study pictures not zoomable (`zoom={1}`, no viewer) | `QuestionCard.tsx:40-50` | CONFIRMED | medium | Not wired | WP13-T03 | SC test + iPhone |
@@ -32,7 +33,7 @@ Earlier round labels (RC-n) are kept in brackets for traceability with the foren
 | DF-24 | Tag delete has no test | `tests/integration/tag-management.test.ts` | CONFIRMED (gap) | low | — | WP15-T01 | new test |
 | DF-25 | Weekly goal counts answered items, not unique questions | `study/adapters/session-repository.ts:286-307` | CONFIRMED | medium | Count query | WP17-T02 | integration test |
 | DF-26 | No adaptive remaining workload (per remaining study day) | `GoalCard.tsx:118-132` shows done/goal only | CONFIRMED (missing) | low | Never built | WP17-T02 | unit test |
-| DF-27 | Weekly review set takes at most half from shared flags, rest random; owner mandate requires the deduplicated union of both learners' selected flags | `study/domain/round-draw.ts:7-24` vs DEC-53 M51 amendment vs mandate §27 | CONFIRMED (conflict) | medium | Decision conflict | WP17-T01 → WP17-T03 | rounds tests |
+| DF-27 | Weekly review set takes at most half from shared flags, rest random; owner mandate requires the deduplicated union of both learners' selected flags | `study/domain/round-draw.ts:7-24` vs DEC-53 M51 amendment vs mandate §27 | FIXED on `xr/gaps-rounds` (decided by DEC-67, 2026-12-22) | medium | Decision conflict, resolved by DEC-67 | WP17-T01 → WP17-T03 | `tests/integration/study-rounds-union.test.ts` |
 | DF-28 | A running step at done == total shows 100% before the phase ends | `web/sources/import-progress.ts:19-34` | CONFIRMED | low | Ratio not capped while running | WP18-T05 | unit test |
 | DF-29 | No visual baselines; e2e proves import-screen zoom, not study | no `toHaveScreenshot` in tests | CONFIRMED (gap) | medium | — | WP12-T03 | baselines |
 | DF-30 | No traceability rows for M43–M51; `docs/PLAN.md` stops at M32 | `docs/traceability/*` | CONFIRMED (gap) | low | — | WP03-T05 | traceability test |

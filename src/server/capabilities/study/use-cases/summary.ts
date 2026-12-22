@@ -43,6 +43,7 @@ async function summaryItems(
       printed: provenanceShown(session, snapshot, shown)?.number ?? null,
       flagged,
       seconds: item.answered_at === null ? null : item.seconds,
+      ...(item.voided_at === null ? {} : { voided: true }),
     };
   });
 }
@@ -55,6 +56,7 @@ export async function summary(
 ): Promise<SummaryResponse> {
   const session = await ownedSession(deps, actor, sessionId);
   const items = await deps.sessions.itemsOf(actor.accountId, session.id);
+  const counted = items.filter((i) => i.voided_at === null).length;
   const answered = items.filter((i) => i.answered_at !== null);
   const correct = answered.filter((i) => i.correct === true).length;
   const chapters = new Map<string | null, { answered: number; correct: number }>();
@@ -67,11 +69,11 @@ export async function summary(
     });
   }
   return {
-    total: items.length,
+    total: counted,
     answered: answered.length,
     correct,
     wrong: answered.length - correct,
-    skipped: items.length - answered.length,
+    skipped: counted - answered.length,
     seconds: answered.reduce((sum, i) => sum + (i.seconds ?? 0), 0),
     byChapter: [...chapters].map(([chapterId, counts]) => ({ chapterId, ...counts })),
     wrongItems: answered

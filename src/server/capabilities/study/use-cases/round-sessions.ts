@@ -1,15 +1,11 @@
-import type {
-  MonthlyHistoryResponse,
-  RoundKind,
-  WeeklyReviewResponse,
-} from '../../../../contracts/study-rounds.js';
+import type { RoundKind, WeeklyReviewResponse } from '../../../../contracts/study-rounds.js';
 import { AppError } from '../../../platform/errors/index.js';
 import type { Actor } from '../../identity/index.js';
 import type { Snapshot } from '../../exam-rules/index.js';
-import { drawMonthly, drawWeekly } from '../domain/round-draw.js';
+import { drawMonthly, unionInPool } from '../domain/round-draw.js';
 import type { RoundPeriod, RoundRow } from '../adapters/round-repository.js';
 import type { StudyDeps } from './deps.js';
-import { currentMembers, memberRound, periodsOf } from './rounds.js';
+import { currentMembers, memberRound, periodOf } from './rounds.js';
 import { getSession, openSession } from './sessions.js';
 
 /** Weekly answers' results show only when this many members answered: no one is singled out. */
@@ -18,17 +14,17 @@ const MIN_PARTICIPANTS = 3;
 const MIN_CONSENTING = 2;
 const EXCERPT = 160;
 
-const periodOf = (round: RoundRow, kind: RoundKind, now: Date): RoundPeriod => {
-  const { week, month } = periodsOf(now);
-  return { roundId: round.id, kind, period: kind === 'weekly' ? week : month };
-};
-
-/** A new draw for the period (M51): the week takes in shared flags, the month avoids the seen. */
+/**
+ * A new draw for the period: the week's review is the union of the sharing members' flags, the
+ * weekly exam adds their wrong answers (DEC-67); the month avoids what members have seen (M51).
+ */
 async function drawSet(deps: StudyDeps, round: RoundRow, kind: RoundKind, poolIds: string[]) {
   const members = await currentMembers(deps, round);
-  if (kind === 'weekly') {
-    const shared = await deps.rounds.sharedFlags(round.id, members);
-    return drawWeekly(poolIds, shared, round.weekly_size, deps.random);
+  if (kind !== 'monthly') {
+    const key = { roundId: round.id, accountIds: members };
+    const flagged = await deps.rounds.sharedQuestions(key, 'flagged');
+    const wrong = kind === 'weekly_exam' ? await deps.rounds.sharedQuestions(key, 'wrong') : [];
+    return unionInPool(poolIds, [...flagged, ...wrong]);
   }
   const past = {
     weekly: await deps.rounds.weeklyQuestionIds(round.id),
@@ -37,13 +33,17 @@ async function drawSet(deps: StudyDeps, round: RoundRow, kind: RoundKind, poolId
   return drawMonthly(poolIds, past, round.monthly_size, deps.random);
 }
 
+/** A first draw is kept for the period; an empty one is not, so later shares still count. */
+async function drawAndKeep(deps: StudyDeps, round: RoundRow, at: RoundPeriod, ids: string[]) {
+  const drawn = await drawSet(deps, round, at.kind, ids);
+  return drawn.length === 0 ? [] : deps.rounds.keepSet(at, drawn, deps.clock.now());
+}
+
 /** The period's questions: drawn once from the owner's ready questions, the same for all. */
 async function periodQuestions(deps: StudyDeps, round: RoundRow, at: RoundPeriod) {
   const pool = await deps.questions.studyPool(round.owner_id, { bankIds: round.bank_ids });
   const ids = pool.map((q) => q.id);
-  const kept =
-    (await deps.rounds.setOf(at)) ??
-    (await deps.rounds.keepSet(at, await drawSet(deps, round, at.kind, ids), deps.clock.now()));
+  const kept = (await deps.rounds.setOf(at)) ?? (await drawAndKeep(deps, round, at, ids));
   const byId = new Map(pool.map((q) => [q.id, q]));
   return kept.flatMap((id) => byId.get(id) ?? []);
 }
@@ -56,9 +56,23 @@ async function weeklyThreshold(deps: StudyDeps, at: RoundPeriod) {
     : MIN_PARTICIPANTS;
 }
 
+/** The engine's longest total time for an exam (`ExamTiming`). */
+const MAX_TOTAL_SECONDS = 6 * 3600;
+
 /**
- * The member's session of this week's review (Tutor) or this month's assessment (a timed exam):
- * the one they have, or a new one over the period's set.
+ * How long a timed round session runs: the month's minutes; the weekly exam, whose size is what
+ * members shared, at the month's pace per question (DEC-67), within the engine's limits.
+ */
+function totalSeconds(round: RoundRow, kind: RoundKind, count: number) {
+  const month = round.monthly_minutes * 60;
+  if (kind !== 'weekly_exam') return month;
+  const pace = Math.round(month / round.monthly_size);
+  return Math.min(MAX_TOTAL_SECONDS, Math.max(60, pace * count));
+}
+
+/**
+ * The member's session of this week's review (Tutor), this week's exam or this month's
+ * assessment (timed exams): the one they have, or a new one over the period's set.
  */
 export async function startRound(deps: StudyDeps, actor: Actor, id: string, kind: RoundKind) {
   const round = await memberRound(deps, actor, id);
@@ -71,7 +85,7 @@ export async function startRound(deps: StudyDeps, actor: Actor, id: string, kind
     scope: { bankIds: round.bank_ids },
     mode: kind === 'weekly' ? 'tutor' : 'exam',
     kind: 'random',
-    timing: { kind: 'total', seconds: round.monthly_minutes * 60 },
+    timing: { kind: 'total', seconds: totalSeconds(round, kind, questions.length) },
     picks: questions.map((q) => ({ q, reason: undefined })),
   });
   await deps.rounds.link(at, actor.accountId, sessionId);
@@ -106,24 +120,4 @@ export async function weeklyReview(deps: StudyDeps, actor: Actor, id: string) {
     ];
   });
   return { ...base, shown: 'shown', questions } as WeeklyReviewResponse;
-}
-
-/** The member's own monthly assessments: right answers once submitted, never anyone else's. */
-export async function monthlyHistory(
-  deps: StudyDeps,
-  actor: Actor,
-  id: string,
-): Promise<MonthlyHistoryResponse> {
-  const round = await memberRound(deps, actor, id);
-  const at = periodOf(round, 'monthly', deps.clock.now());
-  const rows = await deps.rounds.memberScores(round.id, actor.accountId, 'monthly');
-  return {
-    month: at.period,
-    months: rows.map((row) => ({
-      month: row.period,
-      finished: row.status === 'finished',
-      correct: row.status === 'finished' ? Number(row.correct) : null,
-      total: row.size,
-    })),
-  };
 }

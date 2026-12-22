@@ -22,7 +22,7 @@ import { sessionMap } from '../use-cases/session-map.js';
 type ItemParams = { Params: { id: string; position: string } };
 type HighlightParams = { Params: { id: string; position: string; highlightId: string } };
 
-const refOf = (params: { id: string; position: string }) => {
+export const refOf = (params: { id: string; position: string }) => {
   const position = Number(params.position);
   const valid = Number.isInteger(position) && position >= 0;
   return { sessionId: params.id, position: valid ? position : -1 };

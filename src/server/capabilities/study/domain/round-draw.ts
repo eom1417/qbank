@@ -1,26 +1,13 @@
 import { shuffled } from '../../exam-rules/index.js';
 
 /**
- * A week's review set (M51, DEC-53): up to half of it from the questions members shared from
- * their flags (only those in the pool), the rest drawn at random from the pool.
+ * A week's review or exam set (DEC-67, RND-01/02): exactly the questions the sharing members
+ * gave (each once, only those of the round's ready questions), in the pool's order; never
+ * filled at random. Empty when they gave none.
  */
-export function drawWeekly(
-  poolIds: readonly string[],
-  shared: readonly string[],
-  size: number,
-  random: () => number,
-) {
-  const inPool = new Set(poolIds);
-  const contributed = shuffled(
-    [...new Set(shared)].filter((id) => inPool.has(id)),
-    random,
-  ).slice(0, Math.floor(size / 2));
-  const taken = new Set(contributed);
-  const rest = shuffled(
-    poolIds.filter((id) => !taken.has(id)),
-    random,
-  );
-  return [...contributed, ...rest].slice(0, size);
+export function unionInPool(poolIds: readonly string[], given: readonly string[]) {
+  const wanted = new Set(given);
+  return poolIds.filter((id) => wanted.has(id));
 }
 
 /**

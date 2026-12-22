@@ -32,6 +32,7 @@ const fetchAllHistory = () => fetchHistory('', '');
 function useHubData() {
   const active = useQuery(fetchActiveSessions);
   const history = useQuery(fetchAllHistory);
+  const rounds = useQuery(fetchRounds);
   const { reload: reloadActive } = active;
   const { reload: reloadHistory } = history;
   const changed = useCallback(() => {
@@ -41,7 +42,8 @@ function useHubData() {
   return {
     active: ready(active.state)?.sessions.filter((s) => s.status === 'active') ?? null,
     done: ready(history.state)?.sessions.filter((s) => s.status === 'finished') ?? null,
-    rounds: ready(useQuery(fetchRounds).state)?.rounds ?? null,
+    rounds: ready(rounds.state)?.rounds ?? null,
+    reloadRounds: rounds.reload,
     received: ready(useQuery(fetchInvites).state)?.received ?? null,
     changed,
   };
@@ -53,7 +55,8 @@ function panelOf(tab: HubTab, d: HubData): ReactNode {
   if (tab === 'active')
     return d.active && <ActiveSessions sessions={d.active} changed={d.changed} />;
   if (tab === 'history') return d.done && <HistoryTable sessions={d.done} />;
-  if (tab === 'rounds') return d.rounds && <RoundsList rounds={d.rounds} />;
+  if (tab === 'rounds')
+    return d.rounds && <RoundsList rounds={d.rounds} onChanged={d.reloadRounds} />;
   return d.received && <IncomingInvites invites={d.received} />;
 }
 

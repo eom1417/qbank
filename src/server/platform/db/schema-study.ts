@@ -61,7 +61,7 @@ interface StudyRoundTable {
   archived_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
 }
 
-export type RoundKind = 'weekly' | 'monthly';
+export type RoundKind = 'weekly' | 'monthly' | 'weekly_exam';
 
 /** The one question set of a round for a week or a month, drawn once and kept. */
 interface StudyRoundSetTable {

@@ -23,6 +23,7 @@ async function itemAt(deps: StudyDeps, actor: Actor, sessionId: string, position
 }
 
 function changeableNow(deps: StudyDeps, session: SessionRow, item: ItemRow) {
+  if (item.voided_at !== null) return false;
   if (session.mode === 'tutor') return item.answered_at === null;
   return canChange(session, item, session.position, deps.clock.now());
 }
@@ -85,6 +86,7 @@ async function toItem(
     examFlag: item.flagged,
     changeable: changeableNow(deps, session, item),
     eliminated: item.eliminated,
+    voided: item.voided_at !== null,
   };
 }
 
@@ -106,6 +108,7 @@ export async function answerItem(
 ) {
   const { session, item, total } = await itemAt(deps, actor, ref.sessionId, ref.position);
   if (session.mode !== 'tutor') throw new AppError('validation_failed', { mode: 'invalid_value' });
+  if (item.voided_at !== null) throw new AppError('question_locked');
   const snapshot = item.snapshot as Snapshot;
   const letters = new Set(snapshot.options.map((o) => o.letter));
   if (!answer.chosen.every((letter) => letters.has(letter)))

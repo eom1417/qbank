@@ -7,13 +7,22 @@ import {
   type RoundListResponse,
   StartRoundRequest,
   UpdateRoundChoicesRequest,
+  type WeeklyExamCompareResponse,
+  type WeeklyExamHistoryResponse,
   type WeeklyReviewResponse,
 } from '../../../../contracts/study-rounds.js';
 import { parseInput } from '../../../platform/http/validate.js';
 import type { RequireActor } from '../../identity/index.js';
 import type { StudyDeps } from '../use-cases/deps.js';
-import { monthlyCompare, myChoices, updateMyChoices } from '../use-cases/round-members.js';
-import { monthlyHistory, startRound, weeklyReview } from '../use-cases/round-sessions.js';
+import {
+  monthlyCompare,
+  monthlyHistory,
+  myChoices,
+  updateMyChoices,
+  weeklyExamCompare,
+  weeklyExamHistory,
+} from '../use-cases/round-members.js';
+import { startRound, weeklyReview } from '../use-cases/round-sessions.js';
 import { archiveRound, createRound, listRounds } from '../use-cases/rounds.js';
 
 type IdParams = { Params: { id: string } };
@@ -54,7 +63,10 @@ export function registerRoundRoutes(
   registerRoundMemberRoutes(app, deps, requireActor);
 }
 
-/** A member's own choices, and this month's comparison among those who consented (M51). */
+/**
+ * A member's own choices, their own weekly exams (DEC-67), and this period's comparison among
+ * those who consented (M51).
+ */
 function registerRoundMemberRoutes(
   app: FastifyInstance,
   deps: StudyDeps,
@@ -64,6 +76,16 @@ function registerRoundMemberRoutes(
     '/api/study/rounds/:id/monthly/compare',
     async (request): Promise<MonthlyCompareResponse> =>
       monthlyCompare(deps, await requireActor(request), request.params.id),
+  );
+  app.get<IdParams>(
+    '/api/study/rounds/:id/weekly-exam',
+    async (request): Promise<WeeklyExamHistoryResponse> =>
+      weeklyExamHistory(deps, await requireActor(request), request.params.id),
+  );
+  app.get<IdParams>(
+    '/api/study/rounds/:id/weekly-exam/compare',
+    async (request): Promise<WeeklyExamCompareResponse> =>
+      weeklyExamCompare(deps, await requireActor(request), request.params.id),
   );
   app.get<IdParams>('/api/study/rounds/:id/me', async (request): Promise<RoundChoices> =>
     myChoices(deps, await requireActor(request), request.params.id),
