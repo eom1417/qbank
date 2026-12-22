@@ -63,3 +63,7 @@ export const resolveReport = (reportId: string) =>
 
 export const suggestFix = (id: string, target: AiTarget) =>
   apiRequest('POST', `/api/questions/${id}/fix-suggestion`, FixSuggestionResponse, target);
+
+/** The owner accepts the AI's suggested answer; it keeps its AI badge (DEC-03). */
+export const acceptAiAnswer = (id: string) =>
+  apiRequest('POST', `/api/questions/${id}/accept-ai-answer`, QuestionResponse, {});

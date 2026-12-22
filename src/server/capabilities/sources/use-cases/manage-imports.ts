@@ -4,6 +4,7 @@ import {
   LessonUsage,
   StepReport,
   TriageModels,
+  type ImportListResponse,
   type ImportResponse,
   type RecentImportsResponse,
   type MediaListResponse,
@@ -93,6 +94,17 @@ export async function getImport(
     })),
     outcome: await importOutcome(deps, job),
   };
+}
+
+/** How many of the account's imports the import center lists (BE-22). */
+const LISTED_IMPORTS = 30;
+
+/** The account's latest imports with their progress and report, newest first (BE-22). */
+export async function listImports(deps: SourcesDeps, actor: Actor): Promise<ImportListResponse> {
+  const rows = await deps.imports.latestJobIds(actor.accountId, LISTED_IMPORTS);
+  const imports: ImportResponse[] = [];
+  for (const row of rows) imports.push(await getImport(deps, actor, row.id));
+  return { imports };
 }
 
 /**

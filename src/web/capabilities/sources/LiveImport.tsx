@@ -3,7 +3,8 @@ import type { ImportResponse } from '../../../contracts/sources.js';
 import { useQuery } from '../../platform/api/use-query.js';
 import { fetchImport, FINISHED_STAGES } from './api.js';
 import { ImportBar } from './ImportBar.js';
-import { QueueNote, usePolledImport } from './ImportProgress.js';
+import { QueueNote } from './ImportProgress.js';
+import { usePolledImport } from './use-polled-import.js';
 import { ImportSteps } from './ImportSteps.js';
 
 // M51 (§22): an import still running, followed from what the server keeps, so its progress is
