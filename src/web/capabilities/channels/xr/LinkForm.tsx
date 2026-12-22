@@ -92,9 +92,10 @@ function useLinkSources(bankId: string) {
 }
 
 /** The draft, its live policy, the rights confirmation and the create; the link comes once. */
-function useLinkCreate(onMade: () => void) {
+function useLinkCreate(onMade: () => void, bankId = '') {
   const { t } = useI18n();
-  const [draft, setDraft] = useState<LinkDraft>(START);
+  const start = { ...START, bankId };
+  const [draft, setDraft] = useState<LinkDraft>(start);
   const [rights, setRights] = useState(false);
   const [made, setMade] = useState<ShareSecretResponse | null>(null);
   const sources = useLinkSources(draft.bankId);
@@ -106,7 +107,7 @@ function useLinkCreate(onMade: () => void) {
     onMade();
   });
   const reset = () => {
-    setDraft(START);
+    setDraft(start);
     setRights(false);
     setMade(null);
   };
@@ -120,16 +121,18 @@ function useLinkCreate(onMade: () => void) {
 }
 
 interface LinkFormProps {
+  /** The bank chosen first (a bank's own sharing page); the owner may still pick another. */
+  bankId?: string;
   open: boolean;
   onClose(): void;
   onMade(): void;
 }
 
 /** Create share (side panel): settings → plain-language policy preview → link. */
-export function LinkForm({ open, onClose, onMade }: LinkFormProps) {
+export function LinkForm({ bankId, open, onClose, onMade }: LinkFormProps) {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const form = useLinkCreate(onMade);
+  const form = useLinkCreate(onMade, bankId);
   const { link } = form;
   const close = () => {
     form.reset();

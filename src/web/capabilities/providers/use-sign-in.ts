@@ -46,3 +46,10 @@ export function useSignIn(instanceId: string, onError: (error: unknown) => void)
 }
 
 export type SignIn = ReturnType<typeof useSignIn>;
+
+/** A field the provider asks for: a secret one is typed hidden and never filled in for you. */
+export const fieldInput = (field: { label: string; secret?: boolean | undefined }) => ({
+  label: field.label,
+  type: field.secret ? ('password' as const) : ('text' as const),
+  autoComplete: 'off',
+});

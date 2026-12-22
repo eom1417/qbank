@@ -1,0 +1,37 @@
+import type { xrGaps4En } from './catalog-xr-gaps4-en.js';
+
+/** مزوّدو الذكاء الاصطناعي، وتصدير البنك، ومشاركة البنك، وبطاقات المواضيع في التجربة الجديدة. */
+export const xrGaps4Ar: Record<keyof typeof xrGaps4En, string> = {
+  'xr.providers.back': 'الإعدادات',
+  'xr.providers.default': 'الافتراضي',
+  'xr.providers.keep': 'أبقِه',
+  'xr.providers.remove.body': 'يُحذف تسجيل دخوله ومفاتيحه من هذا التثبيت. تبقى أسئلتك ونتائجك.',
+  'xr.providers.signOut.body':
+    'يتوقف QBank عن استخدام هذا الحساب حتى تسجّل الدخول مجددًا. لا يتغير شيء آخر.',
+  'xr.export.about': 'ملف تحتفظ به: البنك كله، أو الفصول التي تختارها فقط.',
+  'xr.export.back': 'العودة إلى البنك',
+  'xr.export.chapters': 'الفصول',
+  'xr.export.chapters.about': 'إن لم تختر شيئًا فالبنك كله.',
+  'xr.export.holds': 'سيحوي الملف',
+  'xr.export.questions': 'الأسئلة',
+  'xr.export.pictures': 'الصور',
+  'xr.export.notes': 'الملاحظات',
+  'xr.export.chaptersCount': 'الفصول',
+  'xr.export.sources': 'الكتب',
+  'xr.channels.back': 'العودة إلى البنك',
+  'xr.channels.agent.new': 'مفتاح برنامج جديد',
+  'xr.channels.agent.kind': 'النوع',
+  'xr.channels.kind': 'النوع',
+  'xr.channels.uses': 'الاستخدام',
+  'xr.channels.keep': 'أبقِها',
+  'xr.channels.renew.body': 'يتوقف المفتاح أو الرابط القديم الآن. ويظهر الجديد مرة واحدة.',
+  'xr.channels.end.body': 'لن يتمكن أحد من استخدامها بعد ذلك. يبقى سجلها ونتائجها.',
+  'xr.channels.archive.body': 'تخرج من القائمة. ويبقى سجلها.',
+  'xr.channels.delete.body': 'تُحذف مع نتائجها. لا يمكن التراجع عن ذلك.',
+  'xr.channels.event': 'ما حدث',
+  'xr.channels.question': 'السؤال',
+  'xr.channels.questions': 'الأسئلة',
+  'xr.channels.sent': 'أُرسل',
+  'xr.topics.back': 'العودة إلى البنك',
+  'xr.topics.card': 'البطاقة {n}',
+};

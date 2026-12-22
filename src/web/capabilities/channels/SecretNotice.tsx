@@ -10,6 +10,7 @@ import {
 } from '../../design-system/index.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
 import { CopyButton } from './CopyButton.js';
+import { agentUsage, secretLink } from './secret-use.js';
 
 /** Something to copy exactly, with its button. */
 function Copyable({ text }: { text: string }) {
@@ -24,13 +25,13 @@ function Copyable({ text }: { text: string }) {
 /** How an outside program uses its key: the batch call, or an MCP client. */
 function AgentUse({ secret }: { secret: string }) {
   const { t } = useI18n();
-  const origin = window.location.origin;
+  const use = agentUsage(window.location.origin, secret);
   return (
     <>
       <MutedText>{t('sharing.secret.example')}</MutedText>
-      <CodeText>{`curl -X POST ${origin}/api/channel/v1/batches -H "Authorization: Bearer ${secret}"`}</CodeText>
+      <CodeText>{use.curl}</CodeText>
       <MutedText>{t('sharing.secret.mcp')}</MutedText>
-      <CodeText>{`${origin}/api/channel/v1/mcp`}</CodeText>
+      <CodeText>{use.mcp}</CodeText>
     </>
   );
 }
@@ -43,7 +44,7 @@ interface Props {
 /** A new key (agent) or link (people), shown this once with copy and, for a link, a QR code. */
 export function SecretNotice({ created, onDone }: Props) {
   const { t } = useI18n();
-  const link = created.link === null ? null : `${window.location.origin}${created.link}`;
+  const link = secretLink(created, window.location.origin);
   return (
     <Alert tone="success">
       <Stack>

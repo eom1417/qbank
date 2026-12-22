@@ -7,7 +7,8 @@ import { ProviderActions } from './ProviderActions.js';
 import { ProviderLimits } from './ProviderLimits.js';
 import { ProviderModels } from './ProviderModels.js';
 import { SignInPanel } from './SignInPanel.js';
-import { CliSignInPanel, cliOf } from './CliSignInPanel.js';
+import { CliSignInPanel } from './CliSignInPanel.js';
+import { authWho, signsInHere } from './provider-view.js';
 
 interface CardProps {
   provider: ProviderView;
@@ -19,7 +20,7 @@ interface CardProps {
 /** Who is signed in, in the provider's own words (account, plan, email). */
 function AuthLine({ provider }: { provider: ProviderView }) {
   const { t } = useI18n();
-  const who = [provider.auth.label, provider.auth.email].filter(Boolean).join(' · ');
+  const who = authWho(provider);
   return (
     <MutedText>
       {t(`providers.auth.${provider.auth.status}`)}
@@ -48,8 +49,7 @@ function SignInControls({ provider, config, onError }: Omit<CardProps, 'label'>)
 export function ProviderCard({ provider, label, config, onError }: CardProps) {
   const { t } = useI18n();
   const access = useProviderAccess();
-  // The kit's "run `codex login`" advice is replaced by the sign-in panel below.
-  const signInHere = cliOf(provider, config) !== null && provider.auth.status !== 'authenticated';
+  const signInHere = signsInHere(provider, config);
   return (
     <Card>
       <Stack>

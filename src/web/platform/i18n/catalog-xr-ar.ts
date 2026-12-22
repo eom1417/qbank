@@ -1,3 +1,8 @@
+import { xrGaps4Ar } from './catalog-xr-gaps4-ar.js';
+import { xrStudyAreaAr } from './catalog-xr-studyarea-ar.js';
+import { xrLibraryAr } from './catalog-xr-library-ar.js';
+import { xrEntryAr } from './catalog-xr-entry-ar.js';
+import { xrAccountAr } from './catalog-xr-account-ar.js';
 import { xrHomeAr } from './catalog-xr-home-ar.js';
 import type { xrEn } from './catalog-xr-en.js';
 import { xrShareAr } from './catalog-xr-share-ar.js';
@@ -23,4 +28,9 @@ export const xrAr: Record<keyof typeof xrEn, string> = {
   ...xrStudyAr,
   ...xrHomeAr,
   ...xrShareAr,
+  ...xrAccountAr,
+  ...xrEntryAr,
+  ...xrLibraryAr,
+  ...xrStudyAreaAr,
+  ...xrGaps4Ar,
 };

@@ -1,15 +1,15 @@
-import { useState } from 'react';
 import type { AuthStateView } from '../../../contracts/providers.js';
 import { Button, buttonClass, MutedText, Stack, TextField } from '../../design-system/index.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
-import type { SignIn } from './use-sign-in.js';
+import { fieldInput, type SignIn } from './use-sign-in.js';
+import { useFieldValues, useTyped } from './use-typed.js';
 
 type Interaction = NonNullable<AuthStateView['interaction']>;
 
 /** A browser sign-in: open the page, then paste back where it ended (the app is not on 127.0.0.1). */
 function BrowserStep({ url, signIn }: { url: string; signIn: SignIn }) {
   const { t } = useI18n();
-  const [callback, setCallback] = useState('');
+  const callback = useTyped(signIn.complete);
   return (
     <Stack>
       <a className={buttonClass()} href={url} target="_blank" rel="noreferrer noopener">
@@ -17,14 +17,10 @@ function BrowserStep({ url, signIn }: { url: string; signIn: SignIn }) {
       </a>
       <TextField
         label={t('signIn.callback')}
-        value={callback}
-        onChange={(event) => setCallback(event.target.value)}
+        value={callback.value}
+        onChange={(event) => callback.setValue(event.target.value)}
       />
-      <Button
-        variant="secondary"
-        disabled={!callback.trim()}
-        onClick={() => void signIn.complete(callback.trim())}
-      >
+      <Button variant="secondary" disabled={!callback.ready} onClick={callback.send}>
         {t('signIn.complete')}
       </Button>
     </Stack>
@@ -40,20 +36,18 @@ function CredentialsStep({
   signIn: SignIn;
 }) {
   const { t } = useI18n();
-  const [values, setValues] = useState<Record<string, string>>({});
+  const fields = useFieldValues();
   return (
     <Stack>
       {interaction.fields.map((field) => (
         <TextField
           key={field.name}
-          label={field.label}
-          type={field.secret ? 'password' : 'text'}
-          autoComplete="off"
-          value={values[field.name] ?? ''}
-          onChange={(event) => setValues({ ...values, [field.name]: event.target.value })}
+          {...fieldInput(field)}
+          value={fields.valueOf(field.name)}
+          onChange={(event) => fields.set(field.name, event.target.value)}
         />
       ))}
-      <Button onClick={() => void signIn.respond(interaction.id, values)}>
+      <Button onClick={() => void signIn.respond(interaction.id, fields.values)}>
         {t('signIn.submit')}
       </Button>
     </Stack>

@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { SelectField } from '../../design-system/index.js';
-import { NONE, numberOrNull, withCurrent } from './policy-form.js';
+import { numberChoices, numberOrNull } from './policy-form.js';
 
 /** A rule's error under its control, announced and linked to it. */
 function RuleError({ id, error }: { id: string; error: string | undefined }) {
@@ -51,14 +51,11 @@ interface NumberProps {
 
 /** One numeric rule picked from a short list; "none" stands for null. */
 export function RuleNumber({ value, options, format, noneLabel, onChange, ...rest }: NumberProps) {
-  const choices = withCurrent(options, value).map((n) => ({
-    value: n === null ? NONE : String(n),
-    label: n === null ? noneLabel : format(n),
-  }));
+  const { choices, selected } = numberChoices(options, value, noneLabel, format);
   return (
     <RuleChoice
       {...rest}
-      value={value === null ? NONE : String(value)}
+      value={selected}
       options={choices}
       onChange={(v) => onChange(numberOrNull(v))}
     />

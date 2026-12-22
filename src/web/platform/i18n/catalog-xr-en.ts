@@ -1,3 +1,8 @@
+import { xrGaps4En } from './catalog-xr-gaps4-en.js';
+import { xrStudyAreaEn } from './catalog-xr-studyarea-en.js';
+import { xrLibraryEn } from './catalog-xr-library-en.js';
+import { xrEntryEn } from './catalog-xr-entry-en.js';
+import { xrAccountEn } from './catalog-xr-account-en.js';
 import { xrHomeEn } from './catalog-xr-home-en.js';
 import { xrShareEn } from './catalog-xr-share-en.js';
 import { xrStudyEn } from './catalog-xr-study-en.js';
@@ -23,4 +28,9 @@ export const xrEn = {
   ...xrStudyEn,
   ...xrHomeEn,
   ...xrShareEn,
+  ...xrAccountEn,
+  ...xrEntryEn,
+  ...xrLibraryEn,
+  ...xrStudyAreaEn,
+  ...xrGaps4En,
 } as const;

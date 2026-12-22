@@ -1,63 +1,39 @@
-import { useCallback, useId } from 'react';
+import { useId } from 'react';
 import { Alert, Button, Checkbox, Stack } from '../../design-system/index.js';
-import { useQuery } from '../../platform/api/use-query.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
-import { fetchTaxonomy } from '../library/taxonomy-api.js';
-import { fetchExposure } from './api.js';
 import { fill } from '../../platform/i18n/fill.js';
-import { toggleChapter } from './policy-form.js';
 import type { RuleProps } from './RuleGroup.js';
 import { RulesReveal, RulesRecords } from './RulesAfter.js';
 import { RulesWhat, RulesWho } from './RulesWhatWho.js';
 import { RulesWhen } from './RulesWhen.js';
 import type { ShareDraft } from './use-share-draft.js';
-
-export interface Chapter {
-  id: string;
-  name: string;
-}
-
-/** The bank's chapters, to choose from and to name in the preview. */
-export function useChapters(bankId: string): Chapter[] {
-  const { state } = useQuery(useCallback(() => fetchTaxonomy(bankId), [bankId]));
-  return state.status === 'ready' ? state.data.chapters : [];
-}
+import { chapterChoices, useExposure, type Chapter } from './use-share-scope.js';
 
 /** Which chapters are shared; none chosen means the whole bank. */
 export function ChapterChoice({ draft, chapters }: { draft: ShareDraft; chapters: Chapter[] }) {
   const { t } = useI18n();
   if (chapters.length === 0) return null;
-  const chosen = draft.policy.content.chapterIds;
   return (
     <fieldset className="qb-stack">
       <legend className="qb-field__label">{t('sharing.form.chapters')}</legend>
-      {chapters.map((chapter) => (
+      {chapterChoices(draft, chapters).map((chapter) => (
         <Checkbox
           key={chapter.id}
           label={<bdi>{chapter.name}</bdi>}
-          checked={chosen.includes(chapter.id)}
-          onChange={() => draft.setPolicy((p) => toggleChapter(p, chapter.id))}
+          checked={chapter.checked}
+          onChange={chapter.toggle}
         />
       ))}
     </fieldset>
   );
 }
 
-const ids = (key: string) => (key ? key.split(',') : []);
-
 /** Before publishing: how much of this choice already went out, or is held by an exam. */
 export function ExposureNotice({ bankId, draft }: { bankId: string; draft: ShareDraft }) {
   const { t } = useI18n();
-  const chapterKey = draft.policy.content.chapterIds.join(',');
-  const fixedKey = draft.policy.content.fixedQuestionIds.join(',');
-  const { state } = useQuery(
-    useCallback(
-      () => fetchExposure(bankId, ids(chapterKey), ids(fixedKey)),
-      [bankId, chapterKey, fixedKey],
-    ),
-  );
-  if (state.status !== 'ready') return null;
-  const { inScope, exposed, reserved } = state.data;
+  const exposure = useExposure(bankId, draft.policy.content);
+  if (!exposure) return null;
+  const { inScope, exposed, reserved } = exposure;
   const showReserved = draft.kind === 'agent' && reserved > 0;
   return (
     <Alert tone="info">

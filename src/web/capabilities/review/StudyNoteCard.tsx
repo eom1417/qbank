@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { SavedStudyNote } from '../../../contracts/questions.js';
 import { Badge, Button, Card, MutedText, Row, Stack, Subtitle } from '../../design-system/index.js';
 import { useI18n, type MessageKey } from '../../platform/i18n/i18n.js';
+import { noteOptionLines } from './use-topic-cards.js';
 
 /** A list section of the note, left out when empty. */
 function Points({ title, points }: { title: MessageKey; points: readonly string[] }) {
@@ -50,7 +51,7 @@ function Sources({ sources }: { sources: SavedStudyNote['sources'] }) {
 /** The note's body: the idea, the answer, each option, variations and points to remember. */
 export function StudyNoteBody({ note }: { note: SavedStudyNote }) {
   const { t } = useI18n();
-  const options = note.options.map((option) => `${option.letter}: ${option.why}`);
+  const options = noteOptionLines(note);
   return (
     <Stack>
       <Row>

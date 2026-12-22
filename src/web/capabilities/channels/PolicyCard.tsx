@@ -2,8 +2,9 @@ import type { ShareKind } from '../../../contracts/sharing.js';
 import { Badge, Card, MutedText, Row, Stack, Title } from '../../design-system/index.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
 import { fill } from '../../platform/i18n/fill.js';
-import { policySentences, type AnyPolicy, type PolicyLineId } from './policy-sentences.js';
+import type { AnyPolicy, PolicyLineId } from './policy-sentences.js';
 import { KIND_ICON } from './share-labels.js';
+import { usePolicyLines } from './use-policy-lines.js';
 
 const LINE_ICON: Record<PolicyLineId, string> = {
   what: '📚',
@@ -26,13 +27,8 @@ interface PolicyCardProps {
  * publishing, and the people who receive the questions see the very same card.
  */
 export function PolicyCard({ kind, name, policy, chapterNames }: PolicyCardProps) {
-  const { t, locale } = useI18n();
-  const speaker = {
-    t,
-    date: (iso: string) =>
-      new Date(iso).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' }),
-  };
-  const lines = policySentences(kind, policy, speaker, chapterNames);
+  const { t } = useI18n();
+  const lines = usePolicyLines(kind, policy, chapterNames);
   return (
     <Card>
       <Stack>

@@ -1,8 +1,8 @@
 import type { InstanceConfig, ProviderView } from '../../../contracts/providers.js';
 import { SelectField } from '../../design-system/index.js';
-import { useAction } from '../../platform/forms/use-submit.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
-import { codexSetupModeOf, setCodexSetupMode, type CodexSetupMode } from './instances.js';
+import type { CodexSetupMode } from './instances.js';
+import { useCodexSetup } from './use-provider-tasks.js';
 
 interface Props {
   provider: ProviderView;
@@ -16,16 +16,12 @@ interface Props {
  */
 export function CodexSetupChoice({ provider, config, onError }: Props) {
   const { t } = useI18n();
-  // The built-in Codex instance has no stored settings until its first change.
-  const current = config ?? { driver: provider.driver, enabled: provider.enabled };
-  const change = useAction(async (mode: CodexSetupMode) => {
-    await setCodexSetupMode(provider.instanceId, current, mode).catch(onError);
-  });
-  if (provider.driver !== 'codex') return null;
+  const { mode, change, shown } = useCodexSetup(provider, config, onError);
+  if (!shown) return null;
   return (
     <SelectField
       label={t('providers.codex.setup')}
-      value={codexSetupModeOf(current)}
+      value={mode}
       disabled={change.busy}
       onChange={(event) => void change.run(event.target.value as CodexSetupMode)}
       options={[

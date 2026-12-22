@@ -1,16 +1,13 @@
 import type { ProviderView } from '../../../contracts/providers.js';
 import { Button, Meter, MutedText, Stack, Subtitle } from '../../design-system/index.js';
-import { useAction } from '../../platform/forms/use-submit.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
-import { kitCall } from './api.js';
+import { useResetCredit } from './use-provider-tasks.js';
 
 /** The subscription's usage windows (session, weekly…), when they reset, and reset credits. */
 export function ProviderLimits({ provider }: { provider: ProviderView }) {
   const { t, locale } = useI18n();
   const limits = provider.usageLimits;
-  const consume = useAction(async () => {
-    await kitCall('provider.consumeResetCredit', { instanceId: provider.instanceId });
-  });
+  const consume = useResetCredit(provider.instanceId);
   if (!limits || limits.windows.length === 0) return null;
   const when = (iso: string) => new Date(iso).toLocaleString(locale);
   return (
