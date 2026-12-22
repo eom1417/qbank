@@ -17,12 +17,20 @@ export function registerMarkRoutes(
   deps: MarkDeps,
   requireActor: RequireActor,
 ) {
+  const current = async (accountId: string, id: string) => {
+    const [saved] = await deps.marks.marksOf(accountId, [id]);
+    return { flagged: saved?.flagged ?? false, favorite: saved?.favorite ?? false };
+  };
+  app.get<IdParams>('/api/questions/:id/mark', async (request) => {
+    const actor = await requireActor(request);
+    await owned(deps, actor, request.params.id);
+    return current(actor.accountId, request.params.id);
+  });
   app.put<IdParams>('/api/questions/:id/mark', async (request) => {
     const actor = await requireActor(request);
     const mark = parseInput(MarkRequest, request.body);
     await owned(deps, actor, request.params.id);
     await deps.marks.setMark(actor.accountId, request.params.id, mark, deps.clock.now());
-    const [saved] = await deps.marks.marksOf(actor.accountId, [request.params.id]);
-    return { flagged: saved?.flagged ?? false, favorite: saved?.favorite ?? false };
+    return current(actor.accountId, request.params.id);
   });
 }

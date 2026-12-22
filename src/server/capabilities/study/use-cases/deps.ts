@@ -24,6 +24,8 @@ export interface StudyDeps {
     | 'qualityBySource'
     | 'reportedQuestionIds'
     | 'searchQuestions'
+    | 'browseKeys'
+    | 'browseDetails'
     | 'inferDifficulty'
     | 'studyNoteOf'
     | 'findMedia'

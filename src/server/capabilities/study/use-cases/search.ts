@@ -5,7 +5,7 @@ import { stateOf, type QuestionState } from '../domain/mastery.js';
 import type { StudyDeps } from './deps.js';
 
 /** The review filters that depend on the owner's answers (FR-17-006). */
-const BY_HISTORY: Record<string, (state: QuestionState) => boolean> = {
+export const BY_HISTORY: Record<string, (state: QuestionState) => boolean> = {
   wrong: (s) => s.lastCorrect === false,
   unanswered: (s) => s.attempts === 0,
   due: (s) => s.attempts > 0 && s.isDue,
