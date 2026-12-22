@@ -1,0 +1,81 @@
+/* XR document base: applies only when <html data-x-root> is set, so legacy screens are untouched. */
+[data-x-root] {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background: var(--x-canvas);
+  color: var(--x-ink);
+  font-size: var(--x-t-body);
+  line-height: var(--x-lh-ui);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[data-x-root] *,
+[data-x-root] *::before,
+[data-x-root] *::after {
+  box-sizing: border-box;
+}
+
+[data-x-root] body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--x-canvas);
+}
+
+[data-x-root] :where(h1, h2, h3, h4, p, ul, ol, figure, table, dl, dd) {
+  margin: 0;
+}
+
+[data-x-root] :where(button, input, textarea, select) {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+
+[data-x-root] :where(a) {
+  color: var(--x-accent-ink);
+  text-underline-offset: 0.18em;
+}
+
+[data-x-root] :focus-visible {
+  outline: var(--x-focus-w) solid var(--x-focus);
+  outline-offset: var(--x-focus-gap);
+}
+
+[data-x-root] ::selection {
+  background: var(--x-accent-soft);
+  color: var(--x-ink);
+}
+
+[data-x-root] .x-tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+[data-x-root] .x-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Learner highlights (CSS Custom Highlight API): four restrained colours, yellow first. */
+::highlight(x-hl-yellow) {
+  background-color: var(--x-hl-yellow);
+  color: var(--x-ink);
+}
+::highlight(x-hl-green) {
+  background-color: var(--x-hl-green);
+  color: var(--x-ink);
+}
+::highlight(x-hl-blue) {
+  background-color: var(--x-hl-blue);
+  color: var(--x-ink);
+}
+::highlight(x-hl-pink) {
+  background-color: var(--x-hl-pink);
+  color: var(--x-ink);
+}

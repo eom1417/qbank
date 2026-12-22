@@ -1,0 +1,7 @@
+/* XR tokens entry: core scales, breakpoints, then appearances (Clinic is the base). */
+@import './core.css';
+@import './responsive.css';
+@import './clinic.css';
+@import './calm.css';
+@import './warm.css';
+@import './base.css';

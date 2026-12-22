@@ -1,0 +1,97 @@
+/* Stat tiles: a row of figures, no cards inside cards. */
+.x-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--x-w-stat), 1fr));
+  gap: var(--x-s-4);
+  margin: 0;
+}
+.x-stat {
+  display: grid;
+  align-content: start;
+  gap: var(--x-s-1);
+  padding: var(--x-s-4);
+  border: var(--x-line) solid var(--x-line-subtle);
+  border-radius: var(--x-r-l);
+  background: var(--x-surface);
+}
+.x-stat dd {
+  margin: 0;
+}
+.x-stat-label {
+  color: var(--x-ink-2);
+  font-size: var(--x-t-label);
+}
+.x-stat-value {
+  color: var(--x-ink);
+  font-size: var(--x-t-title);
+  font-weight: var(--x-w-strong);
+  line-height: var(--x-lh-tight);
+}
+.x-stat-detail {
+  color: var(--x-ink-3);
+  font-size: var(--x-t-caption);
+}
+
+/* Empty state */
+.x-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--x-s-2);
+  padding: var(--x-s-10) var(--x-s-4);
+  text-align: center;
+}
+.x-empty-icon {
+  inline-size: var(--x-icon-l);
+  block-size: var(--x-icon-l);
+  color: var(--x-ink-3);
+}
+.x-empty-title {
+  margin: 0;
+  color: var(--x-ink);
+  font-weight: var(--x-w-strong);
+}
+.x-empty-body {
+  max-inline-size: var(--x-w-form);
+  margin: 0 0 var(--x-s-2);
+  color: var(--x-ink-2);
+  font-size: var(--x-t-label);
+}
+
+/* Tables */
+.x-table-wrap {
+  overflow-x: auto;
+}
+.x-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--x-t-label);
+}
+.x-table th {
+  padding: var(--x-s-2) var(--x-s-3);
+  border-block-end: var(--x-line) solid var(--x-line-default);
+  color: var(--x-ink-2);
+  font-weight: var(--x-w-medium);
+  text-align: start;
+  white-space: nowrap;
+}
+.x-table td {
+  padding: var(--x-s-3);
+  border-block-end: var(--x-line) solid var(--x-line-subtle);
+  color: var(--x-ink);
+  vertical-align: middle;
+}
+.x-table tr[data-selected] td {
+  background: var(--x-accent-soft);
+}
+.x-table .x-num {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+.x-table a {
+  color: var(--x-accent-ink);
+  font-weight: var(--x-w-medium);
+}
+[data-x-layout='phone'] .x-table .x-secondary {
+  display: none;
+}

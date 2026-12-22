@@ -1,0 +1,93 @@
+.x-dialog--full .x-dialog-head {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: var(--x-layer-popover);
+  padding-block-start: calc(var(--x-s-3) + env(safe-area-inset-top));
+  background: linear-gradient(var(--x-media-canvas), transparent);
+}
+.x-dialog--full .x-dialog-title {
+  color: var(--x-media-ink);
+  font-size: var(--x-t-label);
+  font-weight: var(--x-w-medium);
+}
+.x-dialog--full .x-ibtn {
+  color: var(--x-media-ink);
+}
+.x-dialog--full .x-ibtn:hover,
+.x-dialog--full .x-ibtn[aria-pressed='true'] {
+  background: var(--x-mark-soft);
+  color: var(--x-media-ink);
+}
+[data-x-root]:not([data-x-theme='dark']) .x-dialog--full .x-ibtn:hover,
+[data-x-root]:not([data-x-theme='dark']) .x-dialog--full .x-ibtn[aria-pressed='true'] {
+  background: var(--x-ink-2);
+}
+.x-dialog--full .x-dialog-body {
+  padding: 0;
+  overflow: hidden;
+}
+.x-dialog--full .x-dialog-frame {
+  position: relative;
+  block-size: 100%;
+}
+
+.x-mv {
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  block-size: 100%;
+}
+.x-mv-stage {
+  display: grid;
+  place-items: center;
+  min-block-size: 0;
+  overflow: hidden;
+  touch-action: none;
+  cursor: zoom-in;
+  user-select: none;
+}
+.x-mv-stage[data-zoomed] {
+  cursor: grab;
+}
+.x-mv-img {
+  max-inline-size: 100%;
+  max-block-size: 100%;
+  object-fit: contain;
+  transform-origin: center;
+  will-change: transform;
+  -webkit-user-drag: none;
+}
+.x-mv-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--x-s-1);
+  padding: var(--x-s-2);
+}
+.x-mv-level {
+  min-inline-size: var(--x-s-12);
+  color: var(--x-media-ink);
+  font-size: var(--x-t-caption);
+  text-align: center;
+}
+.x-mv-sep {
+  inline-size: var(--x-line);
+  block-size: var(--x-s-6);
+  margin-inline: var(--x-s-2);
+  background: var(--x-ink-2);
+}
+.x-mv-caption {
+  max-inline-size: var(--x-measure);
+  margin-inline: auto;
+  padding: 0 var(--x-s-4) calc(var(--x-s-4) + env(safe-area-inset-bottom));
+  color: var(--x-media-ink);
+  font-size: var(--x-t-label);
+  text-align: center;
+}
+.x-mv-count {
+  font-weight: var(--x-w-strong);
+}
+[dir='rtl'] .x-dir .x-icon {
+  transform: scaleX(-1);
+}

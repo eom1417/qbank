@@ -1,0 +1,194 @@
+.x-answers {
+  display: grid;
+  gap: var(--x-s-2);
+  margin: 0;
+  margin-block-start: calc(var(--x-para) * 1.6);
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+.x-answers-hint {
+  color: var(--x-ink-2);
+  font-size: var(--x-t-label);
+  font-weight: var(--x-w-medium);
+}
+
+.x-opt {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  border: var(--x-line) solid var(--x-line-default);
+  border-radius: var(--x-r);
+  background: var(--x-surface);
+  transition:
+    border-color var(--x-quick) var(--x-ease),
+    background-color var(--x-quick) var(--x-ease);
+}
+.x-opt:not([data-locked]):hover {
+  border-color: var(--x-line-strong);
+}
+.x-opt:has(input:focus-visible) {
+  outline: var(--x-focus-w) solid var(--x-focus);
+  outline-offset: var(--x-focus-gap);
+}
+
+.x-opt-main {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: var(--x-s-3);
+  min-inline-size: 0;
+  min-block-size: var(--x-h-study);
+  padding: var(--x-s-3) var(--x-s-4);
+  cursor: pointer;
+}
+[data-locked] .x-opt-main {
+  cursor: default;
+}
+
+.x-opt-letter {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--x-letter);
+  block-size: var(--x-letter);
+  margin-block-start: calc((var(--x-read) * var(--x-read-lh) - var(--x-letter)) / 2);
+  border: var(--x-line-2) solid var(--x-line-strong);
+  border-radius: var(--x-r-pill);
+  color: var(--x-ink-2);
+  font-size: var(--x-t-label);
+  font-weight: var(--x-w-strong);
+  line-height: 1;
+  transition:
+    background-color var(--x-quick) var(--x-ease),
+    border-color var(--x-quick) var(--x-ease);
+}
+.x-opt-letter--square {
+  border-radius: var(--x-r-s);
+}
+.x-opt .x-content {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+/* Chosen */
+.x-opt[data-on] {
+  border-color: var(--x-accent);
+  background: var(--x-accent-soft);
+  box-shadow: 0 0 0 var(--x-line) var(--x-accent);
+}
+.x-opt[data-on] .x-opt-letter {
+  border-color: var(--x-accent);
+  background: var(--x-accent);
+  color: var(--x-on-accent);
+}
+
+/* Eliminated: clearly crossed, still readable */
+.x-opt[data-struck] {
+  border-style: dashed;
+  background: transparent;
+}
+.x-opt[data-struck] .x-content {
+  color: var(--x-ink-3);
+  text-decoration: line-through;
+  text-decoration-thickness: var(--x-strike);
+  text-decoration-color: var(--x-ink-3);
+}
+.x-opt[data-struck] .x-opt-letter {
+  border-style: dashed;
+  color: var(--x-ink-3);
+  text-decoration: line-through;
+}
+.x-opt[data-struck] .x-opt-main {
+  cursor: default;
+}
+
+.x-opt-strike {
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: stretch;
+  inline-size: var(--x-h-touch);
+  padding: 0;
+  border: 0;
+  border-inline-start: var(--x-line) solid var(--x-line-subtle);
+  border-start-end-radius: var(--x-r);
+  border-end-end-radius: var(--x-r);
+  background: transparent;
+  color: var(--x-ink-off);
+  cursor: pointer;
+  transition: color var(--x-quick) var(--x-ease);
+}
+.x-opt:hover .x-opt-strike,
+.x-opt-strike:focus-visible {
+  color: var(--x-ink-2);
+}
+.x-opt-strike:hover {
+  background: var(--x-hover);
+  color: var(--x-ink);
+}
+.x-opt-strike[aria-pressed='true'] {
+  color: var(--x-ink-2);
+}
+@media (hover: none) {
+  .x-opt-strike {
+    color: var(--x-ink-3);
+  }
+}
+
+/* Revealed outcomes: border, letter disc and words; never colour alone. */
+.x-opt[data-outcome='correct'],
+.x-opt[data-outcome='chosen-correct'] {
+  border-color: var(--x-correct);
+  background: var(--x-correct-soft);
+  box-shadow: 0 0 0 var(--x-line) var(--x-correct);
+}
+.x-opt[data-outcome='correct'] .x-opt-letter,
+.x-opt[data-outcome='chosen-correct'] .x-opt-letter {
+  border-color: var(--x-correct);
+  background: var(--x-correct);
+  color: var(--x-on-accent);
+}
+.x-opt[data-outcome='chosen-wrong'] {
+  border-color: var(--x-incorrect);
+  background: var(--x-incorrect-soft);
+  box-shadow: 0 0 0 var(--x-line) var(--x-incorrect);
+}
+.x-opt[data-outcome='chosen-wrong'] .x-opt-letter {
+  border-color: var(--x-incorrect);
+  background: var(--x-incorrect);
+  color: var(--x-on-accent);
+}
+.x-opt-verdict {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--x-s-1);
+  margin: var(--x-s-3) var(--x-s-3) 0 0;
+  font-size: var(--x-t-caption);
+  font-weight: var(--x-w-strong);
+  white-space: nowrap;
+}
+[dir='rtl'] .x-opt-verdict {
+  margin: var(--x-s-3) 0 0 var(--x-s-3);
+}
+/* Phone: the verdict takes its own line so the option text keeps the full width. */
+[data-x-layout='phone'] .x-opt[data-outcome] {
+  flex-wrap: wrap;
+}
+[data-x-layout='phone'] .x-opt-verdict {
+  order: -1;
+  flex-basis: 100%;
+  margin: var(--x-s-3) var(--x-s-4) 0;
+}
+.x-opt-verdict--right {
+  color: var(--x-correct);
+}
+.x-opt-verdict--wrong {
+  color: var(--x-incorrect);
+}
+[data-x-theme='dark'] .x-opt[data-outcome] .x-opt-letter,
+[data-x-theme='dark'] .x-opt[data-on] .x-opt-letter {
+  color: var(--x-canvas);
+}

@@ -1,0 +1,53 @@
+/*
+ * Breakpoints live only here. Each one publishes a layout name that JavaScript reads
+ * (useLayout) and mirrors as data-x-layout on <html>; components style by that attribute.
+ */
+:root {
+  --x-layout: phone;
+  --x-page-pad: 1rem;
+  --x-gutter: 1rem;
+  --x-nav-cols: 5;
+  /* The session bar's position, long or short; the short form only on the narrowest phones. */
+  --x-pos-long: inline;
+  --x-pos-short: none;
+}
+
+@media (max-width: 22.4rem) {
+  :root {
+    --x-pos-long: none;
+    --x-pos-short: inline;
+  }
+}
+
+@media (min-width: 37.5rem) {
+  :root {
+    --x-layout: tablet;
+    --x-page-pad: 1.5rem;
+    --x-gutter: 1.5rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --x-layout: desktop;
+    --x-page-pad: 2rem;
+    --x-gutter: 1.5rem;
+  }
+}
+
+@media (min-width: 90rem) {
+  :root {
+    --x-layout: wide;
+    --x-page-pad: 2.5rem;
+    --x-gutter: 2rem;
+    --x-w-panel: var(--x-w-panel-wide);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --x-quick: 0ms;
+    --x-panel: 80ms;
+    --x-exit: 0ms;
+  }
+}
