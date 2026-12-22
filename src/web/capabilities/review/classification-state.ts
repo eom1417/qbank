@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import type { EditQuestionRequest, QuestionResponse } from '../../../contracts/questions.js';
 
 type Changes = Pick<
@@ -65,20 +64,3 @@ export const withTag = (place: Place, id: string): Place => ({
   ...place,
   tagIds: place.tagIds.includes(id) ? place.tagIds.filter((t) => t !== id) : [...place.tagIds, id],
 });
-
-/** The classic form's working copy of the place (see `useClassification`). */
-export type Classification = ReturnType<typeof useClassification>;
-
-/** The classic form's working copy of the place, built on the shared rules above. */
-export function useClassification(question: QuestionResponse) {
-  const [place, setPlace] = useState(() => placeOf(question));
-  return {
-    ...place,
-    setChapterId: (id: string) => setPlace((p) => withChapter(p, id)),
-    setTopicId: (topicId: string) => setPlace((p) => ({ ...p, topicId })),
-    toggleTag: (id: string) => setPlace((p) => withTag(p, id)),
-    setDifficulty: (difficulty: string) => setPlace((p) => ({ ...p, difficulty })),
-    setExamYear: (examYear: string) => setPlace((p) => ({ ...p, examYear })),
-    changes: () => placeChanges(question, place),
-  };
-}

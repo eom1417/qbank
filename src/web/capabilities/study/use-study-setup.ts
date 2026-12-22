@@ -8,11 +8,11 @@ import type {
 
 import { previewStudy } from './api.js';
 import { useScopeChoices, type ScopeOptions } from './use-scope-choices.js';
-import type { TimingKind } from './ExamOptions.js';
+import type { TimingKind } from './exam-timing.js';
 import { useSession } from '../identity/session.js';
 
 /** Smart Mix's announced default (FR-14-001, DEC-10 assumed). */
-export const DEFAULT_SHARES: MixShares = { new: 50, weak: 30, due: 20 };
+const DEFAULT_SHARES: MixShares = { new: 50, weak: 30, due: 20 };
 
 /** The live count of questions ready in a choice, and Smart Mix's groups (FR-03-006). */
 function usePreview(scope: StudyScope | null, kind: StudyKind) {

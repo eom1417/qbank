@@ -16,7 +16,7 @@ import { useAction } from '../../../platform/forms/use-submit.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n, type MessageKey } from '../../../platform/i18n/i18n.js';
 import { closeFeedback, fetchResets } from '../api.js';
-import { useWhen } from '../OperatorCard.js';
+import { useWhen } from '../../../platform/i18n/use-when.js';
 import { useResetLink } from '../use-reset-link.js';
 import { openFeedback } from '../view.js';
 import { Loaded } from './Loaded.js';

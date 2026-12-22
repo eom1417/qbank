@@ -1,6 +1,6 @@
 import type { MixShares, StudyKind } from '../../../../contracts/study.js';
 import type { MessageKey } from '../../../platform/i18n/catalog-en.js';
-import type { TimingKind } from '../ExamOptions.js';
+import type { TimingKind } from '../exam-timing.js';
 import type { useStudySetup } from '../use-study-setup.js';
 
 export type Setup = ReturnType<typeof useStudySetup>;

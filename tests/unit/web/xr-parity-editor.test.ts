@@ -20,6 +20,7 @@ const question = {
   topicId: null,
   tags: [{ id: 't1', name: 'Renal' }],
   difficulty: { kind: 'inferred', value: 3 },
+  examYear: null,
 } as unknown as QuestionResponse;
 
 describe('the editor place: chapter, topic, classifications and difficulty (FR-03-003)', () => {
@@ -29,6 +30,7 @@ describe('the editor place: chapter, topic, classifications and difficulty (FR-0
       topicId: '',
       tagIds: ['t1'],
       difficulty: '',
+      examYear: '',
     });
   });
 

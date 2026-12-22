@@ -4,7 +4,6 @@ import {
   ActiveSessionsResponse,
   AnswerImpactResponse,
   DueResponse,
-  TopicsResponse,
   type MixShares,
   ExamStateResponse,
   type ExamTiming,
@@ -61,9 +60,6 @@ export const startStudy = (scope: StudyScope, kind: StudyKind, size: number, sha
 
 export const fetchDue = (bankIds: readonly string[]) =>
   apiRequest('GET', `/api/study/due?bankIds=${bankIds.join(',')}`, DueResponse);
-
-export const fetchTopics = (bankIds: readonly string[]) =>
-  apiRequest('GET', `/api/study/topics?bankIds=${bankIds.join(',')}`, TopicsResponse);
 
 export const fetchActiveSessions = () =>
   apiRequest('GET', '/api/study/sessions', ActiveSessionsResponse);

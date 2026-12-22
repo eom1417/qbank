@@ -1,5 +1,5 @@
 import { useCallback, useRef } from 'react';
-import type { SaveStatus } from './SaveState.js';
+import type { SaveStatus } from './save-status.js';
 
 interface OpenAhead<T> {
   /** Opens the item on the server (the saved choice and its feedback). */

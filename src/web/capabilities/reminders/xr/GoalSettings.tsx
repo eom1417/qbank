@@ -10,7 +10,7 @@ import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n, type MessageKey } from '../../../platform/i18n/i18n.js';
 import { fetchGoal, saveGoal } from '../api.js';
 import { paceOf } from '../goal-pace.js';
-import { browserZone } from '../GoalScheduleFields.js';
+import { browserZone } from '../browser-zone.js';
 import { PushPermission } from './PushPermission.js';
 
 const ZONES = ['Asia/Riyadh', 'Asia/Dubai', 'Africa/Cairo', 'Europe/London', 'UTC'];

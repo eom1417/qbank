@@ -24,7 +24,7 @@ import { useQuery } from '../../../platform/api/use-query.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 import { fetchQueue, fetchStatus } from '../api.js';
-import { useWhen } from '../OperatorCard.js';
+import { useWhen } from '../../../platform/i18n/use-when.js';
 import { backupHealth, queueOrder } from '../view.js';
 import { Loaded } from './Loaded.js';
 

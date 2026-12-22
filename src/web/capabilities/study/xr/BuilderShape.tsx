@@ -7,7 +7,7 @@ import { Segmented } from '../../../design-system/components/xr/core/Segmented.j
 import { PageSection } from '../../../design-system/components/xr/shell/AppShell.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
-import type { TimingKind } from '../ExamOptions.js';
+import type { TimingKind } from '../exam-timing.js';
 import { countsWith, KINDS, mixTotal, type Setup } from './builder-model.js';
 
 const TIMINGS: readonly TimingKind[] = ['none', 'total', 'per_question'];

@@ -9,7 +9,7 @@ const Theme = z.enum(['system', 'light', 'dark']);
  * The look-and-feel skins (one engine, several experiences). This list is the single source:
  * adding a skin = its name here + `src/web/design-system/tokens/skins/<name>.css` + two labels.
  */
-export const SKINS = ['clinic', 'calm', 'native', 'warm'] as const;
+const SKINS = ['clinic', 'calm', 'native', 'warm'] as const;
 export const Skin = z.enum(SKINS);
 export type Skin = z.infer<typeof Skin>;
 export const DEFAULT_SKIN: Skin = 'clinic';

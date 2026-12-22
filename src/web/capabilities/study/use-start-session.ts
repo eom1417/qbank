@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router';
 import { useAction } from '../../platform/forms/use-submit.js';
 import { startExam, startStudy } from './api.js';
-import { timingOf } from './ExamOptions.js';
+import { timingOf } from './exam-timing.js';
 import type { useStudySetup } from './use-study-setup.js';
 
 type Setup = ReturnType<typeof useStudySetup>;

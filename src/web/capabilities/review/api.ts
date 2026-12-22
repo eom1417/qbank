@@ -6,7 +6,6 @@ import {
   type EditQuestionRequest,
 } from '../../../contracts/questions.js';
 import {
-  BulkApproveResponse,
   DeletionImpactResponse,
   FixSuggestionResponse,
   HistoryResponse,
@@ -20,9 +19,6 @@ export type Decision = 'approve' | 'defer' | 'exclude' | 'restore';
 
 export const fetchQueue = (bankId: string) =>
   apiRequest('GET', `/api/banks/${bankId}/review`, ReviewQueueResponse);
-
-export const approveSafe = (bankId: string) =>
-  apiRequest('POST', `/api/banks/${bankId}/review/approve-safe`, BulkApproveResponse, {});
 
 export const decide = (id: string, decision: Decision) =>
   apiRequest('POST', `/api/questions/${id}/${decision}`, QuestionResponse, {});

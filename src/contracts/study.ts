@@ -72,7 +72,7 @@ export const PreviewResponse = z
 export type PreviewResponse = z.infer<typeof PreviewResponse>;
 
 /** Where a studied question comes from (M42): the book, its year, the page and the number. */
-export const Provenance = z
+const Provenance = z
   .object({
     source: z.string(),
     year: z.number().int().nullable(),
@@ -80,7 +80,7 @@ export const Provenance = z
     number: z.number().int(),
   })
   .strict();
-export type Provenance = z.infer<typeof Provenance>;
+type Provenance = z.infer<typeof Provenance>;
 
 /**
  * An exam's timing, shown with its rules before starting (FR-13-002…005): none, a total time,

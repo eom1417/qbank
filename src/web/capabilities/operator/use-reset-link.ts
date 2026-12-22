@@ -36,5 +36,3 @@ export function useResetLink(item: ResetRequestItem) {
   };
   return { made, copied, get, copy, whatsapp: made ? chat(made.link) : null };
 }
-
-export type ResetLink = ReturnType<typeof useResetLink>;

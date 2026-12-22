@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { ExamStateResponse, ItemResponse } from '../../../contracts/study.js';
 import { ApiError } from '../../platform/api/client.js';
-import type { SaveStatus } from '../exam-ui/SaveState.js';
+import type { SaveStatus } from '../exam-ui/save-status.js';
 import { useOpenAhead } from '../exam-ui/use-open-ahead.js';
 import { fetchExamState, flagExamItem, openExamItem, saveChoice } from './api.js';
 import { saveEliminated } from './tools-api.js';
