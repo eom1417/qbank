@@ -1,12 +1,13 @@
-import { describe, expect, it } from 'vitest';
-import { ownerWithBank, registeredBrowser } from '../support/client.js';
-import { useAiSuite } from '../support/ai-suite.js';
-import { makeTags, mcq, tagQuestion } from '../support/study-library.js';
-
 // S-09 (M51): the classification manager shows each classification's number of questions and
 // how many questions have none. Only the owner's own questions and classifications count;
 // deleting a classification never deletes a question, it only adds them to the unclassified.
-const { app, seeded } = useAiSuite();
+import { describe, expect, it } from 'vitest';
+import { useAiSuite } from '../support/ai-suite.js';
+import { ownerWithBank, registeredBrowser } from '../support/client.js';
+import { makeTags, mcq, tagQuestion } from '../support/study-library.js';
+
+const suite = useAiSuite();
+const { app, seeded } = suite;
 
 type Counts = { tags: { id: string; questions: number }[]; unclassified: number };
 type Browser = Awaited<ReturnType<typeof ownerWithBank>>['owner'];
