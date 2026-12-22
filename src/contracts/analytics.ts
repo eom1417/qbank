@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { TimeZone } from './reminders.js';
 
 /**
  * A rate always with what it counts and what it is out of (FR-16-002, FR-21-008, M12.1);
@@ -141,3 +142,60 @@ export const SearchQuery = z
   })
   .strict();
 export type SearchQuery = z.infer<typeof SearchQuery>;
+
+/** Which period and bank the learner's own insights cover; no period is all time (S-19). */
+export const InsightsQuery = z
+  .object({
+    bankId: z.uuid().optional(),
+    days: z.enum(['7', '30']).optional(),
+  })
+  .strict();
+export type InsightsQuery = z.infer<typeof InsightsQuery>;
+
+/**
+ * Accuracy in one system or category. `id` null: the answers on questions with none of this
+ * level (`unclassified`), or the groups too small to stand alone, together (`other`, DEC-08).
+ */
+const ClassAccuracy = z
+  .object({
+    id: z.uuid().nullable(),
+    group: z.enum(['tag', 'other', 'unclassified']),
+    name: z.string().nullable(),
+    accuracy: Rate,
+  })
+  .strict();
+
+/**
+ * The learner's own results in a period (S-19, FR-16-002, FR-16-003): every graded answer, the
+ * different questions they were on, accuracy (right of answered), weeks, and the weakest
+ * systems and categories first. No other learner is ever compared.
+ */
+export const InsightsResponse = z
+  .object({
+    answered: z.number().int(),
+    unique: z.number().int(),
+    accuracy: Rate,
+    weeks: TrendResponse.shape.weeks,
+    systems: z.array(ClassAccuracy),
+    categories: z.array(ClassAccuracy),
+    /** Fewer answers than this in a group and it folds into `other`. */
+    groupMinimum: z.number().int(),
+  })
+  .strict();
+export type InsightsResponse = z.infer<typeof InsightsResponse>;
+
+/** The learner's day boundaries for a due forecast, and the bank (BE-26). */
+export const DueForecastQuery = z
+  .object({ bankId: z.uuid().optional(), timeZone: TimeZone })
+  .strict();
+
+/**
+ * Questions coming due for review on each of the next 7 days of the learner's calendar, from
+ * the spaced-repetition schedule (DEC-12, BE-26); today includes everything already overdue.
+ */
+export const DueForecastResponse = z
+  .object({
+    days: z.array(z.object({ date: z.iso.date(), due: z.number().int() }).strict()),
+  })
+  .strict();
+export type DueForecastResponse = z.infer<typeof DueForecastResponse>;

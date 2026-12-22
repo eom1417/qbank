@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { SearchQuery } from '../../../../contracts/analytics.js';
+import { DueForecastQuery, InsightsQuery, SearchQuery } from '../../../../contracts/analytics.js';
 import { parseInput } from '../../../platform/http/validate.js';
 import type { Actor, RequireActor } from '../../identity/index.js';
 import {
@@ -11,6 +11,7 @@ import {
   trend,
 } from '../use-cases/analytics.js';
 import type { StudyDeps } from '../use-cases/deps.js';
+import { dueForecast, learnerInsights } from '../use-cases/insights.js';
 import { search } from '../use-cases/search.js';
 import { resultsReport } from '../use-cases/report.js';
 import { AppError } from '../../../platform/errors/index.js';
@@ -79,6 +80,14 @@ export function registerAnalyticsRoutes(
       .header('content-type', 'text/html; charset=utf-8')
       .header('content-disposition', 'attachment; filename="qbank-report.html"')
       .send(html);
+  });
+  app.get('/api/analytics/insights', async (request) => {
+    const actor = await requireActor(request);
+    return learnerInsights(deps, actor, parseInput(InsightsQuery, request.query));
+  });
+  app.get('/api/analytics/due', async (request) => {
+    const actor = await requireActor(request);
+    return dueForecast(deps, actor, parseInput(DueForecastQuery, request.query));
   });
   app.get('/api/search', async (request) =>
     search(deps, await requireActor(request), parseInput(SearchQuery, request.query)),

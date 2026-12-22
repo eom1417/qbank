@@ -281,7 +281,10 @@ async function forgetQuestions(db: Db, ownerId: string, questionIds: readonly st
 }
 
 /** Owner-scoped store of study sessions and their answered items (M9). */
-/** How many questions the account answered in [from, to) (M44 weekly goal). */
+/**
+ * How many different questions the account answered in [from, to) (M44 weekly goal): a question
+ * answered again the same week counts once (GOL-01, DF-25).
+ */
 export async function answeredBetween(
   db: Db,
   ownerId: string,
@@ -289,7 +292,7 @@ export async function answeredBetween(
 ) {
   let query = db
     .selectFrom('study_item')
-    .select((eb) => eb.fn.countAll<string>().as('n'))
+    .select((eb) => eb.fn.count<string>('question_id').distinct().as('n'))
     .where('owner_id', '=', ownerId)
     .where('answered_at', '>=', from)
     .where('answered_at', '<', to);

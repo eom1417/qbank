@@ -46,6 +46,17 @@ describe('a weekly goal (M44)', () => {
     expect((await other.get('/api/goals/weekly')).json()).toMatchObject({ questions: 0, done: 0 });
   });
 
+  it('counts a question answered twice this week once (GOL-01, DF-25)', async () => {
+    now = MONDAY;
+    const { owner, bankId } = await bankWith(suite, 2);
+    for (let round = 0; round < 2; round++) {
+      const sessionId = await startTutor(owner, bankId, 2);
+      await answer(owner, sessionId, 0, ['B']);
+      await answer(owner, sessionId, 1, ['A']);
+    }
+    expect((await owner.get('/api/goals/weekly')).json()).toMatchObject({ done: 2 });
+  });
+
   it('refuses a goal out of range, and a stranger', async () => {
     const { browser } = await registeredBrowser(app());
     expect((await browser.put('/api/goals/weekly', { questions: 2001 })).statusCode).toBe(400);

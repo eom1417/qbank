@@ -87,13 +87,14 @@ function byWeek(attempts: readonly Attempt[]): Week[] {
   return list.sort((a, b) => a.start - b.start);
 }
 
-function weekRow(week: Week) {
-  return {
-    weekStart: new Date(week.start).toISOString(),
-    accuracy: accuracy(week.list.filter((a) => a.correct).length, week.list.length),
-    smallSample: SMALL_SAMPLE > week.list.length,
-  };
-}
+const weekRow = (week: Week) => ({
+  weekStart: new Date(week.start).toISOString(),
+  accuracy: accuracy(week.list.filter((a) => a.correct).length, week.list.length),
+  smallSample: SMALL_SAMPLE > week.list.length,
+});
+
+/** Accuracy week by week, oldest first, each small week marked (FR-16-003, UAT-065). */
+export const weekRows = (attempts: readonly Attempt[]) => byWeek(attempts).map(weekRow);
 
 /** Accuracy week by week, each small week marked (FR-16-003, UAT-065). */
 export async function trend(
@@ -108,7 +109,7 @@ export async function trend(
   const attempts = pool
     .flatMap((q) => [...(history.get(q.id) ?? [])])
     .filter((a) => a.at.getTime() >= since);
-  return { weeks: byWeek(attempts).map(weekRow) };
+  return { weeks: weekRows(attempts) };
 }
 
 function inBanks(scope: unknown, bankIds: readonly string[]) {

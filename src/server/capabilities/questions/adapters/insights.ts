@@ -1,6 +1,7 @@
 import { sql } from 'kysely';
 import type { Db } from '../../../platform/db/index.js';
 import { NO_ID } from '../../../platform/ids.js';
+import { classesOf } from './tag-placement.js';
 
 const n = (value: string | number | null | undefined) => Number(value ?? 0);
 
@@ -87,6 +88,8 @@ export function createInsights(db: Db) {
       statusCounts(db, ownerId, bankIds),
     qualityBySource: (ownerId: string, bankId: string) => qualityBySource(db, ownerId, bankId),
     reportedQuestionIds: (ownerId: string) => reportedQuestionIds(db, ownerId),
+    /** Each question's systems and main categories in these banks (S-19 insights). */
+    classesOf: (ownerId: string, bankIds: readonly string[]) => classesOf(db, ownerId, bankIds),
   };
 }
 

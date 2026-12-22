@@ -88,3 +88,36 @@ export async function bankClassification(db: Db, ownerId: string, bankId: string
   });
   return known.slice(0, MOST_KNOWN);
 }
+
+/** One question's system or main category (M51), for results by classification (S-19). */
+export interface QuestionClass {
+  questionId: string;
+  tagId: string;
+  name: string;
+  kind: 'system' | 'category';
+}
+
+/** The systems and main categories the owner's questions in these banks carry. */
+export async function classesOf(
+  db: Db,
+  ownerId: string,
+  bankIds: readonly string[],
+): Promise<QuestionClass[]> {
+  if (bankIds.length === 0) return [];
+  const rows = await db
+    .selectFrom('question_tag as qt')
+    .innerJoin('tag as t', 't.id', 'qt.tag_id')
+    .innerJoin('question as q', 'q.id', 'qt.question_id')
+    .select(['qt.question_id', 't.id', 't.name', 't.kind'])
+    .where('t.owner_id', '=', ownerId)
+    .where('q.owner_id', '=', ownerId)
+    .where('q.bank_id', 'in', [...bankIds])
+    .where('t.kind', 'in', ['system', 'category'])
+    .execute();
+  return rows.map((row) => ({
+    questionId: row.question_id,
+    tagId: row.id,
+    name: row.name,
+    kind: row.kind === 'system' ? 'system' : 'category',
+  }));
+}
