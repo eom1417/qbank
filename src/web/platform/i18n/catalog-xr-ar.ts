@@ -1,7 +1,11 @@
+import { xrAccountAr } from './catalog-xr-account-ar.js';
+import { xrEntryAr } from './catalog-xr-entry-ar.js';
+import { xrGaps2Ar } from './catalog-xr-gaps2-ar.js';
 import { xrHomeAr } from './catalog-xr-home-ar.js';
 import type { xrEn } from './catalog-xr-en.js';
 import { xrShareAr } from './catalog-xr-share-ar.js';
 import { xrStudyAr } from './catalog-xr-study-ar.js';
+import { xrStudyAreaAr } from './catalog-xr-studyarea-ar.js';
 
 export const xrAr: Record<keyof typeof xrEn, string> = {
   'xr.nav.main': 'الرئيسي',
@@ -23,4 +27,8 @@ export const xrAr: Record<keyof typeof xrEn, string> = {
   ...xrStudyAr,
   ...xrHomeAr,
   ...xrShareAr,
+  ...xrStudyAreaAr,
+  ...xrAccountAr,
+  ...xrEntryAr,
+  ...xrGaps2Ar,
 };

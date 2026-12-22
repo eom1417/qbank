@@ -9,6 +9,8 @@ import { accuracy } from './metrics.js';
  */
 
 export const GROUP_MINIMUM = 5;
+/** One session has few answers per group, so its groups stand from three (S-14). */
+export const SESSION_GROUP_MINIMUM = 3;
 
 export interface GradedAnswer {
   questionId: string;
@@ -61,11 +63,12 @@ const weakestFirst = (a: ClassAccuracy, b: ClassAccuracy) =>
 export function accuracyByClass(
   answers: readonly GradedAnswer[],
   tags: readonly ClassTag[],
+  minimum = GROUP_MINIMUM,
 ): ClassAccuracy[] {
   const shown: ClassAccuracy[] = [];
   const small = new Set<GradedAnswer>();
   for (const group of groupsOf(answers, tags)) {
-    if (group.answers.length < GROUP_MINIMUM) group.answers.forEach((a) => small.add(a));
+    if (group.answers.length < minimum) group.answers.forEach((a) => small.add(a));
     else
       shown.push({
         id: group.id,

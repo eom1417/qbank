@@ -3,11 +3,12 @@
  * server keeps answers, the clock and the session mark, and sends no solution, explanation or
  * provenance before submission; the workspace shows only what arrives.
  */
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { ExamStateResponse } from '../../../../contracts/study.js';
 import type { Rules } from '../../../design-system/components/xr/study/model.js';
 import type { StudySession } from '../../../design-system/components/xr/study/session.js';
+import { useDeadline } from '../../exam-ui/use-deadline.js';
 import { submitExam } from '../api.js';
 import { useExam } from '../use-exam.js';
 import { idle } from './item-state.js';
@@ -15,17 +16,9 @@ import { examCells } from './session-map.js';
 import { saveProblemOf, toolState, useItemTools } from './tutor-session.js';
 
 /** When the time runs out, by this browser's clock; the server's own clock decides. */
-function useDeadline(state: ExamStateResponse | null, refresh: () => Promise<unknown>) {
-  const [deadline, setDeadline] = useState<number | undefined>(undefined);
-  const left = state?.secondsLeft ?? null;
-  useEffect(() => {
-    if (left === null) return setDeadline(undefined);
-    const at = Date.now() + left * 1000;
-    setDeadline(at);
-    const timer = window.setTimeout(() => void refresh().catch(() => undefined), left * 1000 + 500);
-    return () => window.clearTimeout(timer);
-  }, [left, state?.position, refresh]);
-  return deadline;
+function useExamDeadline(state: ExamStateResponse | null, refresh: () => Promise<unknown>) {
+  const onZero = useCallback(() => void refresh().catch(() => undefined), [refresh]);
+  return useDeadline(state?.secondsLeft ?? null, onZero, state?.position);
 }
 
 const examRules = (
@@ -41,12 +34,16 @@ const examRules = (
   startedAt,
 });
 
-export function useExamSession(sessionId: string, failText: string): StudySession | null {
-  const exam = useExam(sessionId, null);
+export function useExamSession(
+  sessionId: string,
+  failText: string,
+  startAt: number | null = null,
+): StudySession | null {
+  const exam = useExam(sessionId, startAt);
   const navigate = useNavigate();
   const [startedAt] = useState(() => Date.now());
   const tools = useItemTools(sessionId, exam.item, exam.setItem);
-  const deadline = useDeadline(exam.state, exam.refresh);
+  const deadline = useExamDeadline(exam.state, exam.refresh);
   const { item, state } = exam;
   if (!item || !state || !tools.shaped) return null;
   const rules = examRules(state, deadline, startedAt);

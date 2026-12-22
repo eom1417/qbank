@@ -16,11 +16,12 @@ import { useQuery } from '../../../platform/api/use-query.js';
 import { useAction } from '../../../platform/forms/use-submit.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
+import { SystemBars } from '../../analytics/xr/SystemBars.js';
 import { fetchSession, fetchSummary, retryWrong } from '../api.js';
 import { useXrFormat } from './format.js';
 import { useQuestionColumns } from './ResultsTable.js';
 import { ActionError, Missing, Waiting } from './ScreenState.js';
-import { sessionPath, sessionTitle } from './session-title.js';
+import { reviewPath, sessionPath, sessionTitle } from './session-title.js';
 
 interface Loaded {
   session: SessionResponse;
@@ -61,8 +62,7 @@ function NextSteps({ session, summary }: Loaded) {
   const navigate = useNavigate();
   const wrong = summary.wrong;
   const flagged = summary.items.filter((i) => i.flagged).length;
-  const review = (filter: string) =>
-    void navigate(`${sessionPath(session.mode, session.id)}?filter=${filter}`);
+  const review = (filter: string) => void navigate(`${reviewPath(session.id)}?filter=${filter}`);
   const retry = useAction(async () => {
     const next = await retryWrong(session.id);
     void navigate(sessionPath(next.mode, next.id));
@@ -113,6 +113,9 @@ function ResultsPage({ session, summary }: Loaded) {
       )}
       <Figures summary={summary} />
       <NextSteps session={session} summary={summary} />
+      <PageSection title={t('xr.results.breakdown')}>
+        <SystemBars insights={summary} empty={t('xr.results.breakdown.empty')} />
+      </PageSection>
       <PageSection title={t('xr.results.every')}>
         <DataTable
           caption={t('xr.results.every.caption')}

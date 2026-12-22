@@ -15,29 +15,59 @@ export interface Reading {
 /** The results' "Review incorrect" and "Review flagged" open the map on those (S-14). */
 const FILTERS: Readonly<Record<string, MapFilter>> = { incorrect: 'incorrect', flagged: 'marked' };
 
-function Loaded({ session, reading }: { session: StudySession | null; reading: Reading }) {
-  const navigate = useNavigate();
-  const filter = useSearchParams()[0].get('filter');
+/** The workspace on a session once it has loaded, with the reader's preferences. */
+export function ReadingWorkspace(props: {
+  session: StudySession | null;
+  reading: Reading;
+  onExit(): void;
+  startFilter?: MapFilter | undefined;
+}) {
+  const { session, reading } = props;
   if (!session) return <div className="x-ws" aria-busy="true" />;
   return (
     <Workspace
       session={session}
       prefs={reading.prefs}
       onPrefs={reading.onPrefs}
+      onExit={props.onExit}
+      startFilter={props.startFilter}
+    />
+  );
+}
+
+function Loaded({ session, reading }: { session: StudySession | null; reading: Reading }) {
+  const navigate = useNavigate();
+  const filter = useSearchParams()[0].get('filter');
+  return (
+    <ReadingWorkspace
+      session={session}
+      reading={reading}
       onExit={() => void navigate('/study')}
       startFilter={filter ? FILTERS[filter] : undefined}
     />
   );
 }
 
-function Tutor({ id, reading }: { id: string; reading: Reading }) {
-  const t = useXrText();
-  return <Loaded session={useTutorSession(id, t('save.markFailed'))} reading={reading} />;
+interface FlowProps {
+  id: string;
+  at: number | null;
+  reading: Reading;
 }
 
-function Exam({ id, reading }: { id: string; reading: Reading }) {
+function Tutor({ id, at, reading }: FlowProps) {
   const t = useXrText();
-  return <Loaded session={useExamSession(id, t('save.markFailed'))} reading={reading} />;
+  return <Loaded session={useTutorSession(id, t('save.markFailed'), at)} reading={reading} />;
+}
+
+function Exam({ id, at, reading }: FlowProps) {
+  const t = useXrText();
+  return <Loaded session={useExamSession(id, t('save.markFailed'), at)} reading={reading} />;
+}
+
+/** `?at=<position>`: the question a result row asked to open (S-14); anything else is ignored. */
+export function atOf(value: string | null): number | null {
+  const n = value === null || value.trim() === '' ? NaN : Number(value);
+  return Number.isInteger(n) && n >= 0 ? n : null;
 }
 
 /** The study workspace on a real session (S-12): Tutor, or an exam under its server rules. */
@@ -49,6 +79,7 @@ export function StudyWorkspaceScreen({
   reading: Reading;
 }) {
   const id = useParams()['id'] ?? '';
+  const at = atOf(useSearchParams()[0].get('at'));
   const Flow = mode === 'tutor' ? Tutor : Exam;
-  return <Flow key={id} id={id} reading={reading} />;
+  return <Flow key={`${id}:${at}`} id={id} at={at} reading={reading} />;
 }

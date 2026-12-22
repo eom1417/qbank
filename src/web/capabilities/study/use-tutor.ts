@@ -27,11 +27,16 @@ function striker(
   };
 }
 
+/** Where the session opens: the question asked for when the session has it, else its place. */
+export const openingPosition = (startAt: number | null, session: SessionResponse) =>
+  startAt !== null && startAt >= 0 && startAt < session.total ? startAt : session.position;
+
 /**
  * A Tutor session in the browser: the current question, the chosen letters, and the time
  * spent on it. The place is saved on the server, so another device carries on (FR-12-008).
+ * `startAt` opens another question first (a result row opens its own question, S-14).
  */
-export function useTutor(sessionId: string) {
+export function useTutor(sessionId: string, startAt: number | null = null) {
   const [session, setSession] = useState<SessionResponse | null>(null);
   const [item, setItem] = useState<ItemResponse | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
@@ -61,10 +66,10 @@ export function useTutor(sessionId: string) {
     fetchSession(sessionId)
       .then(async (loaded) => {
         setSession(loaded);
-        await show(loaded.position);
+        await show(openingPosition(startAt, loaded));
       })
       .catch((e: unknown) => setError(errorMessageKey(e)));
-  }, [sessionId, show]);
+  }, [sessionId, show, startAt]);
   const go = async (position: number) => {
     const [saved] = await Promise.all([savePosition(sessionId, position), show(position)]);
     setSession(saved);

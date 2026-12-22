@@ -7,13 +7,17 @@ import type {
 } from '../../../contracts/take.js';
 import type { MessageKey } from '../../platform/i18n/i18n.js';
 import { attemptApi, type AttemptApi, type StartInput } from './api.js';
-import { TakeExam } from './TakeExam.js';
 import { useAttempt } from './use-attempt.js';
 import { useTake } from './use-take.js';
+
+export type Attempt = ReturnType<typeof useAttempt>;
 
 /** How one experience shows each step of the page; the steps themselves are the server's. */
 export interface TakeViews {
   Frame: ComponentType<{ children: ReactNode }>;
+  /** The frame around the attempt itself (the new look's workspace fills the whole page). */
+  AttemptFrame: ComponentType<{ children: ReactNode }>;
+  Attempt: ComponentType<{ attempt: Attempt }>;
   Failed: ComponentType<{ error: MessageKey; retry(): void }>;
   Loading: ComponentType;
   Landing: ComponentType<{
@@ -25,10 +29,12 @@ export interface TakeViews {
 
 /** The attempt, until it ends; then its result replaces it. */
 function AttemptView({
+  views,
   token,
   first,
   onResult,
 }: {
+  views: TakeViews;
   token: string;
   first: TakeStateResponse;
   onResult(token: string, result: TakeResultResponse): void;
@@ -37,7 +43,7 @@ function AttemptView({
     (result: TakeResultResponse) => onResult(token, result),
     [onResult, token],
   );
-  return <TakeExam attempt={useAttempt(token, first, ended)} />;
+  return <views.Attempt attempt={useAttempt(token, first, ended)} />;
 }
 
 /** The handed-in attempt's result; its pictures come with the attempt token. */
@@ -56,7 +62,9 @@ function TakeBody({ take, views }: { take: ReturnType<typeof useTake>; views: Ta
     return <views.Landing landing={entry.landing} onStart={take.start} />;
   if (entry.phase === 'result')
     return <ResultView views={views} token={entry.token} result={entry.result} />;
-  return <AttemptView token={entry.token} first={entry.state} onResult={take.showResult} />;
+  return (
+    <AttemptView views={views} token={entry.token} first={entry.state} onResult={take.showResult} />
+  );
 }
 
 /**
@@ -64,10 +72,11 @@ function TakeBody({ take, views }: { take: ReturnType<typeof useTake>; views: Ta
  * link opens it with no account, sees the rules, and answers under the share's policy.
  */
 export function TakePage({ views }: { views: TakeViews }) {
-  const link = useParams()['token'] ?? '';
+  const take = useTake(useParams()['token'] ?? '');
+  const Frame = take.entry?.phase === 'attempt' ? views.AttemptFrame : views.Frame;
   return (
-    <views.Frame>
-      <TakeBody take={useTake(link)} views={views} />
-    </views.Frame>
+    <Frame>
+      <TakeBody take={take} views={views} />
+    </Frame>
   );
 }

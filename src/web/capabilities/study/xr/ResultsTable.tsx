@@ -8,7 +8,7 @@ import {
   Minus,
 } from '../../../design-system/components/xr/core/icons.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
-import { sessionPath } from './session-title.js';
+import { reviewPath } from './session-title.js';
 
 /** Right or not in words with its icon, never colour alone; nothing while it may not be told. */
 function OutcomeWord({ outcome }: { outcome: SummaryItem['outcome'] }) {
@@ -32,16 +32,15 @@ function OutcomeWord({ outcome }: { outcome: SummaryItem['outcome'] }) {
 const letters = (list: readonly string[] | null) =>
   list && list.length > 0 ? list.join(', ') : '—';
 
-/** The question table of a result: each row opens the session for review. */
+/** The question table of a result: each row opens the session for review at its question. */
 export function useQuestionColumns(session: SessionResponse): Column<SummaryItem>[] {
   const { t } = useI18n();
-  const path = sessionPath(session.mode, session.id);
   return [
     {
       key: 'n',
       label: '#',
       numeric: true,
-      render: (r) => <a href={path}>{r.position + 1}</a>,
+      render: (r) => <a href={reviewPath(session.id, r.position)}>{r.position + 1}</a>,
     },
     {
       key: 'printed',

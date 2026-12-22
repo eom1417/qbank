@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Alert, Button, MutedText, NarrowColumn, PageShell } from '../../design-system/index.js';
 import { useI18n, type MessageKey } from '../../platform/i18n/i18n.js';
 import { TakeLanding } from './TakeLanding.js';
+import { TakeExam } from './TakeExam.js';
 import { TakeResult } from './TakeResult.js';
 import { TakePage, type TakeViews } from './take-page.js';
 
@@ -41,6 +42,8 @@ function Loading() {
 
 const CLASSIC: TakeViews = {
   Frame: TakeFrame,
+  AttemptFrame: TakeFrame,
+  Attempt: TakeExam,
   Failed,
   Loading,
   Landing: TakeLanding,

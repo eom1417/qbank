@@ -1,6 +1,10 @@
+import { xrAccountEn } from './catalog-xr-account-en.js';
+import { xrEntryEn } from './catalog-xr-entry-en.js';
+import { xrGaps2En } from './catalog-xr-gaps2-en.js';
 import { xrHomeEn } from './catalog-xr-home-en.js';
 import { xrShareEn } from './catalog-xr-share-en.js';
 import { xrStudyEn } from './catalog-xr-study-en.js';
+import { xrStudyAreaEn } from './catalog-xr-studyarea-en.js';
 
 /** The new experience's shell (BE-15): its five destinations and the account menu. */
 export const xrEn = {
@@ -23,4 +27,8 @@ export const xrEn = {
   ...xrStudyEn,
   ...xrHomeEn,
   ...xrShareEn,
+  ...xrStudyAreaEn,
+  ...xrAccountEn,
+  ...xrEntryEn,
+  ...xrGaps2En,
 } as const;

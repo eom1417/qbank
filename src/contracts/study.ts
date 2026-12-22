@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ClassBreakdown } from './analytics.js';
 import { CaseView, OptionPictures } from './pictures.js';
 import { AiTarget } from './providers.js';
 import { QuestionOption, SavedStudyNote } from './questions.js';
@@ -251,6 +252,8 @@ export const SummaryResponse = z
     ),
     wrongItems: z.array(z.object({ position: z.number().int(), excerpt: z.string() }).strict()),
     items: z.array(SummaryItem),
+    /** This session by system and category, as Insights groups; none while an exam is open. */
+    ...ClassBreakdown.shape,
   })
   .strict();
 export type SummaryResponse = z.infer<typeof SummaryResponse>;

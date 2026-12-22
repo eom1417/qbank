@@ -48,3 +48,29 @@ export async function makeTags(owner: Browser, names: string[]) {
   for (const name of names) ids[name] = (await owner.post('/api/tags', { name })).json().id;
   return ids;
 }
+
+/**
+ * Classifies questions for results by classification (S-14, S-19): Cardiology and Renal as
+ * systems, Arrhythmia as a main category; each question gets the names `namesAt` gives its
+ * index. Returns the tag ids by name.
+ */
+export async function classifyQuestions(
+  owner: Browser,
+  ids: readonly string[],
+  namesAt: (at: number) => string[],
+) {
+  const tag = await makeTags(owner, ['Cardiology', 'Renal', 'Arrhythmia']);
+  await owner.patch(`/api/tags/${tag['Cardiology']}`, { kind: 'system' });
+  await owner.patch(`/api/tags/${tag['Renal']}`, { kind: 'system' });
+  await owner.patch(`/api/tags/${tag['Arrhythmia']}`, { kind: 'category' });
+  for (const [at, id] of ids.entries()) {
+    const names = namesAt(at);
+    if (names.length)
+      await tagQuestion(
+        owner,
+        id,
+        names.map((n) => tag[n] ?? ''),
+      );
+  }
+  return tag;
+}
