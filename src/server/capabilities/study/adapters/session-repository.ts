@@ -224,6 +224,7 @@ async function sessionHistory(db: Db, ownerId: string) {
       's.kind',
       's.status',
       's.scope',
+      's.library_owner_id',
       's.created_at',
       sql<string>`count(i.position)`.as('total'),
       sql<string>`count(i.answered_at)`.as('answered'),

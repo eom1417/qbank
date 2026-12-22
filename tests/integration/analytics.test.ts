@@ -63,7 +63,13 @@ describe('trend, history, import quality and a suggestion (FR-16-003, FR-16-006,
     await owner.patch(`/api/banks/${bankId}`, { name: 'Renamed' });
     const { sessions } = (await owner.get(`/api/analytics/sessions?bankId=${bankId}`)).json();
     expect(sessions).toMatchObject([
-      { id, bankIds: [bankId], score: { part: 1, whole: 3 }, accuracy: { part: 1, whole: 1 } },
+      {
+        id,
+        bankIds: [bankId],
+        bankNames: ['Renamed'],
+        score: { part: 1, whole: 3 },
+        accuracy: { part: 1, whole: 1 },
+      },
     ]);
     const { sources } = (await owner.get(`/api/analytics/imports/${bankId}`)).json();
     expect(sources).toMatchObject([

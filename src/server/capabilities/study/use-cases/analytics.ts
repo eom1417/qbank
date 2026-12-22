@@ -12,6 +12,8 @@ import { stateOf, type Attempt, type QuestionState } from '../domain/mastery.js'
 import { accuracy, score, SMALL_SAMPLE } from '../domain/metrics.js';
 import { groupOf, mixGroups } from '../domain/selection.js';
 import type { StudyDeps } from './deps.js';
+import { stillInvited } from './library-scope.js';
+import { bankIdsIn, bankNamer } from './session-banks.js';
 
 /** The banks a figure covers: one of the account's, or all of them (FR-16-008, UAT-066). */
 export async function banksOf(deps: StudyDeps, actor: Actor, bankId: string | undefined) {
@@ -113,8 +115,7 @@ export async function trend(
 }
 
 function inBanks(scope: unknown, bankIds: readonly string[]) {
-  const ids = (scope as { bankIds?: string[] }).bankIds ?? [];
-  return ids.some((id) => bankIds.includes(id));
+  return bankIdsIn(scope).some((id) => bankIds.includes(id));
 }
 
 /** Every session with its result and time, newest first, by bank and mode (FR-16-006, FR-16-008). */
@@ -124,24 +125,34 @@ export async function sessionHistory(
   filter: { bankId?: string | undefined; mode?: 'tutor' | 'exam' | undefined },
 ): Promise<SessionHistoryResponse> {
   const bankIds = await banksOf(deps, actor, filter.bankId);
-  const rows = (await deps.sessions.sessionHistory(actor.accountId)).filter(
-    (row) =>
-      (!filter.mode || row.mode === filter.mode) &&
-      (row.kind === 'retry' || inBanks(row.scope, bankIds)),
+  const all = await deps.sessions.sessionHistory(actor.accountId);
+  // Of every bank also means the ones shared with the learner, while their invitation is live.
+  const shared = async (row: (typeof all)[number]) =>
+    !filter.bankId && row.library_owner_id !== null && (await stillInvited(deps, actor, row));
+  const wanted = await Promise.all(
+    all.map(
+      async (row) =>
+        (!filter.mode || row.mode === filter.mode) &&
+        (row.kind === 'retry' || inBanks(row.scope, bankIds) || (await shared(row))),
+    ),
   );
-  return {
-    sessions: rows.map((row) => ({
+  const rows = all.filter((_, at) => wanted[at]);
+  const namesOf = bankNamer(deps, actor);
+  const sessions = await Promise.all(
+    rows.map(async (row) => ({
       id: row.id,
       mode: row.mode,
       kind: row.kind,
       status: row.status,
       createdAt: row.created_at.toISOString(),
-      bankIds: (row.scope as { bankIds?: string[] }).bankIds ?? [],
+      bankIds: bankIdsIn(row.scope),
+      bankNames: await namesOf(row),
       score: score(Number(row.correct), Number(row.total)),
       accuracy: accuracy(Number(row.correct), Number(row.answered)),
       seconds: Number(row.seconds),
     })),
-  };
+  );
+  return { sessions };
 }
 
 /** What each source's import gave, apart from learning (FR-16-007). */
