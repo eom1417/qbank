@@ -1,7 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 import { sampleBank, signedUp } from './support-api.js';
-import { openSession, startSession } from './support-study.js';
-import { setChecked, t, x } from './support-text.js';
+import {
+  expectTool,
+  navigator,
+  onPhone,
+  openSession,
+  pressTool,
+  startSession,
+} from './support-study.js';
+import { questionsText, setChecked, t, x } from './support-text.js';
 
 // Journeys 12 to 18: the workspace tools a learner keeps across reloads, each saved on the
 // server: highlights (create, recolour, remove), the private note, flag, favourite, and
@@ -104,12 +111,11 @@ test('a private note autosaves and is there after a reload, and in the Notes col
   page,
 }) => {
   await tutorOpen(page, 'notes');
-  await page.getByRole('button', { name: x('bar.notes') }).click();
+  await pressTool(page, x('bar.notes'));
   await page.getByLabel(x('notes.label')).fill('Check the T waves again');
   await expect(page.getByText(x('save.saved'))).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('button', { name: x('bar.notesHas') })).toBeVisible();
-  await page.getByRole('button', { name: x('bar.notesHas') }).click();
+  await pressTool(page, onPhone(page) ? x('bar.notes') : x('bar.notesHas'));
   await expect(page.getByLabel(x('notes.label'))).toHaveValue('Check the T waves again');
   await page.goto('/library');
   await expect(page.getByRole('link', { name: `${t('xr.lib.notes')} 1` })).toBeVisible();
@@ -121,13 +127,13 @@ test('flag and favourite: kept on reload, counted in the navigator, the library 
   await tutorOpen(page, 'marks');
   const marks = page.getByRole('group', { name: x('bar.marks') });
   await marks.getByRole('button', { name: x('bar.flag') }).click();
-  await marks.getByRole('button', { name: x('bar.favorite') }).click();
+  await pressTool(page, x('bar.favorite'));
   await expect(marks.getByRole('button', { name: x('bar.flagged') })).toBeVisible();
-  await expect(marks.getByRole('button', { name: x('bar.favorited') })).toBeVisible();
+  await expectTool(page, x('bar.favorited'));
   await page.reload();
   await expect(marks.getByRole('button', { name: x('bar.flagged') })).toBeVisible();
-  await expect(marks.getByRole('button', { name: x('bar.favorited') })).toBeVisible();
-  const filters = page.getByRole('radiogroup', { name: x('nav.filter') });
+  await expectTool(page, x('bar.favorited'));
+  const filters = (await navigator(page)).getByRole('radiogroup', { name: x('nav.filter') });
   await expect(filters.getByRole('radio', { name: `${x('nav.f.flagged')} 1` })).toBeVisible();
 
   await page.goto('/library');
@@ -136,11 +142,19 @@ test('flag and favourite: kept on reload, counted in the navigator, the library 
   await page.goto('/study');
   await setChecked(page.getByRole('checkbox', { name: 'Medicine' }));
   const summary = page.getByRole('complementary', { name: t('xr.build.summary') });
-  await setChecked(page.getByRole('checkbox', { name: t('xr.build.favourites') }));
-  await expect(summary.getByRole('status')).toHaveText(t('xr.build.available', { n: 1 }));
-  await setChecked(page.getByRole('checkbox', { name: t('xr.build.favourites') }), false);
+  await setChecked(page.getByRole('radio', { name: t('xr.build.kind.favourites') }));
+  await expect(summary.getByRole('status')).toHaveText(
+    t('xr.build.available', { n: questionsText(1) }),
+  );
   await setChecked(page.getByRole('radio', { name: t('xr.build.kind.flagged') }));
-  await expect(summary.getByRole('status')).toHaveText(t('xr.build.available', { n: 1 }));
+  await expect(summary.getByRole('status')).toHaveText(
+    t('xr.build.available', { n: questionsText(1) }),
+  );
+  // The flagged ones can be narrowed to the favourites among them.
+  await setChecked(page.getByRole('checkbox', { name: t('xr.build.favourites') }));
+  await expect(summary.getByRole('status')).toHaveText(
+    t('xr.build.available', { n: questionsText(1) }),
+  );
 
   // Unflagged again, the flag is gone from the server too.
   await page.goBack();

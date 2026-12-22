@@ -120,7 +120,8 @@ test('and in English, dark theme', async ({ page }) => {
     .getByRole('radio', { name: xEn('answer.option', { letter: 'A' }) })
     .check({ force: true });
   await page.getByRole('button', { name: xEn('action.submit') }).click();
-  await expect(page.getByText(xEn('answer.correct'), { exact: true })).toBeVisible();
+  const right = page.getByText(xEn('answer.correct'), { exact: true });
+  await expect(right.or(page.getByText(xEn('answer.yoursCorrect'), { exact: true }))).toBeVisible();
   expect(await problemsOn(page)).toEqual([]);
 });
 

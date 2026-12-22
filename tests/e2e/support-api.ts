@@ -114,6 +114,13 @@ export async function importPdf(page: Page, bankId: string, file: string) {
   return importEnded(page, job.id);
 }
 
+/** A new bank with one PDF imported into it. */
+export async function importedBank(page: Page, name: string, file: string) {
+  const bank = await createBank(page, name);
+  await importPdf(page, bank.id, file);
+  return bank;
+}
+
 interface ReviewItem {
   id: string;
 }

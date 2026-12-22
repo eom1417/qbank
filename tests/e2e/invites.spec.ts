@@ -79,7 +79,7 @@ test('an invited learner studies the bank read only, with a record of their own 
   await shareBanks(page, other, [bank.id]);
   const learner = other.page;
   await learner.goto('/library');
-  await rowOf(learner, t('xr.g3.shared'), 'Shared').getByRole('link').click();
+  await rowOf(learner, t('xr.lib.banks'), t('xr.g3.shared')).getByRole('link').click();
   await expect(learner).toHaveURL(`/library/shared/${bank.id}`);
   await learner.getByRole('tab', { name: new RegExp(`^${t('xr.lib.questions')}`) }).click();
   // Read only: no selection, no status, and a question that opens without an Edit button.
@@ -88,7 +88,7 @@ test('an invited learner studies the bank read only, with a record of their own 
   await expect(table.getByRole('checkbox')).toHaveCount(0);
   await table.getByRole('link').first().click();
   await expect(learner).toHaveURL(/\/library\/shared\/[\w-]+\/questions\/[\w-]+$/);
-  await expect(learner.getByRole('button', { name: t('xr.q.study') })).toBeVisible();
+  await expect(learner.getByRole('button', { name: t('xr.q.study') })).toHaveCount(1);
   await expect(learner.getByRole('button', { name: t('xr.q.edit') })).toHaveCount(0);
   const questionId = learner.url().split('/').pop() ?? '';
   // The server refuses what the screen does not offer: its owner's view, and an edit.

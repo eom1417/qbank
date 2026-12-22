@@ -13,6 +13,13 @@ type Vars = Record<string, string | number>;
 /** An app string in Arabic, `{name}` values filled in. */
 export const t = (key: MessageKey, vars: Vars = {}) => fill(ar[key], vars);
 
+/** "3 questions" in Arabic, the noun inflected as the language counts. */
+export const questionsText = (n: number) =>
+  t(`xr.count.questions.${new Intl.PluralRules('ar').select(n)}` as MessageKey, { n });
+
+/** A percent on screen, whatever direction mark the language puts before its sign. */
+export const percent = (n: number | string) => new RegExp(`(^|\\D)(${n})\\u200e?%`);
+
 /** The same string in English. */
 export const tEn = (key: MessageKey, vars: Vars = {}) => fill(en[key], vars);
 
@@ -27,5 +34,7 @@ export const xEn = (key: XrKey, vars: Vars = {}) => fill(xrEn[key], vars);
  * drawn mark, so the click lands on the label as a person's does.
  */
 export async function setChecked(control: Locator, checked = true) {
+  // Clear of a phone's fixed bars, as a learner scrolls it, since a forced click looks at nothing.
+  await control.evaluate((input) => input.scrollIntoView({ block: 'center' }));
   await control.setChecked(checked, { force: true });
 }

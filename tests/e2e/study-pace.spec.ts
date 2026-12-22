@@ -3,9 +3,8 @@ import { msToNext, throttle } from './next-latency.js';
 import {
   api,
   approveWithFirstAnswer,
-  createBank,
   heldQuestions,
-  importPdf,
+  importedBank,
   question,
   sampleBank,
   signedUp,
@@ -18,7 +17,7 @@ import {
   startSession,
   submitAnswer,
 } from './support-study.js';
-import { t, x } from './support-text.js';
+import { percent, t, x } from './support-text.js';
 import { statOf, usePdfFixtures } from './support.js';
 
 // The pace of studying: the next question shows at once on a slow line, the clock reads as a
@@ -77,8 +76,8 @@ test('a timed exam: minutes and seconds left, the next at once, the review tells
   await review.getByRole('button', { name: x('review.confirmSubmit') }).click();
   await expect(page).toHaveURL(/\/summary$/);
   // An unanswered question counts in the score, not in the accuracy.
-  await expect(statOf(page, t('xr.results.score'))).toHaveText(/^(0|50)%/);
-  await expect(statOf(page, t('xr.results.accuracy'))).toHaveText(/^(0|100)%/);
+  await expect(statOf(page, t('xr.results.score'))).toHaveText(percent('0|50'));
+  await expect(statOf(page, t('xr.results.accuracy'))).toHaveText(percent('0|100'));
 });
 
 test('a question’s picture opens large, zooms, fits again and closes (FR-06-005)', async ({
@@ -86,8 +85,7 @@ test('a question’s picture opens large, zooms, fits again and closes (FR-06-00
 }) => {
   test.setTimeout(60_000);
   await signedUp(page, 'picture');
-  const bank = await createBank(page, 'With pictures');
-  await importPdf(page, bank.id, fixtures().media);
+  const bank = await importedBank(page, 'With pictures', fixtures().media);
   for (const id of await heldQuestions(page, bank.id)) {
     if (/ECG show/.test((await question(page, id)).stem)) await approveWithFirstAnswer(page, id);
   }

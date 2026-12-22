@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import { signedUp } from './support-api.js';
 import { confirmOperator } from './support-db.js';
 import { t } from './support-text.js';
-import { accountMenu, rowOf, signInInUi } from './support.js';
+import { accountMenu, rowOf, askForReset, setNewPassword, signInInUi } from './support.js';
 
 /** The server's declared operator in playwright.config.ts (QBANK_OPERATOR_EMAIL / _NAME). */
 const OPERATOR = { email: 'operator@example.test', password: 'e2e operator password' };
@@ -55,11 +55,7 @@ test('a forgotten password: the operator passes the link on, the user signs in (
   browser,
 }) => {
   const learner = await signedUp(page, 'reset-op');
-  await page.context().clearCookies();
-  await page.goto('/forgot-password');
-  await page.getByLabel(t('xr.auth.email')).fill(learner.email);
-  await page.getByRole('button', { name: t('xr.auth.sendLink') }).click();
-  await expect(page.getByLabel(t('xr.auth.email'))).toHaveCount(0);
+  await askForReset(page, learner.email);
 
   const operator = await operatorPage(browser);
   const request = rowOf(operator, t('xr.op.resets'), learner.email);
@@ -69,11 +65,7 @@ test('a forgotten password: the operator passes the link on, the user signs in (
   expect(link).toContain('/reset-password#token=');
   await operator.context().close();
 
-  await page.goto(link);
-  await page.getByLabel(t('settings.password.new')).fill('the new password 1');
-  await page.getByRole('button', { name: t('auth.reset.submit') }).click();
-  await expect(page.getByText(t('auth.reset.done'))).toBeVisible();
-  await signInInUi(page, learner.email, 'the new password 1');
+  await setNewPassword(page, link, learner.email);
 });
 
 test('the operator sees the import queue and the server state (DEC-40)', async ({ browser }) => {

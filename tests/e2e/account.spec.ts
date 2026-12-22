@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { newLearner } from './support-api.js';
 import { t } from './support-text.js';
-import { accountMenu, signInInUi, signUpInUi } from './support.js';
+import { accountMenu, askForReset, setNewPassword, signInInUi, signUpInUi } from './support.js';
 
 // Journey 1: an account is created and signed in to through the screens; the first-run welcome
 // makes the first bank and fills it with the sample book (M28.1), no file and no AI.
@@ -56,15 +56,7 @@ test('sign-in refuses a wrong password and keeps the visitor out', async ({ page
 test('forgotten password: the e-mailed link sets a new password that works', async ({ page }) => {
   const learner = newLearner('reset');
   await signUpInUi(page, learner);
-  await page.context().clearCookies();
-  await page.goto('/forgot-password');
-  await page.getByLabel(t('xr.auth.email')).fill(learner.email);
-  await page.getByRole('button', { name: t('xr.auth.sendLink') }).click();
-  await expect(page.getByLabel(t('xr.auth.email'))).toHaveCount(0);
+  await askForReset(page, learner.email);
 
-  await page.goto(await resetLinkFor(page, learner.email));
-  await page.getByLabel(t('settings.password.new')).fill('the new password 1');
-  await page.getByRole('button', { name: t('auth.reset.submit') }).click();
-  await expect(page.getByText(t('auth.reset.done'))).toBeVisible();
-  await signInInUi(page, learner.email, 'the new password 1');
+  await setNewPassword(page, await resetLinkFor(page, learner.email), learner.email);
 });
