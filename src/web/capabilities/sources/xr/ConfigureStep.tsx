@@ -1,12 +1,13 @@
+import { useI18n } from '../../../platform/i18n/i18n.js';
 import { Checkbox } from '../../../design-system/components/xr/core/Choice.js';
 import { Callout } from '../../../design-system/components/xr/core/Feedback.js';
 import { Clock, ShieldCheck, Sparkles } from '../../../design-system/components/xr/core/icons.js';
-import { SelectField, TextField } from '../../../design-system/components/xr/core/Inputs.js';
+import { TextField } from '../../../design-system/components/xr/core/Inputs.js';
 import { Segmented } from '../../../design-system/components/xr/core/Segmented.js';
 import { PageSection } from '../../../design-system/components/xr/shell/AppShell.js';
 import { fill } from '../../../platform/i18n/fill.js';
-import { useI18n } from '../../../platform/i18n/i18n.js';
 import { CapabilitySwitches } from './CapabilitySwitches.js';
+import { Approval, AnswersFor, Destination, EditionYears, TierChoice } from './ConfigureExtras.js';
 import type { Capability, SourceKind } from './import-draft.js';
 import type { ImportConfig, ImportDraft } from './use-import-draft.js';
 
@@ -35,6 +36,7 @@ function AiPanel({ draft }: Props) {
           isOn={(c) => config.capabilities.includes(c)}
           onToggle={toggle}
         />
+        {ai.pipeline && ai.ai !== null && <TierChoice draft={draft} />}
         {ai.consentNeeded && (
           <Checkbox
             label={t('xr.imp.ai.consent')}
@@ -50,29 +52,22 @@ function AiPanel({ draft }: Props) {
 function SourceFields({ draft }: Props) {
   const { t } = useI18n();
   const { config, setConfig } = draft;
-  const banks = (draft.banks ?? []).map((b) => ({ value: b.id, label: b.name }));
-  const kinds = (['book', 'notes', 'exam'] as const).map((value: SourceKind) => ({
+  const kinds = (['book', 'notes', 'exam', 'answers'] as const).map((value: SourceKind) => ({
     value,
     label: t(`xr.imp.kind.${value}`),
   }));
   const set = (patch: Partial<ImportConfig>) => setConfig({ ...config, ...patch });
-  const noBank = draft.banks !== null && banks.length === 0;
   return (
     <PageSection title={t('xr.imp.configure')}>
       <div className="x-form">
-        <SelectField
-          label={t('xr.imp.bank')}
-          hint={noBank ? t('xr.imp.bank.none') : undefined}
-          value={config.bankId}
-          options={banks}
-          onChange={(bankId) => set({ bankId })}
-        />
+        <Destination draft={draft} />
         <Segmented
           label={t('xr.imp.kind')}
           value={config.kind}
           segments={kinds}
           onChange={(kind) => set({ kind })}
         />
+        {config.kind === 'answers' && <AnswersFor draft={draft} />}
         <TextField
           label={t('xr.imp.pages')}
           value={config.pages}
@@ -81,6 +76,7 @@ function SourceFields({ draft }: Props) {
           error={draft.pagesValid ? undefined : t('xr.imp.pages.invalid')}
           onChange={(pages) => set({ pages })}
         />
+        <EditionYears draft={draft} />
         <Checkbox
           label={t('xr.imp.rights')}
           hint={t('xr.imp.rights.patient')}
@@ -99,6 +95,7 @@ export function ConfigureStep({ draft }: Props) {
     <>
       <SourceFields draft={draft} />
       <AiPanel draft={draft} />
+      <Approval draft={draft} />
       <Callout icon={Clock}>{t('xr.imp.retention')}</Callout>
       <Callout icon={ShieldCheck}>{t('xr.imp.private')}</Callout>
     </>

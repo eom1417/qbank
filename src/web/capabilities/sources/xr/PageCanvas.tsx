@@ -1,6 +1,6 @@
-import type { PageReadingResponse } from '../../../contracts/review.js';
-import { useI18n } from '../../platform/i18n/i18n.js';
-import { colourOf, dashOf, groupOf, roleLabel } from './unit-roles.js';
+import type { PageReadingResponse } from '../../../../contracts/review.js';
+import { useI18n } from '../../../platform/i18n/i18n.js';
+import { colourOf, dashOf, groupOf, roleLabel } from '../../review/unit-roles.js';
 
 type ReadPage = PageReadingResponse['pages'][number];
 type Unit = ReadPage['units'][number];

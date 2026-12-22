@@ -9,9 +9,11 @@ import { PageHeader, PageSection } from '../../../design-system/components/xr/sh
 import { useQuery } from '../../../platform/api/use-query.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n, type MessageKey } from '../../../platform/i18n/i18n.js';
-import { fetchImport, fetchSources } from '../api.js';
+import { fetchImport, fetchSources, queueMessage } from '../api.js';
 import { usePolledImport } from '../use-polled-import.js';
 import { JobActions } from './JobActions.js';
+import { JobAi, JobPictures } from './JobAi.js';
+import { DetectionIssues, JobFacts } from './JobFacts.js';
 import { JobSummary } from './JobSummary.js';
 import { JobProgress, StatusBadge } from './ImportQueue.js';
 import { stepList } from './job-steps.js';
@@ -53,6 +55,14 @@ function FailureNote({ job }: { job: ImportResponse }) {
   );
 }
 
+/** A waiting file's place in the server's queue, in the language's plural form (M31, B2). */
+function QueuePlace({ job }: { job: ImportResponse }) {
+  const { t, locale } = useI18n();
+  const place = job.stage === 'queued' ? queueMessage(locale, job.queuePosition) : null;
+  if (!place) return null;
+  return <p className="x-hint">{fill(t(place.key), { n: place.n })}</p>;
+}
+
 function Job({ initial }: { initial: ImportResponse }) {
   const { t, locale } = useI18n();
   const [job, setJob, offline] = usePolledImport(initial);
@@ -75,10 +85,15 @@ function Job({ initial }: { initial: ImportResponse }) {
           <p className="x-hint">
             <JobProgress job={job} />
           </p>
+          <QueuePlace job={job} />
           <JobActions job={job} onChange={setJob} />
         </PageSection>
         {isFinished(job) && <JobSummary job={job} />}
       </div>
+      <JobFacts job={job} />
+      <DetectionIssues job={job} />
+      <JobAi job={job} />
+      {isFinished(job) && <JobPictures job={job} />}
     </>
   );
 }

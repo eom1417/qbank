@@ -1,16 +1,8 @@
 import type { ImportResponse } from '../../../contracts/sources.js';
 import { Alert, MutedText } from '../../design-system/index.js';
-import { en } from '../../platform/i18n/catalog-en.js';
-import { useI18n, type MessageKey } from '../../platform/i18n/i18n.js';
+import { useI18n } from '../../platform/i18n/i18n.js';
+import { said } from './said.js';
 import { DocumentMapFacts } from './DocumentMapFacts.js';
-
-const known = (key: string): key is MessageKey => key in en;
-
-/** A code's words when the catalog has them; an unknown code (a newer server) as it is. */
-export function said(t: (key: MessageKey) => string, prefix: string, code: string) {
-  const key = `${prefix}.${code}`;
-  return known(key) ? t(key) : code;
-}
 
 /**
  * What a pipeline import learnt of its file (M34 P6): the tier it started with, the document

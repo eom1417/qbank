@@ -15,13 +15,7 @@ import { useQuery } from '../../platform/api/use-query.js';
 import { useAction } from '../../platform/forms/use-submit.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
 import { addNote, fetchNotes } from './api.js';
-
-const labelsOf = (text: string) =>
-  text
-    // Arabic keyboards type «،»: either comma separates labels.
-    .split(/[,،]/)
-    .map((l) => l.trim())
-    .filter(Boolean);
+import { labelsOf } from './note-labels.js';
 
 /** Adding a note with optional labels. */
 function NoteForm({ questionId, onAdded }: { questionId: string; onAdded(): void }) {

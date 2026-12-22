@@ -13,12 +13,11 @@ import {
 import { useQuery } from '../../platform/api/use-query.js';
 import { useAction } from '../../platform/forms/use-submit.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
-import { PageCanvas } from './PageCanvas.js';
+import { PageCanvas } from '../sources/xr/PageCanvas.js';
 import { fetchPageReading, reassembleQuestion } from './page-reading-api.js';
 import { RoleLegend } from './RoleLegend.js';
 import { roleLabel } from './unit-roles.js';
-
-type Unit = PageReadingResponse['pages'][number]['units'][number];
+import { useRoleChanges, type ReadUnit } from './use-role-changes.js';
 
 interface EditorProps {
   question: QuestionResponse;
@@ -28,7 +27,7 @@ interface EditorProps {
 
 /** The selected unit's words and its role picker. */
 function UnitPicker(props: {
-  unit: Unit;
+  unit: ReadUnit;
   role: string;
   choices: string[];
   onRole(r: string): void;
@@ -69,16 +68,12 @@ function SaveBar({ count, save }: { count: number; save: ReturnType<typeof useAc
 /** The pages with their units, the owner's role changes, and re-assembly (Q26). */
 function ReadingEditor({ question, reading, onChange }: EditorProps) {
   const { t } = useI18n();
-  const [selected, setSelected] = useState<string | null>(null);
-  const [changes, setChanges] = useState<Record<string, string>>({});
-  const units = reading.pages.flatMap((page) => page.units);
-  const unit = units.find((u) => u.unitId === selected) ?? null;
-  const roleOf = (u: Unit) => changes[u.unitId] ?? u.role;
+  const edit = useRoleChanges(reading);
+  const { unit } = edit;
   const save = useAction(async () => {
-    const roles = Object.entries(changes).map(([unitId, role]) => ({ unitId, role }));
-    onChange(await reassembleQuestion(question.id, { expectedVersion: question.version, roles }));
+    const body = { expectedVersion: question.version, roles: edit.roles() };
+    onChange(await reassembleQuestion(question.id, body));
   });
-  const choices = unit?.kind === 'text_line' ? reading.choices.text : reading.choices.picture;
   return (
     <Stack>
       <RoleLegend />
@@ -89,22 +84,22 @@ function ReadingEditor({ question, reading, onChange }: EditorProps) {
         <PageCanvas
           key={page.page}
           page={page}
-          roleOf={roleOf}
-          selected={selected}
-          onSelect={setSelected}
+          roleOf={edit.roleOf}
+          selected={edit.selected}
+          onSelect={edit.setSelected}
         />
       ))}
       {unit ? (
         <UnitPicker
           unit={unit}
-          role={roleOf(unit)}
-          choices={choices}
-          onRole={(role) => setChanges((previous) => ({ ...previous, [unit.unitId]: role }))}
+          role={edit.roleOf(unit)}
+          choices={edit.choices}
+          onRole={edit.setRole}
         />
       ) : (
         <MutedText>{t('editor.pageReading.pick')}</MutedText>
       )}
-      <SaveBar count={Object.keys(changes).length} save={save} />
+      <SaveBar count={edit.count} save={save} />
     </Stack>
   );
 }

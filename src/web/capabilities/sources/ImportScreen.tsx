@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { NEW_BANK, useImportForm, type ImportForm } from './use-import-form.js';
+import { NEW_BANK } from './destination.js';
+import { useImportForm, type ImportForm } from './use-import-form.js';
 import { Link, useParams } from 'react-router';
 import { Alert, Button, Card, Checkbox, Heading, Stack, Title } from '../../design-system/index.js';
 import { useI18n } from '../../platform/i18n/i18n.js';

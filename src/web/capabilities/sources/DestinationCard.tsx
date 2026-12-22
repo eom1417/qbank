@@ -2,7 +2,8 @@ import { Card, SelectField, TextField } from '../../design-system/index.js';
 import { useQuery } from '../../platform/api/use-query.js';
 import { useI18n } from '../../platform/i18n/i18n.js';
 import { fetchBanks } from '../library/api.js';
-import { NEW_BANK, type Destination } from './use-import-form.js';
+import { NEW_BANK } from './destination.js';
+import type { Destination } from './use-import-form.js';
 
 const fetchActiveBanks = () => fetchBanks();
 

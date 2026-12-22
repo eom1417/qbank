@@ -1,15 +1,17 @@
 import { useCallback, useState } from 'react';
+import type { NoteView } from '../../../../contracts/review.js';
 import {
   fetchMastery,
   fetchQuestionMark,
   setQuestionMark,
 } from '../../../capabilities/library/browse-api.js';
 import { addNote, fetchNotes } from '../../../capabilities/review/api.js';
+import { labelsOf } from '../../../capabilities/review/note-labels.js';
 import { Button } from '../../../design-system/components/xr/core/Button.js';
 import { Switch } from '../../../design-system/components/xr/core/Choice.js';
 import { InlineStatus } from '../../../design-system/components/xr/core/Feedback.js';
 import { Check } from '../../../design-system/components/xr/core/icons.js';
-import { TextArea } from '../../../design-system/components/xr/core/Inputs.js';
+import { TextArea, TextField } from '../../../design-system/components/xr/core/Inputs.js';
 import { PageSection, Row, Rows } from '../../../design-system/components/xr/shell/AppShell.js';
 import { useQuery } from '../../../platform/api/use-query.js';
 import { useAction } from '../../../platform/forms/use-submit.js';
@@ -50,29 +52,41 @@ function MarkSwitches({ id }: { id: string }) {
   );
 }
 
-/** The owner's notes on the question, newest last, and a new one. */
-function Notes({ id }: { id: string }) {
+/** A note's date, then its labels (FR-09-009). */
+const noteMeta = (n: NoteView, date: (iso: string) => string) =>
+  [date(n.createdAt), ...n.labels].join(' · ');
+
+/** The owner's notes on the question, newest last, each with its date and labels. */
+function NoteList({ notes }: { notes: readonly NoteView[] }) {
   const { t } = useI18n();
   const date = useDate();
+  if (notes.length === 0) return null;
+  return (
+    <Rows label={t('xr.lib.notes')}>
+      {notes.map((n) => (
+        <Row key={n.id} title={<bdi>{n.body}</bdi>} meta={noteMeta(n, date)} />
+      ))}
+    </Rows>
+  );
+}
+
+/** The notes, and a new one with optional labels. */
+function Notes({ id }: { id: string }) {
+  const { t } = useI18n();
   const { state, reload } = useQuery(useCallback(() => fetchNotes(id), [id]));
   const [note, setNote] = useState('');
+  const [labels, setLabels] = useState('');
   const [saved, setSaved] = useState(false);
   const save = useAction(async () => {
-    await addNote(id, note.trim(), []);
+    await addNote(id, note.trim(), labelsOf(labels));
     setNote('');
+    setLabels('');
     setSaved(true);
     reload();
   });
-  const notes = state.status === 'ready' ? state.data.notes : [];
   return (
     <>
-      {notes.length > 0 && (
-        <Rows label={t('xr.lib.notes')}>
-          {notes.map((n) => (
-            <Row key={n.id} title={<bdi>{n.body}</bdi>} meta={date(n.createdAt)} />
-          ))}
-        </Rows>
-      )}
+      <NoteList notes={state.status === 'ready' ? state.data.notes : []} />
       <TextArea
         label={t('xr.q.myNote')}
         value={note}
@@ -80,6 +94,12 @@ function Notes({ id }: { id: string }) {
           setNote(next);
           setSaved(false);
         }}
+      />
+      <TextField
+        label={t('xr.g5.note.labels')}
+        hint={t('xr.g5.note.labels.hint')}
+        value={labels}
+        onChange={setLabels}
       />
       <div className="x-actions">
         <Button size="compact" onClick={() => void save.run()} disabled={!note.trim() || save.busy}>

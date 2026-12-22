@@ -20,6 +20,7 @@ import {
   Share2,
   Star,
   Tag,
+  Upload,
 } from '../../../design-system/components/xr/core/icons.js';
 import { TextField } from '../../../design-system/components/xr/core/Inputs.js';
 import { Segmented } from '../../../design-system/components/xr/core/Segmented.js';
@@ -32,6 +33,7 @@ import { createBank } from '../api.js';
 import type { Collection } from './browse-model.js';
 import { collectionCount, NO_COUNTS, useLibraryData, type BankCounts } from './library-data.js';
 import { Problem } from './Problem.js';
+import { RestoreBank } from './RestoreBank.js';
 
 type Sort = 'name' | 'size';
 type T = ReturnType<typeof useI18n>['t'];
@@ -204,9 +206,13 @@ export function LibraryIndex() {
   const [sort, setSort] = useState<Sort>('name');
   const [archived, setArchived] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [restoring, setRestoring] = useState(false);
   const data = useLibraryData(archived);
   const actions = (
     <>
+      <Button icon={Upload} onClick={() => setRestoring(true)}>
+        {t('xr.g5.restore.open.dialog')}
+      </Button>
       <Button icon={FileUp} onClick={() => void navigate('/imports')}>
         {t('xr.lib.import')}
       </Button>
@@ -219,6 +225,7 @@ export function LibraryIndex() {
   return (
     <>
       <PageHeader title={t('xr.lib.title')} actions={actions} />
+      <RestoreBank open={restoring} onClose={() => setRestoring(false)} onRestored={data.reload} />
       <Problem error={data.state.status === 'error' ? data.state.error : null} />
       <div className="x-split x-split--detail">
         <div>

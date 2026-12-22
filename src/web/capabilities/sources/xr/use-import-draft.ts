@@ -1,56 +1,50 @@
 import { useCallback, useState } from 'react';
-import { errorMessageKey } from '../../../platform/api/messages.js';
+import type { ModelTier } from '../../../../contracts/sources.js';
 import { useQuery } from '../../../platform/api/use-query.js';
-import { useAction } from '../../../platform/forms/use-submit.js';
-import type { MessageKey } from '../../../platform/i18n/i18n.js';
 import { useSession } from '../../identity/session.js';
 import { fetchBanks } from '../../library/api.js';
 import { useTriageChoice, type TriageRequest } from '../../providers/use-triage-choice.js';
-import { importSample, uploadFile } from '../api.js';
+import { bankFor, NEW_BANK } from '../destination.js';
 import {
   enhancementsOf,
-  isImportable,
   pagesOf,
-  sourceTypeOf,
+  yearOf,
   type Capability,
   type SourceKind,
 } from './import-draft.js';
+import { useFiles, useStart } from './use-import-send.js';
+
+export type { Picked } from './use-import-send.js';
 
 export interface ImportConfig {
+  /** A bank of the owner's, or NEW_BANK for a new one named `newBank` (FR-04-003). */
   bankId: string;
+  newBank: string;
   kind: SourceKind;
   pages: string;
+  /** With an answer-key file: the bank's question file it answers (M6.3). */
+  answersFor: string;
   rights: boolean;
   capabilities: Capability[];
   /** The once-per-account agreement to send material to the AI (Q8), when it is needed. */
   consent: boolean;
-}
-
-/** A chosen file; `file` is null for the sample book, read on the server (M28.1). */
-export interface Picked {
-  key: string;
-  name: string;
-  file: File | null;
-  sending: boolean;
-  problem: MessageKey | null;
+  /** Where the pipeline's lessons start (Q14): light unless strong is chosen. */
+  tier: ModelTier;
+  /** The owner approved the AI use the server asked about (DEC-18). */
+  approved: boolean;
 }
 
 const START: Omit<ImportConfig, 'bankId'> = {
+  newBank: '',
   kind: 'book',
   pages: '',
+  answersFor: '',
   rights: false,
   capabilities: [],
   consent: false,
+  tier: 'light',
+  approved: false,
 };
-
-let picks = 0;
-const picked = (name: string, file: File | null): Picked => ({
-  key: `${(picks += 1)}-${name}`,
-  name,
-  file,
-  sending: false,
-  problem: file && !isImportable(name) ? 'xr.imp.file.type' : null,
-});
 
 /** The AI of this import: the connected provider with only the chosen capabilities, or none. */
 function aiOf(request: TriageRequest | null, chosen: readonly Capability[]) {
@@ -71,101 +65,71 @@ function useAiChoice(config: ImportConfig) {
   const consentFirst = async () => {
     if (consentNeeded) await session.consentToAi();
   };
-  return { ai, pipeline, consentNeeded, provider, consentFirst };
+  return { ai, pipeline, consentNeeded, provider, view: triage.provider, consentFirst };
 }
 
-/** The chosen files: added, removed, and each one's own state while it is sent. */
-function useFiles() {
-  const [files, setFiles] = useState<Picked[]>([]);
-  const set = (key: string, patch: Partial<Picked>) =>
-    setFiles((list) => list.map((f) => (f.key === key ? { ...f, ...patch } : f)));
-  const add = (list: File[]) => setFiles((x) => [...x, ...list.map((f) => picked(f.name, f))]);
-  const addSample = (name: string) => setFiles((x) => [...x, picked(name, null)]);
-  const remove = (key: string) => setFiles((x) => x.filter((f) => f.key !== key));
-  return { files, set, add, addSample, remove };
+/** The owner's banks; the first is the destination until another (or a new one) is chosen. */
+function useBanks(chosen: string) {
+  const banks = useQuery(useCallback(() => fetchBanks(), []));
+  const list = banks.state.status === 'ready' ? banks.state.data.banks : null;
+  // With no bank yet, a new one is the destination.
+  const first = list && (list[0]?.id ?? NEW_BANK);
+  return { list, reload: banks.reload, bankId: chosen || (first ?? '') };
 }
 
 type Choice = ReturnType<typeof useAiChoice>;
 
-/** One file's upload with the draft's settings; the sample book is read on the server. */
-function sendOne(f: Picked, bankId: string, config: ImportConfig, choice: Choice) {
-  if (!f.file) return importSample(bankId);
-  const options = {
-    ...(pagesOf(config.pages) ?? { pageFrom: '', pageTo: '' }),
-    language: 'auto' as const,
-    sourceType: sourceTypeOf(config.kind),
-    triage: choice.ai,
-    aiMode: choice.ai && choice.pipeline ? ('pipeline' as const) : ('verify' as const),
-    aiApproved: false,
-    answersFor: '',
-    aiTier: 'light' as const,
-  };
-  return uploadFile(bankId, f.file, options);
-}
+/** Whether the destination is complete: a bank, or a name for the new one. */
+const destinationSet = (config: ImportConfig, bankId: string) =>
+  bankId === NEW_BANK ? config.newBank.trim() !== '' : bankId !== '';
 
-/** Start: every ready file is sent on its own; a refused one keeps its row with the reason. */
-function useStart(
-  draft: ReturnType<typeof useFiles>,
-  send: (f: Picked) => Promise<unknown>,
-  before: () => Promise<void>,
-  onStarted: () => void,
-) {
-  const [started, setStarted] = useState(0);
-  const start = useAction(async () => {
-    await before();
-    let sent = 0;
-    for (const f of draft.files.filter((x) => !x.problem)) {
-      draft.set(f.key, { sending: true, problem: null });
-      try {
-        await send(f);
-        sent += 1;
-        draft.remove(f.key);
-      } catch (error) {
-        draft.set(f.key, { sending: false, problem: errorMessageKey(error) });
-      }
-    }
-    setStarted(sent);
-    if (sent > 0) onStarted();
-  });
-  return { start, started };
-}
-
-/** The owner's banks; the first is the destination until another is chosen. */
-function useBanks(chosen: string) {
-  const banks = useQuery(useCallback(() => fetchBanks(), []));
-  const list = banks.state.status === 'ready' ? banks.state.data.banks : null;
-  return { list, bankId: chosen || (list?.[0]?.id ?? '') };
-}
-
-/** Whether the draft may start: rights confirmed, a bank, a valid range and any AI consent. */
-const allowedToStart = (config: ImportConfig, bankId: string, choice: Choice) =>
+/**
+ * Whether the draft may start: rights confirmed, a destination, a valid range, the answered
+ * file for an answer key, valid years and any AI consent.
+ */
+const allowedToStart = (config: ImportConfig, bankId: string, choice: Choice, years: boolean) =>
   config.rights &&
-  bankId !== '' &&
+  destinationSet(config, bankId) &&
   pagesOf(config.pages) !== null &&
+  (config.kind !== 'answers' || config.answersFor !== '') &&
+  years &&
   (!choice.consentNeeded || config.consent);
 
 /** The draft: files, configuration and Start (FR-04-011). */
 export function useImportDraft(onStarted: () => void) {
   const [config, setConfig] = useState<ImportConfig>({ ...START, bankId: '' });
-  const { list, bankId } = useBanks(config.bankId);
+  const banks = useBanks(config.bankId);
   const files = useFiles();
   const choice = useAiChoice(config);
-  const send = (f: Picked) => sendOne(f, bankId, config, choice);
+  // A new bank is created once, then chosen, so a second start goes to it too.
+  const settle = async () => {
+    await choice.consentFirst();
+    const id = await bankFor(banks.bankId, config.newBank.trim());
+    if (id !== banks.bankId) {
+      setConfig((c) => ({ ...c, bankId: id, newBank: '' }));
+      banks.reload();
+    }
+    return id;
+  };
   // As in the accepted design, the next draft starts over (rights and AI again), same bank.
   const restart = () => {
-    setConfig({ ...START, bankId: config.bankId });
+    setConfig((c) => ({ ...START, bankId: c.bankId }));
     onStarted();
   };
-  const { start, started } = useStart(files, send, choice.consentFirst, restart);
+  const settings = { ...config, ai: choice.ai, pipeline: choice.pipeline };
+  const { start, started, approval } = useStart(files, settings, settle, restart);
   const ready = files.files.filter((f) => !f.problem);
-  const allowed = allowedToStart(config, bankId, choice);
+  const years = files.files.every((f) => yearOf(f.year) !== null);
+  const approvedIfAsked = approval === null || config.approved;
+  const allowed = allowedToStart(config, banks.bankId, choice, years) && approvedIfAsked;
   return {
     ...files,
-    banks: list,
-    config: { ...config, bankId },
+    banks: banks.list,
+    config: { ...config, bankId: banks.bankId },
     setConfig,
     pagesValid: pagesOf(config.pages) !== null,
     ai: choice,
+    approval,
     ready,
     start,
     started,

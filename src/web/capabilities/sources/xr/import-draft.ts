@@ -36,12 +36,13 @@ export const enhancementsOf = (chosen: readonly Capability[]): Enhancements =>
     mapping: 'local',
   });
 
-export type SourceKind = 'book' | 'notes' | 'exam';
+export type SourceKind = 'book' | 'notes' | 'exam' | 'answers';
 
 const SOURCE_TYPES: Record<SourceKind, SourceType> = {
   book: 'question_bank',
   notes: 'lecture_notes',
   exam: 'past_exam',
+  answers: 'answer_key',
 };
 export const sourceTypeOf = (kind: SourceKind) => SOURCE_TYPES[kind];
 
@@ -59,3 +60,12 @@ export function pagesOf(text: string): { pageFrom: string; pageTo: string } | nu
 
 /** The server reads PDF files only; anything else is refused before it is sent. */
 export const isImportable = (name: string) => /\.pdf$/i.test(name);
+
+/** The book's edition year as typed (M42): empty keeps the server's own; null when invalid. */
+export function yearOf(text: string): { year: number | null } | null {
+  const value = text.trim();
+  if (value === '') return { year: null };
+  if (!/^\d{4}$/.test(value)) return null;
+  const year = Number(value);
+  return year >= 1950 && year <= 2100 ? { year } : null;
+}

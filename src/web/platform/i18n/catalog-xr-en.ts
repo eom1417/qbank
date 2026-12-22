@@ -1,3 +1,8 @@
+import { xrAccountEn } from './catalog-xr-account-en.js';
+import { xrEntryEn } from './catalog-xr-entry-en.js';
+import { xrLibraryEn } from './catalog-xr-library-en.js';
+import { xrStudyAreaEn } from './catalog-xr-studyarea-en.js';
+import { xrGaps5En } from './catalog-xr-gaps5-en.js';
 import { xrImportsEn } from './catalog-xr-imports-en.js';
 import { xrHomeEn } from './catalog-xr-home-en.js';
 import { xrShareEn } from './catalog-xr-share-en.js';
@@ -23,9 +28,11 @@ export const xrEn = {
     'The redesigned study screens, connected to your own questions. You can go back to the classic look at any time from the account menu.',
   ...xrStudyEn,
   ...xrHomeEn,
-<<<<<<< 2e64d53d6c9692580eadcc0e04a28500cc981db8
   ...xrShareEn,
-=======
   ...xrImportsEn,
->>>>>>> xr/area-d-imports
+  ...xrAccountEn,
+  ...xrEntryEn,
+  ...xrLibraryEn,
+  ...xrStudyAreaEn,
+  ...xrGaps5En,
 } as const;
