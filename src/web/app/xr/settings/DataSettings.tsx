@@ -1,9 +1,10 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router';
 import type { AccountDeletionResponse } from '../../../../contracts/portability.js';
 import { Button } from '../../../design-system/components/xr/core/Button.js';
 import { Dialog } from '../../../design-system/components/xr/core/Dialog.js';
 import { InlineStatus } from '../../../design-system/components/xr/core/Feedback.js';
-import { Download, Trash2 } from '../../../design-system/components/xr/core/icons.js';
+import { Download, FolderTree, Trash2 } from '../../../design-system/components/xr/core/icons.js';
 import { SelectField, TextField } from '../../../design-system/components/xr/core/Inputs.js';
 import { PageSection } from '../../../design-system/components/xr/shell/AppShell.js';
 import { LocalBackups } from '../../../capabilities/backup/xr/LocalBackups.js';
@@ -113,12 +114,23 @@ function DeleteAccount({ open, onClose }: { open: boolean; onClose(): void }) {
 /** Export and account deletion; on a local install, its full backups too (M17.2). */
 export function DataSettings() {
   const { t } = useI18n();
+  const navigate = useNavigate();
   const { mode } = useSession();
   const [deleting, setDeleting] = useState(false);
   return (
     <>
       <PageSection title={t('xr.data.title')}>
+        <p className="x-hint">{t(mode === 'local' ? 'xr.data.originals' : 'xr.data.kept')}</p>
         <Exports />
+        <div className="x-actions">
+          <Button
+            variant="quiet"
+            icon={FolderTree}
+            onClick={() => void navigate('/library/classification')}
+          >
+            {t('xr.bank.manageClasses')}
+          </Button>
+        </div>
         <div className="x-actions">
           <Button variant="quiet" icon={Trash2} onClick={() => setDeleting(true)}>
             {t('xr.data.delete.open')}

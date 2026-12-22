@@ -3,6 +3,7 @@ import type { ShareEventsResponse, ShareView } from '../../../../contracts/shari
 import { DataTable, type Column } from '../../../design-system/components/xr/core/Data.js';
 import type { QueryState } from '../../../platform/api/use-query.js';
 import { useQuery } from '../../../platform/api/use-query.js';
+import { useDates } from '../../../platform/i18n/dates.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 import { Problem } from '../../library/xr/Problem.js';
@@ -22,8 +23,8 @@ export function Loaded<T>(props: { state: QueryState<T>; children(data: T): Reac
 
 /** A moment in the reader's language, machine-readable too. */
 export function useWhen() {
-  const { locale } = useI18n();
-  return (iso: string) => <time dateTime={iso}>{new Date(iso).toLocaleString(locale)}</time>;
+  const { moment } = useDates();
+  return (iso: string) => <time dateTime={iso}>{moment(iso)}</time>;
 }
 
 /** The share's whole policy as the plain sentences its receivers read (DEC-39). */

@@ -50,7 +50,8 @@ function Detail({ bank, item }: { bank: SharedBank; item: ItemResponse }) {
   const id = item.questionId ?? '';
   const study = useSharedStudy(bank.id);
   const number = item.provenance?.number;
-  const title = number === undefined ? bank.name : `${bank.name} · ${number}`;
+  const title =
+    number === undefined ? bank.name : `${bank.name} · ${fill(t('xr.q.no'), { n: number })}`;
   const actions = (
     <Button
       variant="primary"

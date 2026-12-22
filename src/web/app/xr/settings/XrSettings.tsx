@@ -21,7 +21,6 @@ import {
 
 type Section =
   | 'account'
-  | 'study'
   | 'appearance'
   | 'language'
   | 'goals'
@@ -29,11 +28,11 @@ type Section =
   | 'accessibility'
   | 'devices'
   | 'data'
+  | 'study'
   | 'health';
 
 const SECTIONS: Record<Section, { name: MessageKey; render(): ReactNode }> = {
   account: { name: 'xr.settings.account', render: () => <AccountSection /> },
-  study: { name: 'settings.study.title', render: () => <StudyDefaults /> },
   appearance: { name: 'xr.settings.appearance', render: () => <AppearanceSettings /> },
   language: { name: 'xr.settings.language', render: () => <LanguageSettings /> },
   goals: { name: 'xr.settings.goals', render: () => <GoalSettings /> },
@@ -41,6 +40,7 @@ const SECTIONS: Record<Section, { name: MessageKey; render(): ReactNode }> = {
   accessibility: { name: 'xr.settings.accessibility', render: () => <AccessibilitySettings /> },
   devices: { name: 'xr.settings.devices', render: () => <DeviceSettings /> },
   data: { name: 'xr.data.title', render: () => <DataSettings /> },
+  study: { name: 'settings.study.title', render: () => <StudyDefaults /> },
   health: { name: 'health.title', render: () => <HealthSection /> },
 };
 

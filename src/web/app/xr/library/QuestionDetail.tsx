@@ -58,7 +58,11 @@ function Detail({ q }: { q: QuestionResponse }) {
   const version = q.version <= 1 ? t('xr.q.version1') : fill(t('xr.q.versionN'), { v: q.version });
   return (
     <>
-      <PageHeader title={`${bankName} · ${q.number}`} description={version} actions={actions} />
+      <PageHeader
+        title={`${bankName} · ${fill(t('xr.q.no'), { n: q.number })}`}
+        description={version}
+        actions={actions}
+      />
       <Problem error={study.error} />
       <div className="x-split x-split--detail">
         <div className="x-screen-reading">

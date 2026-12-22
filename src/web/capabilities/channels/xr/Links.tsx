@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { useNavigate } from 'react-router';
 import type { ShareStatus, ShareView } from '../../../../contracts/sharing.js';
 import { Button } from '../../../design-system/components/xr/core/Button.js';
 import { DataTable, type Column } from '../../../design-system/components/xr/core/Data.js';
@@ -25,9 +26,11 @@ const STATUS_KEYS: Record<ShareStatus, MessageKey> = {
 
 type Act = (id: string, action: ShareAction) => void;
 
-/** Pause, resume and end, as the share's lifecycle allows; the server refuses anything else. */
+/** Pause, resume and end as its lifecycle allows; open shows its rules, record and results. */
 function LinkActions({ link, act }: { link: ShareView; act: Act }) {
   const { t } = useI18n();
+  const navigate = useNavigate();
+  const open = () => void navigate(`/banks/${link.bankId}/channels?share=${link.id}`);
   const can = allowedControls(link.status);
   return (
     <span className="x-cell-actions">
@@ -46,6 +49,9 @@ function LinkActions({ link, act }: { link: ShareView; act: Act }) {
           {t('xr.share.end')}
         </Button>
       )}
+      <Button size="compact" variant="quiet" onClick={open}>
+        {t('xr.share.open')}
+      </Button>
     </span>
   );
 }

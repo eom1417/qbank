@@ -8,6 +8,7 @@ import { Ellipsis } from '../../../design-system/components/xr/core/icons.js';
 import { SelectField } from '../../../design-system/components/xr/core/Inputs.js';
 import { Menu } from '../../../design-system/components/xr/core/Menu.js';
 import { useAction } from '../../../platform/forms/use-submit.js';
+import { useDates } from '../../../platform/i18n/dates.js';
 import { fill } from '../../../platform/i18n/fill.js';
 import { useI18n } from '../../../platform/i18n/i18n.js';
 import { deleteOriginal, saveEditionYear } from '../../sources/api.js';
@@ -149,9 +150,8 @@ function bookColumns({ t, date, onDelete, onSaved }: ColumnProps): Column<Book>[
 
 /** Books of a bank with edition years (editable) and the original-retention line (S-06). */
 export function BankBooks({ books, onChange }: { books: readonly Book[]; onChange(): void }) {
-  const { t, locale } = useI18n();
-  const format = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
-  const date = (iso: string) => format.format(new Date(iso));
+  const { t } = useI18n();
+  const date = useDates().day;
   const [deleting, setDeleting] = useState<Book | null>(null);
   const shown = books.filter((b) => b.sourceType !== 'answer_key');
   return (

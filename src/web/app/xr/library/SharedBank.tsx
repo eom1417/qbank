@@ -33,7 +33,7 @@ function SharedBooks({
         { key: 'name', label: t('xr.books.book'), render: (b) => <bdi>{b.fileName}</bdi> },
         {
           key: 'year',
-          label: t('xr.build.edition'),
+          label: t('xr.books.edition'),
           render: (b) => (b.editionYear === null ? t('xr.build.noYear') : String(b.editionYear)),
         },
         { key: 'q', label: t('xr.lib.questions'), numeric: true, render: (b) => b.questions },
